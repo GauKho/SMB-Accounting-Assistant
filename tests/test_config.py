@@ -28,3 +28,9 @@ def test_settings_llm_alias_properties():
     assert s.llm_base_url == "https://example.test/v1"
     assert s.llm_api_key == "k"
     assert s.llm_model == "m"
+
+
+def test_settings_ledger_flow_thresholds():
+    s = Settings(_env_file=None)
+    assert s.conf_min == 0.85
+    assert s.auto_limit_vnd == 5_000_000

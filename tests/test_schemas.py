@@ -20,7 +20,13 @@ def test_invoice_schema_defaults_and_roundtrip():
 
 def test_check_result_and_entry_shapes():
     check = CheckResult(code="TOTAL_MATCH", failed=False, severity="review", detail=None)
-    entry = Entry(category="dien", amount=110000, vat_amount=10000, entry_date="2026-01-15", vendor="Cong ty A")
+    entry = Entry(category="dien_nuoc", subtotal=100000, vat_amount=10000, total_amount=110000, entry_date="2026-01-15")
     assert check.severity == "review"
-    assert entry.version == 1
-    assert entry.idempotency_key is None
+    assert entry.total_mismatch is False and entry.version == 1
+
+
+def test_invoice_new_fields_defaults():
+    invoice = Invoice()
+    assert invoice.doc_type == "gtgt"
+    assert invoice.field_conf == {}
+    assert invoice.invoice_symbol is None

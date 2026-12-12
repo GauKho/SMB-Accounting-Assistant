@@ -17,6 +17,7 @@ class InvoiceLine(BaseModel):
     unit_price: int | None = None
     amount: int | None = None
     vat_rate: float | None = None
+    vat_label: Literal["KCT", "KKKNT"] | None = None
     confidence: float = 0.0
 
 
@@ -26,16 +27,34 @@ class Invoice(BaseModel):
     buyer_name: str | None = None
     buyer_tax_id: str | None = None
     invoice_number: str | None = None
+    invoice_symbol: str | None = None
     invoice_date: str | None = None  # ISO YYYY-MM-DD
     currency: str = "VND"
+    doc_type: Literal["gtgt", "ban_le"] = "gtgt"
     subtotal: int | None = None
     vat_amount: int | None = None
+    vat_rate: float | None = None
     total_amount: int | None = None
     lines: list[InvoiceLine] = Field(default_factory=list)
+    field_conf: dict[str, float] = {}
+    source: Literal["xml", "pdf_text"] | None = None
     source_uri: str | None = None
     sha256: str | None = None
     confidence: float = 0.0
     notes: str | None = None
+
+
+KEY_FIELDS = ("seller_tax_id", "invoice_symbol", "invoice_number")
+HEADER_FIELDS = (
+    "seller_name",
+    "seller_tax_id",
+    "invoice_symbol",
+    "invoice_number",
+    "invoice_date",
+    "subtotal",
+    "vat_amount",
+    "total_amount",
+)
 
 
 class CheckResult(BaseModel):
@@ -46,12 +65,19 @@ class CheckResult(BaseModel):
 
 
 class Entry(BaseModel):
-    id: str | None = None
-    invoice_id: str | None = None
+    id: int | None = None
+    invoice_id: int | None = None
     category: str
-    amount: int
-    vat_amount: int | None = None
+    subtotal: int
+    vat_amount: int
+    total_amount: int
     entry_date: str
     vendor: str | None = None
+    note: str | None = None
+    total_mismatch: bool = False
     version: int = 1
-    idempotency_key: str | None = None
+
+
+class CategoryPick(BaseModel):
+    name: str
+    confidence: float

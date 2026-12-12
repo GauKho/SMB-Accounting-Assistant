@@ -40,6 +40,18 @@ class Settings(BaseSettings):
     rag_min_score: float = 0.7
     rag_max_chunk_chars: int = 1500
 
+    # Ledger flow thresholds (Phase 2a)
+    conf_min: float = 0.85
+    auto_limit_vnd: int = 5_000_000
+    intent_min_conf: float = 0.7
+    max_clarify: int = 2
+    max_edit: int = 3
+    line_tolerance_vnd: int = 1
+    vat_tolerance_vnd: int = 1
+    invoice_max_age_days: int = 365
+    max_file_mb: int = 10
+    pdf_max_pages: int = 5
+
     # Logging
     log_dir: Path = Path("logs")
 
