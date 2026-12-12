@@ -1,0 +1,117 @@
+"""Tests for core/einvoice.py — pure-Python e-invoice readers (Task 3).
+
+Fixtures live in tests/fixtures/einvoice/. All invoice data is fake.
+"""
+
+from __future__ import annotations
+
+import io
+from pathlib import Path
+
+import pytest
+from pypdf import PdfWriter
+
+from core.einvoice import (
+    parse_einvoice_xml,
+    parse_pdf_text,
+    parse_vnd,
+    sniff,
+)
+from core.errors import DomainError
+
+FIX = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "einvoice"
+
+
+# ---------------------------------------------------------------- sniff ---
+
+
+def test_sniff():
+    assert sniff(b"%PDF-1.4 fake pdf") == "pdf"
+    assert sniff(b"\xef\xbb\xbf<root />") == "xml"  # UTF-8 BOM then XML
+    assert sniff(b"   <root />") == "xml"  # leading whitespace
+    assert sniff(b"<DLHDon></DLHDon>") == "xml"
+    assert sniff(b"plain text") == "other"
+    assert sniff(b"") == "other"
+
+
+# ------------------------------------------------------------- parse_vnd --
+
+
+def test_parse_vnd_formats():
+    assert parse_vnd("1.250.000") == 1_250_000
+    assert parse_vnd("1.250.000,50") == 1_250_001  # round half up
+    assert parse_vnd("1250000.00") == 1_250_000
+    assert parse_vnd("1250000") == 1_250_000
+    assert parse_vnd(None) is None
+
+
+# ---------------------------------------------------------- parse_einvoice_xml ---
+
+
+def test_parse_valid_xml():
+    data = (FIX / "valid.xml").read_bytes()
+    inv = parse_einvoice_xml(data)
+
+    assert inv.invoice_symbol == "1C26TAA"
+    assert inv.invoice_number == "0000123"
+    assert inv.invoice_date == "2026-12-10"
+    assert inv.seller_tax_id == "0101234567"
+    assert inv.seller_name == "Cong ty TNHH Thuong Mai ABC"
+    assert inv.buyer_tax_id == "0765432109"
+    assert inv.buyer_name == "Cong ty TNHH Dich Vu XYZ"
+    assert len(inv.lines) == 2
+    assert inv.lines[0].description == "Dich vu thiet ke"
+    assert inv.lines[0].quantity == 2.0
+    assert inv.lines[0].unit_price == 10_000_000
+    assert inv.lines[0].amount == 20_000_000
+    assert inv.lines[0].vat_rate == 0.1
+    assert inv.subtotal == 30_000_000
+    assert inv.vat_amount == 3_000_000
+    assert inv.total_amount == 33_000_000
+    assert inv.field_conf["seller_tax_id"] == 1.0
+    assert inv.field_conf["total_amount"] == 1.0
+    assert inv.source == "xml"
+
+
+def test_missing_tax_id_conf_zero():
+    data = (FIX / "missing_tax_id.xml").read_bytes()
+    inv = parse_einvoice_xml(data)
+
+    assert inv.seller_tax_id is None
+    assert inv.field_conf["seller_tax_id"] == 0.0
+    assert inv.source == "xml"
+
+
+def test_xml_entity_attack_is_unreadable():
+    attack = (
+        b'<?xml version="1.0"?>'
+        b'<!DOCTYPE foo [<!ENTITY x SYSTEM "file:///etc/passwd">]>'
+        b"<root>&x;</root>"
+    )
+    with pytest.raises(DomainError) as excinfo:
+        parse_einvoice_xml(attack)
+    assert excinfo.value.code == "UNREADABLE"
+
+
+# ----------------------------------------------------------- parse_pdf_text ---
+
+
+def test_parse_pdf_matches_xml():
+    inv_xml = parse_einvoice_xml((FIX / "valid.xml").read_bytes())
+    data = (FIX / "valid.pdf").read_bytes()
+    inv_pdf = parse_pdf_text(data, max_pages=5)
+
+    assert inv_pdf is not None
+    assert inv_pdf.invoice_number == inv_xml.invoice_number
+    assert inv_pdf.seller_tax_id == inv_xml.seller_tax_id
+    assert inv_pdf.total_amount == inv_xml.total_amount
+    assert len(inv_pdf.lines) == len(inv_xml.lines)
+    assert inv_pdf.source == "pdf_text"
+
+
+def test_pdf_without_text_returns_none():
+    writer = PdfWriter()
+    writer.add_blank_page(width=612, height=792)
+    buf = io.BytesIO()
+    writer.write(buf)
+    assert parse_pdf_text(buf.getvalue(), max_pages=1) is None
