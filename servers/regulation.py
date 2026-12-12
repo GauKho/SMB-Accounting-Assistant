@@ -1,0 +1,283 @@
+"""Regulation MCP server (stdio): `search_rules` over the ingested NĐ corpus.
+
+Read-only on data/rag. Hybrid BM25 + FAISS retrieval, RRF fusion, cross-encoder rerank.
+Run: python -m servers.regulation
+"""
+
+from __future__ import annotations
+
+import os
+
+os.environ.setdefault("SERVICE_NAME", "regulation-mcp")
+
+import warnings
+from pathlib import Path
+
+from mcp.server.fastmcp import FastMCP
+
+from config import Settings
+from core.amendments import doc_number
+from core.errors import DomainError
+from core.rag import normalize_text, rrf, tokenize_vi
+from ingest import _as_embeddings, build_embeddings, model_slug
+from logs import log_event, tool_log
+
+N_CANDIDATES = 20
+
+mcp = FastMCP("regulation")
+
+# Loaded corpus / models, keyed so a new corpus_version or model name triggers a reload.
+_cache: dict = {}
+
+
+def build_reranker(model_name: str):
+    """Build the production cross-encoder. Separated for test monkeypatching."""
+    try:
+        from sentence_transformers import CrossEncoder
+    except Exception as e:  # pragma: no cover - depends on env
+        raise DomainError("MODEL_LOAD", "thiếu sentence-transformers để chạy reranker") from e
+    try:
+        return CrossEncoder(model_name, local_files_only=True)
+    except Exception as e:  # pragma: no cover - depends on env/model
+        raise DomainError("MODEL_LOAD", f"không tải được reranker '{model_name}': {e}") from e
+
+
+def _embeddings(model_name: str):
+    if _cache.get("embed_model") != model_name:
+        try:
+            _cache["embeddings"] = _as_embeddings(build_embeddings(model_name))
+        except Exception as e:
+            raise DomainError("MODEL_LOAD", f"không tải được embedding '{model_name}': {e}") from e
+        _cache["embed_model"] = model_name
+    return _cache["embeddings"]
+
+
+def _reranker(model_name: str):
+    if _cache.get("rerank_model") != model_name:
+        _cache["reranker"] = build_reranker(model_name)
+        _cache["rerank_model"] = model_name
+    return _cache["reranker"]
+
+
+def _corpus(settings: Settings) -> dict:
+    """FAISS store + BM25 over the same docs, reloaded when corpus_version changes."""
+    store_dir = Path(settings.vector_store_dir) / model_slug(settings.embed_model)
+    version_file = store_dir / "corpus_version"
+    if not version_file.exists() or not (store_dir / "index.faiss").exists():
+        raise DomainError("NO_INDEX", f"chưa có index tại {store_dir}; chạy python ingest.py trước")
+
+    key = (str(store_dir), version_file.read_text(encoding="utf-8").strip())
+    if _cache.get("corpus_key") == key:
+        return _cache["corpus"]
+
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", message=".*langchain-community.*")
+        from langchain_community.vectorstores import FAISS
+    from rank_bm25 import BM25Okapi
+
+    # Project-owned local file only (written by ingest.py).
+    store = FAISS.load_local(
+        str(store_dir),
+        embeddings=_embeddings(settings.embed_model),
+        allow_dangerous_deserialization=True,
+    )
+    docs = [store.docstore.search(doc_id) for doc_id in store.index_to_docstore_id.values()]
+    if not docs:
+        raise DomainError("NO_INDEX", f"index tại {store_dir} rỗng")
+    corpus = {
+        "store": store,
+        "docs": docs,
+        "bm25": BM25Okapi([tokenize_vi(d.page_content) for d in docs]),
+        "links": _build_links(docs),
+    }
+    _cache["corpus"], _cache["corpus_key"] = corpus, key
+    return corpus
+
+
+def _build_links(docs: list) -> dict:
+    """Reverse index from amended provisions to the amending khoản.
+
+    Keys are (doc_number, dieu, khoan | None); None means the whole Điều.
+    amend values: one entry per amending khoản, children grouped in docstore order.
+    """
+    groups: dict[tuple, dict] = {}
+    for doc in docs:
+        meta = doc.metadata
+        if not meta.get("sua_doi"):
+            continue
+        group = groups.setdefault(
+            (meta["source"], meta["dieu"], meta["khoan"]),
+            {"meta": meta, "chunk_ids": [], "texts": []},
+        )
+        group["chunk_ids"].append(meta["chunk_id"])
+        group["texts"].append(doc.page_content)
+
+    amend: dict[tuple, list[dict]] = {}
+    repeal: dict[tuple, list[str]] = {}
+    for group in groups.values():
+        meta = group["meta"]
+        by_key: dict[tuple, dict] = {}
+        for t in meta["sua_doi"]:
+            key = (meta["sua_doi_van_ban"], t["dieu"], t["khoan"])
+            if t["loai"] == "bai_bo":
+                where = f"bị bãi bỏ bởi {meta['van_ban']}, Điều {meta['dieu']}, Khoản {meta['khoan']}"
+                note = f"điểm {t['diem']} {where}" if t["diem"] else where
+                if note not in repeal.setdefault(key, []):
+                    repeal[key].append(note)
+                continue
+            entry = by_key.get(key)
+            if entry is None:
+                entry = by_key[key] = {
+                    "van_ban": meta["van_ban"],
+                    "dieu": meta["dieu"],
+                    "khoan": meta["khoan"],
+                    "chunk_ids": group["chunk_ids"],
+                    "text": "\n".join(group["texts"]),
+                    "diem": [],
+                }
+                amend.setdefault(key, []).append(entry)
+            if t["diem"] and t["diem"] not in entry["diem"]:
+                entry["diem"].append(t["diem"])
+    return {"amend": amend, "repeal": repeal}
+
+
+def _annotate(hit: dict, corpus: dict, settings: Settings) -> dict:
+    """Add sua_doi / sua_doi_boi / bai_bo to a result; ranking fields untouched."""
+    doc = doc_number(hit["van_ban"])
+    keys = []
+    if doc:
+        if hit["khoan"] != "0":
+            keys.append((doc, hit["dieu"], hit["khoan"]))
+        keys.append((doc, hit["dieu"], None))
+
+    links = corpus["links"]
+    sua_doi_boi, bai_bo = [], []
+    for key in keys:
+        for e in links["amend"].get(key, []):
+            if key[2] is None:
+                pham_vi = "cả Điều"
+            else:
+                pham_vi = f"khoản {key[2]}" + (f" (điểm {', '.join(e['diem'])})" if e["diem"] else "")
+            sua_doi_boi.append({
+                "van_ban": e["van_ban"],
+                "dieu": e["dieu"],
+                "khoan": e["khoan"],
+                "chunk_ids": list(e["chunk_ids"]),
+                "pham_vi": pham_vi,
+                "text": e["text"][: settings.rag_max_chunk_chars],
+            })
+        bai_bo.extend(links["repeal"].get(key, []))
+    hit["sua_doi"] = hit.get("sua_doi") or []
+    hit["sua_doi_boi"] = sua_doi_boi
+    hit["bai_bo"] = "; ".join(bai_bo) or None
+    return hit
+
+
+def _hit(doc) -> dict:
+    meta = doc.metadata
+    return {
+        "source": meta.get("source"),
+        "van_ban": meta.get("van_ban"),
+        "dieu": meta.get("dieu"),
+        "khoan": meta.get("khoan"),
+        "chunk_id": meta.get("chunk_id"),
+        "text": doc.page_content,
+        "sua_doi": meta.get("sua_doi") or [],
+    }
+
+
+def _search(query: str, top_k: int) -> list[dict]:
+    query = normalize_text(query or "").strip()
+    if not query:
+        raise DomainError("BAD_REQUEST", "query rỗng")
+    if not 1 <= top_k <= N_CANDIDATES:
+        raise DomainError("BAD_REQUEST", f"top_k phải trong khoảng 1..{N_CANDIDATES}")
+
+    settings = Settings()
+    corpus = _corpus(settings)
+    docs = corpus["docs"]
+
+    scores = corpus["bm25"].get_scores(tokenize_vi(query))
+    bm25_order = sorted((i for i in range(len(docs)) if scores[i] > 0), key=lambda i: -scores[i])
+    bm25_hits = [{**_hit(docs[i]), "bm25_rank": r} for r, i in enumerate(bm25_order[:N_CANDIDATES], start=1)]
+    dense_docs = corpus["store"].similarity_search(query, k=min(N_CANDIDATES, len(docs)))
+    dense_hits = [{**_hit(d), "dense_rank": r} for r, d in enumerate(dense_docs, start=1)]
+
+    candidates = rrf(bm25_hits, dense_hits)
+    rerank = _reranker(settings.rerank_model).predict([(query, c["text"]) for c in candidates])
+    for cand, score in zip(candidates, rerank):
+        cand["rerank"] = float(score)
+    top = sorted(candidates, key=lambda c: -c["rerank"])[:top_k]
+
+    for cand in top:
+        cand["kept"] = cand["rerank"] >= settings.rag_min_score
+        _annotate(cand, corpus, settings)
+    log_event(
+        "rag_top5",
+        query=query,
+        min_score=settings.rag_min_score,
+        items=[
+            {
+                "chunk_id": c["chunk_id"],
+                "rerank": round(c["rerank"], 4),
+                "kept": c["kept"],
+                "bm25_rank": c.get("bm25_rank"),
+                "dense_rank": c.get("dense_rank"),
+                "amended": bool(c["sua_doi_boi"] or c["bai_bo"]),
+            }
+            for c in top
+        ],
+    )
+
+    kept = [
+        {
+            **{k: c[k] for k in ("source", "van_ban", "dieu", "khoan", "chunk_id", "text")},
+            "score": c["rerank"],
+            **{k: c[k] for k in ("sua_doi", "sua_doi_boi", "bai_bo")},
+        }
+        for c in top
+        if c["kept"]
+    ]
+    if not kept:
+        raise DomainError("NO_RESULT", "không có điều khoản đủ liên quan")
+    return kept
+
+
+@mcp.tool()
+def search_rules(query: str, top_k: int = 5) -> list[dict]:
+    """Tìm điều khoản trong NĐ 123/2020 và NĐ 70/2025 liên quan đến câu hỏi về hóa đơn, chứng từ.
+
+    Trả về tối đa top_k đoạn (source, van_ban, dieu, khoan, chunk_id, text, score) đã rerank
+    và vượt ngưỡng liên quan; lỗi NO_RESULT nếu không có đoạn nào đủ liên quan.
+    Mỗi đoạn kèm sua_doi (đoạn này sửa điều khoản nào), sua_doi_boi (đoạn văn bản khác đã sửa
+    đoạn này, kèm text bản sửa) và bai_bo (chuỗi nếu đoạn đã bị bãi bỏ, None nếu không):
+    khi sua_doi_boi hoặc bai_bo có giá trị, trả lời theo nội dung bản sửa, không theo text gốc.
+    """
+    with tool_log("search_rules", query=query, top_k=top_k):
+        return _search(query, top_k)
+
+
+def _warm_up() -> None:
+    """Load native libs and models before mcp.run() starts reading stdin.
+
+    On Windows, loading a DLL (numpy/faiss/torch/CUDA) while the stdio reader thread has a
+    pending read on the stdin pipe deadlocks; the first search_rules call hung forever.
+    """
+    import faiss  # noqa: F401
+    import numpy  # noqa: F401
+    import rank_bm25  # noqa: F401
+
+    settings = Settings()
+    try:
+        _reranker(settings.rerank_model).predict([("hóa đơn", "hóa đơn điện tử")])
+    except DomainError as e:
+        log_event("warmup_error", code=e.code, error=str(e))
+    try:
+        _corpus(settings)["store"].similarity_search("hóa đơn", k=1)
+    except DomainError as e:
+        log_event("warmup_error", code=e.code, error=str(e))
+
+
+if __name__ == "__main__":
+    _warm_up()
+    mcp.run()
