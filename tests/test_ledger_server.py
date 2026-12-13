@@ -547,7 +547,7 @@ async def test_error_codes(tmp_path):
     finally:
         await stack.aclose()
 
-def test_server_source_has_no_print():
+async def test_server_source_has_no_print():
     from pathlib import Path
     source = (Path(__file__).resolve().parents[1] / "servers" / "ledger.py").read_text(encoding="utf-8")
     assert "print(" not in source

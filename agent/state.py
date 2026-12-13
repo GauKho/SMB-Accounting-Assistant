@@ -1,0 +1,73 @@
+"""Graph state and the contracts the ledger graph depends on (spec 5.5, proposal A.1)."""
+
+from __future__ import annotations
+
+from typing import Any, Awaitable, Literal, Protocol
+
+from pydantic import BaseModel, Field
+
+from core.schemas import CategoryPick, CheckResult, Invoice
+
+Intent = Literal[
+    "ghi_chung_tu",
+    "sua_ban_ghi",
+    "truy_van_tong_hop",
+    "truy_van_tu_do",
+    "hoi_quy_dinh",
+    "huy_thao_tac",
+    "ngoai_pham_vi",
+]
+
+
+class ParsedCommand(BaseModel):
+    intent: Intent
+    slots: dict = Field(default_factory=dict)  # find_entry filters: invoice_number, seller_tax_id, vendor...
+    patch: dict | None = None  # sua_ban_ghi only, e.g. {"category": "van_chuyen"}
+    confidence: float = 0.0
+    ambiguous: bool = False
+
+
+class AgentState(BaseModel):
+    thread_id: str
+    user_id: str = "cli"
+    text: str | None = None
+    file_uri: str | None = None
+    command: ParsedCommand | None = None
+    invoice: Invoice | None = None
+    category: CategoryPick | None = None
+    checks: list[CheckResult] = Field(default_factory=list)
+    entry: dict | None = None  # row from list_entries, for sua_ban_ghi
+    decision: Literal["auto", "review", "reject"] | None = None
+    reasons: list[str] = Field(default_factory=list)
+    review: dict | None = None
+    duplicate_of: int | None = None
+    clarify_count: int = 0
+    edit_rounds: int = 0
+    result: dict | None = None  # add_entry / update_entry output
+    outcome: str | None = None  # what reply() renders, e.g. "written", "error:BAD_CATEGORY"
+    reply: str | None = None
+
+
+class ToolFailure(Exception):
+    """A tool returned a business error (code like DUPLICATE_INVOICE)."""
+
+    def __init__(self, code: str, message: str = ""):
+        self.code = code
+        super().__init__(f"{code}: {message}" if message else code)
+
+
+class TransientToolError(Exception):
+    """Temporary tool failure; the node's RetryPolicy retries with the same idempotency key."""
+
+
+RETRYABLE = frozenset({"DB_ERROR"})
+
+
+class ToolCaller(Protocol):
+    def __call__(self, name: str, args: dict) -> Awaitable[Any]: ...
+
+
+class Brain(Protocol):
+    async def parse_intent(self, text: str) -> ParsedCommand: ...
+
+    async def classify(self, invoice: Invoice, categories: list[str]) -> CategoryPick: ...
