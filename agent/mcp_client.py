@@ -1,12 +1,14 @@
-﻿import os
+import os
 import re
 import sys
 from contextlib import AsyncExitStack
 from pathlib import Path
+from typing import Any
 
 from langchain_core.tools import BaseTool
 from langchain_mcp_adapters.client import MultiServerMCPClient
 from langchain_mcp_adapters.tools import load_mcp_tools
+from mcp.client.stdio import get_default_environment as _mcp_safe_env
 
 from config import Settings
 from logs import log_tool_calls
@@ -31,15 +33,21 @@ _THRESHOLD_KEYS = (
 
 
 def get_default_environment() -> dict[str, str]:
-    """Moit truong mac dinh cho tien trinh server con: ke thua os.environ hien tai."""
-    return os.environ.copy()
+    """Safe subset only (PATH, SYSTEMROOT, ...): servers must not inherit API keys (spec 4.3).
+
+    LOG_DIR is passed through so server logs land next to the agent's.
+    """
+    env = _mcp_safe_env()
+    if os.environ.get("LOG_DIR"):
+        env["LOG_DIR"] = os.environ["LOG_DIR"]
+    return env
 
 
 def server_env(name: str, settings: Settings) -> dict[str, str]:
     """Bien moi tran cho server stdio `<name>`: duong dan kho luu tru + cac nguong luat.
 
-    invoice: FILES_DIR. ledger: DATABASE_PATH. Het 10 nguong luat duoc truyen
-    ve nhu chuoi de tien trinh con doc lai qua Settings(_env_file=None).
+    invoice: FILES_DIR. ledger: DATABASE_PATH.
+    Het 10 nguong luat duoc truyen ve nhu chuoi de tien trinh con doc lai qua Settings(_env_file=None).
     """
     env: dict[str, str] = {}
     if name == "invoice":
@@ -83,6 +91,19 @@ async def open_tools(
         for tool in loaded:
             tools[tool.name] = tool
     return tools
+
+
+async def call_tool(tool: BaseTool, args: dict) -> Any:
+    """Invoke an MCP tool and return its structured result as plain Python.
+
+    FastMCP wraps non-object returns (lists, str) as {"result": ...}; that wrapper is removed.
+    Tool errors propagate as exceptions; read the code with tool_error_code().
+    """
+    msg = await tool.ainvoke({"name": tool.name, "args": args, "id": "call", "type": "tool_call"})
+    data = (msg.artifact or {}).get("structured_content")
+    if isinstance(data, dict) and set(data) == {"result"}:
+        return data["result"]
+    return data
 
 
 def tool_error_code(exc: Exception) -> str:
