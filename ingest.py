@@ -308,6 +308,33 @@ def ingest_file(path: str) -> dict:
     }
 
 
+def remove_source(source: str) -> dict:
+    """Delete every chunk of one source (file stem, e.g. a repealed decree) from the index.
+
+    Keeps FAISS, the record manager and corpus_version consistent; the source file is untouched.
+    """
+    settings = Settings()
+    slug = model_slug(settings.embed_model)
+    base_dir = Path(settings.vector_store_dir)
+    store_dir = base_dir / slug
+    if not (store_dir / "index.faiss").exists():
+        raise FileNotFoundError(f"No index at {store_dir}")
+
+    from langchain_classic.indexes import SQLRecordManager
+
+    record_manager = SQLRecordManager(f"rules/{slug}", db_url=_sqlite_url(base_dir / "records.db"))
+    keys = record_manager.list_keys(group_ids=[source])
+    if keys:
+        vectorstore = _load_or_create_faiss(store_dir, _as_embeddings(build_embeddings(settings.embed_model)))
+        vectorstore.delete(keys)
+        vectorstore.save_local(str(store_dir), index_name="index")
+        record_manager.delete_keys(keys)
+        corpus_version = _bump_corpus_version(store_dir)
+    else:
+        corpus_version = _read_corpus_version(store_dir)
+    return {"source": source, "num_deleted": len(keys), "corpus_version": corpus_version}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Ingest a regulation source file into the local RAG index."
@@ -316,10 +343,15 @@ def main(argv: list[str] | None = None) -> int:
         "path",
         help="Path to regulation source file (.txt, .md, .pdf, .docx)",
     )
+    parser.add_argument(
+        "--remove",
+        action="store_true",
+        help="Remove this source (file stem) from the index instead of ingesting it",
+    )
     args = parser.parse_args(argv)
 
     try:
-        result = ingest_file(args.path)
+        result = remove_source(Path(args.path).stem) if args.remove else ingest_file(args.path)
     except Exception as e:
         print(f"Error: {e}", file=sys.stderr)
         return 1

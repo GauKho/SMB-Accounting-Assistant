@@ -14,6 +14,9 @@ _DIEU_RE = re.compile(r"(?m)^Điều\s+(\d+)\s*[.:]\s*(.*?)\s*$")
 _KHOAN_RE = re.compile(r"(?m)^[ \t]*(?:Khoản[ \t]+)?(\d+)[ \t]*[.:][ \t]+")
 # Appendix of forms after the last Điều is not rule text.
 _APPENDIX_RE = re.compile(r"(?m)^[ \t]*PHỤ LỤC\b")
+_APPENDIX_HEAD_RE = re.compile(r"(?m)^[ \t]*PHỤ LỤC\b[ \t]*([IVXLA-Z0-9]*)[ \t]*$")
+# Fill-in dot leaders mark form templates (tờ khai, thông báo); prose appendices have none.
+_FORM_FILL_RE = re.compile(r"\.{5,}|…{2,}")
 _POINT_LINE_RE = re.compile(r"(?m)^\s*([a-zđ])\)\s+", re.IGNORECASE)
 
 # Word-like tokens: letters/digits (Unicode), excluding underscore.
@@ -140,7 +143,38 @@ def split_dieu_khoan(
                     )
                 )
 
+    for ten_pl, title, body in iter_phu_luc(normalized):
+        items = _sequential_khoan_matches(body)
+        spans = [(m.group(1), body[m.end() : items[i + 1].start() if i + 1 < len(items) else len(body)])
+                 for i, m in enumerate(items)] or [("0", body)]
+        for muc, part in spans:
+            content = _normalize_block(part)
+            if content:
+                chunks.extend(_emit_khoan_chunks(source=source, van_ban=van_ban, dieu=ten_pl,
+                                                 ten_dieu=title, khoan=muc, content=content, max_chars=max_chars))
     return chunks
+
+
+def iter_phu_luc(text: str) -> list[tuple[str, str, str]]:
+    """Return `(ten_phu_luc, title, body)` for prose appendices after the last Điều.
+
+    Form-template appendices (dot-leader fill-ins) are skipped: blank fields are retrieval noise.
+    """
+    normalized = normalize_text(text)
+    dieu_matches = list(_DIEU_RE.finditer(normalized))
+    start = dieu_matches[-1].end() if dieu_matches else 0
+    heads = list(_APPENDIX_HEAD_RE.finditer(normalized, start))
+    result = []
+    for idx, head in enumerate(heads):
+        end = heads[idx + 1].start() if idx + 1 < len(heads) else len(normalized)
+        lines = [line.strip() for line in normalized[head.end() : end].split("\n") if line.strip()]
+        if not lines or len(_FORM_FILL_RE.findall("\n".join(lines))) >= 3:
+            continue
+        title = lines.pop(0).capitalize()
+        if lines and lines[0].startswith("(Kèm theo"):
+            lines.pop(0)
+        result.append((f"Phụ lục {head.group(1)}".strip(), title, "\n".join(lines)))
+    return result
 
 
 def _sequential_khoan_matches(body: str) -> list[re.Match]:
@@ -170,6 +204,9 @@ def _normalize_block(text: str) -> str:
 
 def _make_prefix(van_ban: str, dieu: str, ten_dieu: str, khoan: str) -> str:
     ten_dieu = (ten_dieu or "").strip()
+    if dieu.startswith("Phụ lục"):
+        muc = f", Mục {khoan}" if khoan != "0" else ""
+        return f"{van_ban}, {dieu} ({ten_dieu}){muc}" if ten_dieu else f"{van_ban}, {dieu}{muc}"
     if ten_dieu:
         return f"{van_ban}, Điều {dieu} ({ten_dieu}), Khoản {khoan}"
     return f"{van_ban}, Điều {dieu}, Khoản {khoan}"

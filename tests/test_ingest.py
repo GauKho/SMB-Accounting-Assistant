@@ -213,3 +213,22 @@ def test_build_documents_plain_metadata_keys_unchanged():
     chunk = {"chunk_id": "s:1:1", "source": "s", "van_ban": "v", "dieu": "1", "ten_dieu": "t", "khoan": "1", "text": "x"}
     (doc,) = ingest._build_documents([chunk])
     assert set(doc.metadata) == {"chunk_id", "source", "van_ban", "dieu", "ten_dieu", "khoan", "extra"}
+
+
+def test_remove_source_deletes_only_that_source(tmp_path, monkeypatch):
+    old = tmp_path / "ND_OLD.txt"
+    old.write_text("Điều 1. Cũ\n1. Khoản cũ một.\n2. Khoản cũ hai.\n", encoding="utf-8")
+    new = tmp_path / "ND_NEW.txt"
+    new.write_text("Điều 1. Mới\n1. Khoản mới một.\n", encoding="utf-8")
+    _ingest_with_fakes(tmp_path, monkeypatch, old)
+    v_before = _ingest_with_fakes(tmp_path, monkeypatch, new)["corpus_version"]
+
+    import ingest
+
+    result = ingest.remove_source("ND_OLD")
+    docs = _store_docs(tmp_path / "rag")
+    assert result["num_deleted"] == 2 and result["corpus_version"] == v_before + 1
+    assert {m["source"] for m in docs.values()} == {"ND_NEW"}
+    assert ingest.remove_source("ND_OLD")["num_deleted"] == 0  # idempotent
+    # re-ingesting the removed file adds it back (record manager forgot it too)
+    assert _ingest_with_fakes(tmp_path, monkeypatch, old)["num_added"] == 2
