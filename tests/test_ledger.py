@@ -225,3 +225,14 @@ def test_list_entries_filters_and_limit(tmp_path):
     with pytest.raises(DomainError) as exc:
         ledger.list_entries(date_from="2026-06-20", date_to="2026-06-10")
     assert exc.value.code == "BAD_RANGE"
+
+
+def test_update_entry_same_key_twice_is_idempotent(tmp_path):
+    ledger = _ledger(tmp_path)
+    ledger.add_entry(_valid_invoice(), "dien_nuoc", "key-1", "actor", [])
+    first = ledger.update_entry(1, {"category": "van_chuyen"}, 1, "key-upd-1", "actor")
+    again = ledger.update_entry(1, {"category": "van_chuyen"}, 1, "key-upd-1", "actor")
+    assert again == first == {"entry_id": 1, "version": 2}
+    assert ledger.conn.execute("SELECT version FROM entries WHERE id = 1").fetchone()["version"] == 2
+    updates = ledger.conn.execute("SELECT COUNT(*) FROM audit_log WHERE action = 'update'").fetchone()[0]
+    assert updates == 1

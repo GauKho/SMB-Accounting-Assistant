@@ -6,7 +6,6 @@ TDD: những test này phải FAIL trước khi core/accounting_rules.py tồn t
 import re
 from datetime import date, timedelta
 
-import pytest
 
 from core.accounting_rules import (
     PATCH_FIELDS,

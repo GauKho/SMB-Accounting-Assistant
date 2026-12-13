@@ -53,9 +53,9 @@ def server_env(name: str, settings: Settings) -> dict[str, str]:
     """
     env: dict[str, str] = {}
     if name == "invoice":
-        env["FILES_DIR"] = str(settings.files_dir)
+        env["FILES_DIR"] = str(Path(settings.files_dir).resolve())  # relative = agent's cwd
     elif name == "ledger":
-        env["DATABASE_PATH"] = str(settings.database_path)
+        env["DATABASE_PATH"] = str(Path(settings.database_path).resolve())
     for key in _THRESHOLD_KEYS:
         env[key] = str(getattr(settings, key))
     # Servers share the agent's console: only warnings there, full logs in LOG_DIR.
@@ -76,6 +76,7 @@ async def open_tools(
                 "transport": "stdio",
                 "command": sys.executable,
                 "args": ["-m", f"servers.{name}"],
+                "cwd": str(REPO),
                 "env": get_default_environment()
                 | {"SERVICE_NAME": f"{name}-mcp", "PYTHONPATH": str(REPO)}
                 | server_env(name, settings),

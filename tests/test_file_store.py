@@ -56,3 +56,9 @@ def test_read_bad_filename_rejected(tmp_path):
     with pytest.raises(DomainError) as exc:
         store.read("local:not-a-hex-name.xml")
     assert exc.value.code == "FILE_NOT_ALLOWED"
+
+
+def test_save_rejects_other_suffix(tmp_path):
+    with pytest.raises(ValueError):
+        LocalFileStore(tmp_path).save(b"x", ".exe")
+    assert list(tmp_path.iterdir()) == []

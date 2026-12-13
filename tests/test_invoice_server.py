@@ -110,7 +110,11 @@ async def test_extract_bad_uri_file_not_allowed(tmp_path, monkeypatch):
 async def test_extract_text_file_unreadable(tmp_path, monkeypatch):
     settings = _settings(tmp_path, monkeypatch)
     data = b"xin chao, day la mot file van ban thuong khong phai hoa don"
-    uri = LocalFileStore(settings.files_dir).save(data, ".txt")
+    # save() only accepts .xml/.pdf; plant the file directly so the server's content sniffing is what is tested.
+    LocalFileStore(settings.files_dir)
+    name = hashlib.sha256(data).hexdigest() + ".txt"
+    (Path(settings.files_dir) / name).write_bytes(data)
+    uri = f"local:{name}"
 
     async def _call(tools):
         with pytest.raises(Exception) as excinfo:

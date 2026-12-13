@@ -551,3 +551,15 @@ async def test_server_source_has_no_print():
     from pathlib import Path
     source = (Path(__file__).resolve().parents[1] / "servers" / "ledger.py").read_text(encoding="utf-8")
     assert "print(" not in source
+
+
+async def test_server_env_paths_resolve_against_agent_cwd(tmp_path, monkeypatch):
+    """Relative paths in Settings mean the agent's cwd, whatever cwd the server child runs in."""
+    from pathlib import Path
+
+    from agent.mcp_client import server_env
+
+    monkeypatch.chdir(tmp_path)
+    settings = Settings(_env_file=None)
+    assert Path(server_env("ledger", settings)["DATABASE_PATH"]) == tmp_path / "data" / "ledger.db"
+    assert Path(server_env("invoice", settings)["FILES_DIR"]) == tmp_path / "data" / "files"

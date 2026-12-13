@@ -13,6 +13,7 @@ from pathlib import Path
 from core.errors import DomainError
 
 FILENAME_RE = re.compile(r"^[0-9a-f]{64}\.\w{1,5}$")
+ALLOWED_SUFFIXES = frozenset({".xml", ".pdf"})
 
 
 class LocalFileStore:
@@ -23,7 +24,9 @@ class LocalFileStore:
         self.root.mkdir(parents=True, exist_ok=True)
 
     def save(self, data: bytes, suffix: str) -> str:
-        """Luu data, tra URI `local:<sha256><suffix>`."""
+        """Luu data, tra URI `local:<sha256><suffix>`. Chi nhan .xml va .pdf."""
+        if suffix not in ALLOWED_SUFFIXES:
+            raise ValueError(f"Duoi file khong ho tro: {suffix!r}")
         digest = hashlib.sha256(data).hexdigest()
         filename = f"{digest}{suffix}"
         (self.root / filename).write_bytes(data)

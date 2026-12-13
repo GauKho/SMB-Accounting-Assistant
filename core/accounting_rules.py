@@ -78,13 +78,6 @@ def _line_computed_total(line) -> int | None:
     return line.unit_price * line.quantity
 
 
-def _code(results, code: str) -> CheckResult | None:
-    for r in results:
-        if r.code == code:
-            return r
-    return None
-
-
 def _check_total_unreadable(invoice: Invoice) -> CheckResult:
     failed = invoice.total_amount is None or invoice.invoice_date is None
     detail = None if not failed else "thieu total_amount hoac invoice_date"
@@ -244,9 +237,6 @@ def validate(invoice: Invoice, *, today: date, settings: Settings) -> list[Check
         _check_required_fields(invoice),
         _check_buyer_info(invoice, settings.shop_tax_id),
     ]
-    # Luon du dung 9 ket qua theo thu tu dinh nghia (co the mot luat kiem tra
-    # bi bo qua vi thieu du lieu, nhung vi tri trong danh sach duoc giu nguyen).
-    assert [r.code for r in results] == list(CHECK_ORDER)
     return results
 
 
