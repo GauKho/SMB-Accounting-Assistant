@@ -303,6 +303,8 @@ def _print_record(record: dict[str, Any]) -> None:
 
 
 def _summarize(records: list[dict[str, Any]], *, questions_path: Path, mode: str) -> dict[str, Any]:
+    in_scope = [r for r in records if not r.get("out_of_scope")]
+    out_scope = [r for r in records if r.get("out_of_scope")]
     return {
         "questions": str(questions_path),
         "mode": mode,
@@ -310,7 +312,17 @@ def _summarize(records: list[dict[str, Any]], *, questions_path: Path, mode: str
         "ok": sum(1 for r in records if r["status"] == "ok"),
         "no_result": sum(1 for r in records if r["status"] == "no_result"),
         "errors": sum(1 for r in records if r["status"] == "error"),
+        "in_scope": sum(1 for r in in_scope),
+        "hit": sum(1 for r in in_scope if _is_hit(r)),
+        "out_of_scope": len(out_scope),
+        "no_result_ok": sum(1 for r in out_scope if r["status"] == "no_result"),
     }
+
+
+def _is_hit(record: dict[str, Any]) -> bool:
+    """Any returned chunk is from the expected document and Điều (or Phụ lục)."""
+    want = (record.get("expected_doc"), record.get("expected_dieu"))
+    return None not in want and any((h.get("van_ban"), h.get("dieu")) == want for h in record.get("results") or [])
 
 
 def run(args: argparse.Namespace) -> int:

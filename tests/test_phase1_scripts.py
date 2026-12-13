@@ -632,3 +632,53 @@ _echo(json.dumps({"note": "Hóa đơn điện tử"}, ensure_ascii=False))
     )
     assert proc.returncode == 0, proc.stderr
     assert "UnicodeEncodeError" not in proc.stderr + proc.stdout
+
+
+def test_check_rag_summary_counts_hits_and_no_results():
+    from scripts import check_rag
+
+    recs = [
+        {"expected_doc": "Nghị định 254/2026/NĐ-CP", "expected_dieu": "10", "out_of_scope": False, "status": "ok",
+         "results": [{"van_ban": "Nghị định 254/2026/NĐ-CP", "dieu": "10"}]},
+        {"expected_doc": "Thông tư 91/2026/TT-BTC", "expected_dieu": "Phụ lục I", "out_of_scope": False, "status": "ok",
+         "results": [{"van_ban": "Thông tư 91/2026/TT-BTC", "dieu": "4"}]},
+        {"out_of_scope": True, "status": "no_result", "results": []},
+    ]
+    s = check_rag._summarize(recs, questions_path=Path("q.jsonl"), mode="direct")
+    assert (s["in_scope"], s["hit"], s["out_of_scope"], s["no_result_ok"]) == (2, 1, 1, 1)
+
+
+def _nd254_rows():
+    repo = Path(__file__).resolve().parents[1]
+    path = repo / "eval/regulation_questions.nd254.jsonl"
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def test_nd254_question_set_shape():
+    rows = _nd254_rows()
+    assert len(rows) == 23 and len({r["id"] for r in rows}) == 23
+    assert sum(r["out_of_scope"] for r in rows) == 3
+    for r in rows:
+        assert not re.search(r"\d+/20\d\d/(NĐ-CP|TT-BTC)|Nghị định \d|Thông tư \d", r["question"]), r["id"]
+        if not r["out_of_scope"]:
+            assert r["expected_doc"] in ("Nghị định 254/2026/NĐ-CP", "Thông tư 91/2026/TT-BTC") and r["expected_dieu"]
+
+
+def test_nd254_questions_point_at_real_chunks():
+    import pytest
+
+    repo = Path(__file__).resolve().parents[1]
+    docs = {
+        "Nghị định 254/2026/NĐ-CP": repo / "data/regulations/254_2026_ND-CP_713085.docx",
+        "Thông tư 91/2026/TT-BTC": repo / "data/regulations/91_2026_TT-BTC_699151.docx",
+    }
+    if not all(p.exists() for p in docs.values()):
+        pytest.skip("regulation sources not present (data/ is not in git)")
+    from core.rag import split_dieu_khoan
+    from ingest import read_source_text
+
+    have = {(vb, c["dieu"]) for vb, p in docs.items()
+            for c in split_dieu_khoan(read_source_text(p), source=p.stem, van_ban=vb, max_chars=1500)}
+    missing = [(r["id"], r["expected_doc"], r["expected_dieu"]) for r in _nd254_rows()
+               if not r["out_of_scope"] and (r["expected_doc"], r["expected_dieu"]) not in have]
+    assert missing == []
