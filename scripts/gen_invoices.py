@@ -80,7 +80,9 @@ CITIES = ["Hà Nội", "TP. Hồ Chí Minh", "Đà Nẵng", "Hải Phòng", "C�
 FAULTS = {  # name -> weight; "ok" covers valid variants (KCT, several VAT rates)
     "ok": 60, "total_mismatch": 6, "vat_mismatch": 6, "line_amount": 6, "missing_seller_tax_id": 5,
     "bad_tax_id": 5, "bad_vat_rate": 4, "old_date": 4, "future_date": 4,
+    "missing_buyer_tax_id": 5, "wrong_buyer_tax_id": 5,
 }
+SHOP_TAX_ID = "9900000001"  # fake shop that buys every invoice; labels are computed with SHOP_TAX_ID set
 
 
 # --------------------------------------------------------------------------- amounts in words
@@ -177,7 +179,7 @@ def make_invoice(i: int, rng: random.Random, today: date, fault: str) -> dict:
         "seller_address": address(rng),
         "seller_bank": f"{rng.randint(10**11, 10**12 - 1)} tại Ngân hàng Mẫu Thử Nghiệm",
         "buyer_name": rng.choice(BUYERS),
-        "buyer_tax_id": fake_tax_id(rng),
+        "buyer_tax_id": SHOP_TAX_ID,
         "buyer_address": address(rng),
         "lines": lines,
     }
@@ -217,6 +219,11 @@ def apply_fault(data: dict, rng: random.Random, today: date) -> None:
         data["seller_tax_id"] = data["seller_tax_id"][:9]
     if f == "missing_seller_tax_id":
         data["seller_tax_id"] = None
+    if f == "missing_buyer_tax_id":
+        data["buyer_tax_id"] = None
+    if f == "wrong_buyer_tax_id":
+        while data["buyer_tax_id"] == SHOP_TAX_ID:
+            data["buyer_tax_id"] = fake_tax_id(rng)
     recompute(data)
     if f == "total_mismatch":
         data["total_amount"] += rng.choice([-1, 1]) * _delta(rng, data["total_amount"])
@@ -251,6 +258,7 @@ def build_xml(data: dict) -> str:
     """Tag layout as understood from QĐ 1450/QĐ-TCT; verify against a real invoice XML before relying on it."""
     e = lambda v: escape(str(v))  # noqa: E731
     seller_mst = f"<MST>{e(data['seller_tax_id'])}</MST>" if data["seller_tax_id"] else ""
+    buyer_mst = f"<MST>{e(data['buyer_tax_id'])}</MST>" if data["buyer_tax_id"] else ""
     items = "".join(
         f"<HHDVu><TChat>1</TChat><STT>{n}</STT><THHDVu>{e(l['description'])}</THHDVu><DVTinh>{e(l['unit'])}</DVTinh>"
         f"<SLuong>{l['quantity']:g}</SLuong><DGia>{l['unit_price']}</DGia><ThTien>{l['amount']}</ThTien>"
@@ -262,7 +270,7 @@ def build_xml(data: dict) -> str:
         f"<KHHDon>{data['series']}</KHHDon><SHDon>{data['invoice_number']}</SHDon><NLap>{data['invoice_date']}</NLap>"
         "<DVTTe>VND</DVTTe><TGia>1</TGia><HTTToan>TM/CK</HTTToan></TTChung>"
         f"<NDHDon><NBan><Ten>{e(data['seller_name'])}</Ten>{seller_mst}<DChi>{e(data['seller_address'])}</DChi></NBan>"
-        f"<NMua><Ten>{e(data['buyer_name'])}</Ten><MST>{data['buyer_tax_id']}</MST><DChi>{e(data['buyer_address'])}</DChi></NMua>"
+        f"<NMua><Ten>{e(data['buyer_name'])}</Ten>{buyer_mst}<DChi>{e(data['buyer_address'])}</DChi></NMua>"
         f"<DSHHDVu>{items}</DSHHDVu>"
         f"<TToan><TgTCThue>{data['subtotal']}</TgTCThue><TgTThue>{data['vat_amount']}</TgTThue>"
         f"<TgTTTBSo>{data['total_amount']}</TgTTTBSo><TgTTTBChu>{e(doc_so(data['total_amount']))}</TgTTTBChu></TToan>"
@@ -328,6 +336,8 @@ def build_pdf(data: dict, path: Path, bilingual: bool, style: str = "header_sign
                          (lab("Mã số thuế", "Tax code"), data["buyer_tax_id"]),
                          (lab("Địa chỉ", "Address"), data["buyer_address"]),
                          (lab("Hình thức thanh toán", "Payment method"), "TM/CK")):
+        if value is None:  # missing_buyer_tax_id: the line is not printed at all
+            continue
         text(L, y, f"{label}: {value}")
         y -= 12
     # item table
@@ -377,7 +387,7 @@ def build_pdf(data: dict, path: Path, bilingual: bool, style: str = "header_sign
 
 def generate(n: int, out: Path, seed: int, today: date, bilingual_share: float, font_dir: Path) -> list[dict]:
     rng = random.Random(seed)
-    settings = Settings(_env_file=None)
+    settings = Settings(_env_file=None, shop_tax_id=SHOP_TAX_ID)
     register_fonts(font_dir)
     (out / "xml").mkdir(parents=True, exist_ok=True)
     (out / "pdf").mkdir(parents=True, exist_ok=True)

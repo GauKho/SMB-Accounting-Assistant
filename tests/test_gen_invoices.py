@@ -14,7 +14,7 @@ from config import Settings
 from core.accounting_rules import validate
 from core.einvoice import parse_einvoice_xml, parse_pdf_text
 
-from scripts.gen_invoices import FONT_DIR, doc_so, generate
+from scripts.gen_invoices import FONT_DIR, SHOP_TAX_ID, doc_so, generate
 
 
 @pytest.mark.parametrize("n, words", [
@@ -82,7 +82,7 @@ def test_parsers_read_generated_invoices(tmp_path, kind):
     today = date(2026, 12, 13)
     rows = generate(200, tmp_path, seed=0, today=today, bilingual_share=0.3, font_dir=FONT_DIR)
     assert {r["pdf_style"] for r in rows} == {"header_signed", "header_only", "labelled"}
-    settings = Settings(_env_file=None)
+    settings = Settings(_env_file=None, shop_tax_id=SHOP_TAX_ID)
     for r in rows:
         data = (tmp_path / kind / f"{r['id']}.{kind}").read_bytes()
         inv = parse_einvoice_xml(data) if kind == "xml" else parse_pdf_text(data, max_pages=5)
@@ -96,3 +96,14 @@ def test_parsers_read_generated_invoices(tmp_path, kind):
         assert [{k: l[k] for k in LINE} for l in got["lines"]] == [{k: l[k] for k in LINE} for l in truth["lines"]], r["id"]
         failed = sorted(c.code for c in validate(inv, today=today, settings=settings) if c.failed)
         assert failed == r["expected_failed"], (r["id"], r["fault"], failed)
+
+
+@pytest.mark.skipif(not (FONT_DIR / "arial.ttf").exists(), reason="needs Windows Arial fonts")
+def test_buyer_faults_are_labelled(tmp_path):
+    rows = generate(60, tmp_path, seed=2, today=date(2026, 12, 13), bilingual_share=0.5, font_dir=FONT_DIR)  # seed 2 yields both buyer faults
+    by_fault = {r["fault"]: r for r in rows}
+    assert by_fault["missing_buyer_tax_id"]["expected_failed"] == ["BUYER_INFO"]
+    assert by_fault["wrong_buyer_tax_id"]["expected_failed"] == ["BUYER_INFO"]
+    assert all(r["invoice"]["buyer_tax_id"] == SHOP_TAX_ID for r in rows if r["fault"] == "ok")
+    missing = by_fault["missing_buyer_tax_id"]["id"]
+    assert "<MST>" not in (tmp_path / "xml" / f"{missing}.xml").read_text(encoding="utf-8").split("<NMua>")[1].split("</NMua>")[0]
