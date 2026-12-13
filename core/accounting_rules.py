@@ -120,24 +120,46 @@ def _check_total_match(invoice: Invoice, tolerance_vnd: int) -> CheckResult:
     return CheckResult(code=CODE_TOTAL_MATCH, failed=failed, severity=SEVERITY_REVIEW, detail=detail)
 
 
+def _expected_vat(invoice: Invoice) -> int | None:
+    """VAT from line rates, rounded once per rate group (KCT/KKKNT lines add 0).
+
+    Falls back to subtotal * invoice.vat_rate when no line carries a rate.
+    None when it cannot be computed (a rated line without amount, or no rate anywhere).
+    """
+    groups: dict[float, int] = {}
+    for line in invoice.lines:
+        if line.vat_rate is None:
+            continue
+        if line.amount is None:
+            return None
+        groups[line.vat_rate] = groups.get(line.vat_rate, 0) + line.amount
+    if groups:
+        return sum(round(amount * rate) for rate, amount in groups.items())
+    if invoice.subtotal is not None and invoice.vat_rate is not None:
+        return round(invoice.subtotal * invoice.vat_rate)
+    return None
+
+
 def _check_vat_match(invoice: Invoice, tolerance_vnd: int) -> CheckResult:
-    if invoice.subtotal is None or invoice.vat_rate is None or invoice.vat_amount is None:
+    expected = _expected_vat(invoice)
+    if expected is None or invoice.vat_amount is None:
         return CheckResult(code=CODE_VAT_MATCH, failed=False, severity=SEVERITY_REVIEW, detail="thieu du lieu thue")
-    expected = round(invoice.subtotal * invoice.vat_rate)
     diff = abs(expected - invoice.vat_amount)
     failed = diff > tolerance_vnd
-    detail = None if not failed else f"round(subtotal * rate) = {expected} != vat_amount ({invoice.vat_amount}), lech {diff}"
+    detail = None if not failed else f"tien thue theo thue suat = {expected} != vat_amount ({invoice.vat_amount}), lech {diff}"
     return CheckResult(code=CODE_VAT_MATCH, failed=failed, severity=SEVERITY_REVIEW, detail=detail)
 
 
 def _check_vat_rate_valid(invoice: Invoice) -> CheckResult:
-    if any((line.vat_label or "").upper() in VALID_VAT_LABELS for line in invoice.lines):
-        return CheckResult(code=CODE_VAT_RATE_VALID, failed=False, severity=SEVERITY_REVIEW)
-    if invoice.vat_rate is None:
+    """Every stated rate (each line, and the header if set) must be valid; KCT/KKKNT lines carry no rate."""
+    rates = [line.vat_rate for line in invoice.lines if line.vat_rate is not None]
+    if invoice.vat_rate is not None:
+        rates.append(invoice.vat_rate)
+    if not rates:
         return CheckResult(code=CODE_VAT_RATE_VALID, failed=False, severity=SEVERITY_REVIEW, detail="thieu thue suat")
-    failed = invoice.vat_rate not in VALID_VAT_RATES
-    detail = None if not failed else f"thue suat {invoice.vat_rate} khong trong {sorted(VALID_VAT_RATES)} va khong co nhan KCT/KKKNT"
-    return CheckResult(code=CODE_VAT_RATE_VALID, failed=failed, severity=SEVERITY_REVIEW, detail=detail)
+    bad = sorted({r for r in rates if r not in VALID_VAT_RATES})
+    detail = f"thue suat {bad} khong trong {sorted(VALID_VAT_RATES)}" if bad else None
+    return CheckResult(code=CODE_VAT_RATE_VALID, failed=bool(bad), severity=SEVERITY_REVIEW, detail=detail)
 
 
 def _check_tax_id_format(invoice: Invoice) -> CheckResult:

@@ -134,11 +134,43 @@ def test_vat_rate_valid():
     results = validate(invoice, today=_today(), settings=_settings())
     assert [r for r in results if r.code == "VAT_RATE_VALID"][0].failed is True
 
-    # vat_label KCT dat neu rate khong chuan
-    invoice.vat_rate = 0.07
-    invoice.lines[0].vat_label = "KCT"
+    # dong KCT khong co thue suat thi dat
+    invoice.vat_rate = None
+    invoice.lines[0].vat_rate, invoice.lines[0].vat_label = None, "KCT"
     results = validate(invoice, today=_today(), settings=_settings())
     assert [r for r in results if r.code == "VAT_RATE_VALID"][0].failed is False
+
+    # nhung mot dong KCT khong che duoc dong khac co thue suat sai
+    invoice.lines[1].vat_rate = 0.12
+    results = validate(invoice, today=_today(), settings=_settings())
+    assert [r for r in results if r.code == "VAT_RATE_VALID"][0].failed is True
+
+
+def test_vat_rules_use_line_rates_when_header_rate_missing():
+    """Parsers set only per-line rates; the rules must still check them."""
+    invoice = _valid_invoice()
+    invoice.vat_rate = None
+    invoice.lines[0].vat_rate = 0.12
+    results = {r.code: r for r in validate(invoice, today=_today(), settings=_settings())}
+    assert results["VAT_RATE_VALID"].failed is True
+
+    invoice = _valid_invoice()
+    invoice.vat_rate = None
+    invoice.vat_amount += 300_000
+    invoice.total_amount += 300_000
+    results = {r.code: r for r in validate(invoice, today=_today(), settings=_settings())}
+    assert results["VAT_MATCH"].failed is True and results["TOTAL_MATCH"].failed is False
+
+
+def test_vat_match_mixed_rates_and_kct():
+    invoice = _valid_invoice()  # two lines of 10.000.000
+    invoice.vat_rate = None
+    invoice.lines[0].vat_rate = 0.08
+    invoice.lines[1].vat_rate, invoice.lines[1].vat_label = None, "KCT"
+    invoice.vat_amount = 800_000
+    invoice.total_amount = invoice.subtotal + invoice.vat_amount
+    results = {r.code: r for r in validate(invoice, today=_today(), settings=_settings())}
+    assert not results["VAT_MATCH"].failed and not results["VAT_RATE_VALID"].failed
 
 
 def test_tax_id_format():

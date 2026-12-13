@@ -125,6 +125,26 @@ def _dlh_don(root):
     return root.find("DLHDon")
 
 
+def _content(dlh):
+    """Element holding NBan/NMua/DSHHDVu/TToan: DLHDon/NDHDon (QD 1450) or DLHDon itself."""
+    if dlh is None:
+        return None
+    nd = dlh.find("NDHDon")
+    return nd if nd is not None else dlh
+
+
+def _parse_qty(text: str | None, *, decimal: str) -> float | None:
+    """Quantity: XML uses '.' as decimal point; printed Vietnamese uses ',' (dots group thousands)."""
+    if text is None or not text.strip():
+        return None
+    t = text.strip()
+    t = t.replace(",", ".") if decimal == "." else t.replace(".", "").replace(",", ".")
+    try:
+        return float(t)
+    except ValueError:
+        return None
+
+
 def _parse_tsuat(value: str | None):
     """Parse TSuat into (vat_rate, vat_label).
 
@@ -168,39 +188,45 @@ def parse_einvoice_xml(data: bytes) -> Invoice:
     tt = dlh.find("TTChung") if dlh is not None else None
 
     invoice_symbol = _find_text(tt, "KHHDon") if tt is not None else None
+    form = _find_text(tt, "KHMSHDon") if tt is not None else None  # mau so "1"; printed symbol is "1C26TAA"
+    if invoice_symbol and form and not invoice_symbol.startswith(form):
+        invoice_symbol = form + invoice_symbol
     invoice_number = _find_text(tt, "SHDon") if tt is not None else None
     invoice_date = _find_text(tt, "NLap") if tt is not None else None
 
-    nban = dlh.find("NBan") if dlh is not None else None
-    nmua = dlh.find("NMua") if dlh is not None else None
+    body = _content(dlh)
+    nban = body.find("NBan") if body is not None else None
+    nmua = body.find("NMua") if body is not None else None
 
     seller_name = _find_text(nban, "Ten") if nban is not None else None
     seller_tax_id = _find_text(nban, "MST") if nban is not None else None
     buyer_name = _find_text(nmua, "Ten") if nmua is not None else None
     buyer_tax_id = _find_text(nmua, "MST") if nmua is not None else None
 
-    ttoan = dlh.find("TToan") if dlh is not None else None
+    ttoan = body.find("TToan") if body is not None else None
     subtotal = parse_vnd(_find_text(ttoan, "TgTCThue")) if ttoan is not None else None
     vat_amount = parse_vnd(_find_text(ttoan, "TgTThue")) if ttoan is not None else None
     total_amount = parse_vnd(_find_text(ttoan, "TgTTTBSo")) if ttoan is not None else None
 
     lines: list[InvoiceLine] = []
-    dsh = dlh.find("DSHHDVu") if dlh is not None else None
+    dsh = body.find("DSHHDVu") if body is not None else None
     if dsh is not None:
         for hhdvu in dsh.findall("HHDVu"):
             th = hhdvu.find("THHDVu")
             if th is None:
                 continue
-            ten_hh = _find_text(th, "TenHH") or ""
-            sluong = parse_vnd(_find_text(th, "SLuong"))
-            d_gia = parse_vnd(_find_text(th, "DGia"))
-            th_tien = parse_vnd(_find_text(th, "ThTien"))
-            t_suat = _find_text(th, "TSuat")
-            vat_rate, vat_label = _parse_tsuat(t_suat)
+            if len(th):  # nested: THHDVu holds TenHH, SLuong...
+                item, ten_hh = th, _find_text(th, "TenHH") or ""
+            else:  # QD 1450: THHDVu is the item name, fields are its siblings
+                item, ten_hh = hhdvu, (th.text or "").strip()
+            sluong = _parse_qty(_find_text(item, "SLuong"), decimal=".")
+            d_gia = parse_vnd(_find_text(item, "DGia"))
+            th_tien = parse_vnd(_find_text(item, "ThTien"))
+            vat_rate, vat_label = _parse_tsuat(_find_text(item, "TSuat"))
             lines.append(
                 InvoiceLine(
                     description=ten_hh,
-                    quantity=float(sluong) if sluong is not None else None,
+                    quantity=sluong,
                     unit_price=d_gia,
                     amount=th_tien,
                     vat_rate=vat_rate,
@@ -244,66 +270,72 @@ def parse_einvoice_xml(data: bytes) -> Invoice:
 
 
 def _strip_accents(text: str) -> str:
-    """Remove diacritics (accent-insensitive matching helper)."""
-    normalized = unicodedata.normalize("NFD", text)
+    """Remove diacritics (accent-insensitive matching helper); 'đ' -> 'd'.
+
+    For NFC Vietnamese text the result has the same length, so match offsets map back.
+    """
+    normalized = unicodedata.normalize("NFD", text.replace("đ", "d").replace("Đ", "D"))
     return "".join(ch for ch in normalized if unicodedata.category(ch) != "Mn")
+
+
+_RATE_TOKEN = re.compile(r"^(\d+(?:[.,]\d+)?%|KCT|KKKNT)$", re.IGNORECASE)
+_TABLE_STOP = ("tien", "thue", "tong", "cong", "mst", "ma so thue", "ky hieu", "so:", "ngay:", "so tien")
 
 
 def _extract_table_lines(full_text: str) -> list[dict]:
     """Extract line-item rows from PDF text.
 
-    Detects the table header via accent-insensitive keywords
-    ("ten hang", "so luong", "don gia", "thanh tien") and parses each
-    following row as: description + quantity + unit_price + amount.
-    Returns a list of dicts suitable for InvoiceLine construction.
+    Header row: accent-insensitive "ten hang", "so luong", "don gia", "thanh tien".
+    Optional columns, detected from the header: STT (leading row number), DVT (one
+    token before the quantity), thue suat (a "10%"/"KCT" token before the amount).
+    Row: [STT] description [DVT] quantity unit_price [rate] amount.
     """
     lines = full_text.splitlines()
-    table_start = None
+    header = None
     for idx, line in enumerate(lines):
         norm_line = _strip_accents(line).lower()
-        if (
-            "ten hang" in norm_line
-            and "so luong" in norm_line
-            and "don gia" in norm_line
-            and "thanh tien" in norm_line
-        ):
-            table_start = idx
+        if all(k in norm_line for k in ("ten hang", "so luong", "don gia", "thanh tien")):
+            header = (idx, norm_line)
             break
-    if table_start is None:
+    if header is None:
         return []
+    start, head = header
+    has_stt = head.lstrip().startswith("stt")
+    has_unit = "dvt" in head.split()
 
     items: list[dict] = []
-    for line in lines[table_start + 1 :]:
+    for line in lines[start + 1 :]:
         stripped = line.strip()
         if not stripped:
             break
-        norm_line = _strip_accents(stripped).lower()
-        if norm_line.startswith(("tien", "thue", "tong", "mst", "ky hieu", "so:", "ngay:")):
+        if _strip_accents(stripped).lower().startswith(_TABLE_STOP):
             break
         tokens = stripped.split()
-        if len(tokens) < 4:
+        if has_stt and tokens and tokens[0].isdigit():
+            tokens = tokens[1:]
+        vat_rate, vat_label = None, None
+        if len(tokens) >= 2 and _RATE_TOKEN.match(tokens[-2]):
+            vat_rate, vat_label = _parse_tsuat(tokens[-2].replace(",", "."))
+            tokens = tokens[:-2] + tokens[-1:]
+        if len(tokens) < 4 + has_unit:
             continue
-        # Numeric tokens sit at the end: amount, unit_price, quantity.
-        amount_raw = tokens[-1]
-        unit_price_raw = tokens[-2]
-        quantity_raw = tokens[-3]
         try:
-            amount = parse_vnd(amount_raw)
-            unit_price = parse_vnd(unit_price_raw)
-            quantity = parse_vnd(quantity_raw)
+            amount = parse_vnd(tokens[-1])
+            unit_price = parse_vnd(tokens[-2])
         except Exception:
             continue
-        if amount is None and unit_price is None:
+        quantity = _parse_qty(tokens[-3], decimal=",")
+        if amount is None or unit_price is None or quantity is None:
             continue
-        description = " ".join(tokens[:-3])
+        description = " ".join(tokens[: -4 if has_unit else -3])
         items.append(
             {
                 "description": description,
-                "quantity": float(quantity) if quantity is not None else None,
+                "quantity": quantity,
                 "unit_price": unit_price,
                 "amount": amount,
-                "vat_rate": None,
-                "vat_label": None,
+                "vat_rate": vat_rate,
+                "vat_label": vat_label,
             }
         )
     return items
@@ -329,33 +361,46 @@ def parse_pdf_text(data: bytes, *, max_pages: int) -> Invoice | None:
     except Exception:
         return None
 
-    full_text = "\n".join(parts)
+    full_text = unicodedata.normalize("NFC", "\n".join(parts))
     if not full_text.strip():
         return None
 
     norm = _strip_accents(full_text).lower()
+    label = r"(?:\s*\([^)\n]*\))?[ \t]*:[ \t]*"  # optional "(English)", colon; value stays on the same line
 
     def _search(pattern: str) -> str | None:
         m = re.search(pattern, norm)
         return m.group(1) if m else None
 
-    def _label_value(*labels: str) -> str | None:
-        """Value after 'label:' on the first line starting with a label, keeping the original accents."""
-        for line in full_text.splitlines():
-            key, sep, value = line.partition(":")
-            if sep and value.strip() and _strip_accents(key).lower().strip() in labels:
-                return value.strip()
-        return None
+    def _value_at(pattern: str) -> str | None:
+        """Original-case text after the first match of pattern (searched in norm) up to end of line."""
+        m = re.search(pattern + label + r"([^\n]*)", norm)
+        if not m:
+            return None
+        start = m.start(1)  # _strip_accents keeps Vietnamese text the same length (NFC in, base letters out)
+        value = full_text[start : full_text.find("\n", start) if "\n" in full_text[start:] else None].strip()
+        return value or None
 
-    seller_name = _label_value("nguoi ban", "nguoi ban hang", "don vi ban hang", "ten don vi ban hang")
-    invoice_symbol = _search(r"ky hieu\s*:\s*(\S+)")
+    seller_name = _value_at(r"(?:^|\n)(?:ten don vi ban hang|don vi ban hang|nguoi ban hang|nguoi ban)") \
+        or _value_at(r"ky boi")  # e-signature line names the seller
+    if seller_name is None:  # template without label: company name heads the page, above the title
+        for line in full_text.splitlines():
+            n = _strip_accents(line).lower()
+            if "hoa don" in n:
+                break
+            if re.match(r"(cong ty|ho kinh doanh|chi nhanh|doanh nghiep)", n.strip()):
+                seller_name = line.strip()
+                break
+    invoice_symbol = _search(r"ky hieu" + label + r"(\S+)")
     invoice_symbol = invoice_symbol.upper() if invoice_symbol else None  # searched lowercased text; symbols are uppercase
-    invoice_number = _search(r"(?m)^so\s*:\s*(\S+)")  # anchored: first "So:" line
-    invoice_date = _search(r"ngay\s*:\s*(\d{4}-\d{2}-\d{2})")
-    seller_tax_id = _search(r"mst\s*:\s*([\d-]+)")
-    subtotal_raw = _search(r"(?:cong tien hang|tong tien chua thue|tien thue suat)[^:\n]*:\s*([\d.,]+)")
-    vat_amount_raw = _search(r"thue gtgt[^\d]*:\s*([\d.,]+)")
-    total_raw = _search(r"tong thanh toan[^\d]*:\s*([\d.,]+)")
+    invoice_number = _search(r"(?:^|\s)so" + label + r"(\d+)")
+    iso = _search(r"ngay" + label + r"(\d{4}-\d{2}-\d{2})")
+    written = re.search(r"ngay\s+(\d{1,2})\s+thang\s+(\d{1,2})\s+nam\s+(\d{4})", norm)
+    invoice_date = iso or (f"{written.group(3)}-{int(written.group(2)):02d}-{int(written.group(1)):02d}" if written else None)
+    seller_tax_id = _search(r"(?:ma so thue|mst)" + label + r"([\d-]*)") or None  # first one is the seller's
+    subtotal_raw = _search(r"(?:cong tien hang|tong tien chua thue|tien thue suat)[^:\n]*:[ \t]*([\d.,]+)")
+    vat_amount_raw = _search(r"(?:tien thue gtgt|thue gtgt)[^:\n]*:[ \t]*([\d.,]+)")
+    total_raw = _search(r"tong (?:cong )?(?:tien )?thanh toan[^:\n]*:[ \t]*([\d.,]+)")
 
     subtotal = parse_vnd(subtotal_raw) if subtotal_raw else None
     vat_amount = parse_vnd(vat_amount_raw) if vat_amount_raw else None
