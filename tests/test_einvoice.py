@@ -119,3 +119,37 @@ def test_pdf_without_text_returns_none():
     buf = io.BytesIO()
     writer.write(buf)
     assert parse_pdf_text(buf.getvalue(), max_pages=1) is None
+
+
+def test_pdf_reads_buyer():
+    inv = parse_pdf_text((FIX / "valid.pdf").read_bytes(), max_pages=5)
+    assert inv.buyer_name == "Cong ty TNHH Dich Vu XYZ"
+    assert inv.buyer_tax_id == "0765432109"
+    assert inv.seller_tax_id == "0101234567"
+
+
+def _text_pdf(lines: list[str]) -> bytes:
+    from reportlab.pdfgen import canvas
+
+    buf = io.BytesIO()
+    c = canvas.Canvas(buf)
+    y = 800
+    for line in lines:
+        c.drawString(40, y, line)
+        y -= 16
+    c.save()
+    return buf.getvalue()
+
+
+def test_pdf_signature_box_is_not_buyer_section():
+    # No buyer block; "Nguoi mua hang" only appears in the signature box (no colon, no MST after it).
+    data = _text_pdf([
+        "HOA DON DIEN TU", "Ky hieu: 1C26TAA", "So: 0000124", "Ngay: 2026-12-10",
+        "Nguoi ban: Cong ty TNHH Thuong Mai ABC", "MST: 0101234567",
+        "Ten hang So luong Don gia Thanh tien", "Dich vu thiet ke 2 10.000.000 20.000.000",
+        "Tien thue suat 10%: 20.000.000", "Thue GTGT: 2.000.000", "Tong thanh toan: 22.000.000",
+        "Nguoi mua hang          Nguoi ban hang",
+    ])
+    inv = parse_pdf_text(data, max_pages=1)
+    assert inv.seller_tax_id == "0101234567"
+    assert inv.buyer_tax_id is None and inv.buyer_name is None

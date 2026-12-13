@@ -70,7 +70,7 @@ def test_generate_files_match_labels(tmp_path):
     assert f"{first['invoice']['total_amount']:,}".replace(",", ".") in text
 
 
-HEADER = ("seller_name", "seller_tax_id", "invoice_symbol", "invoice_number", "invoice_date",
+HEADER = ("seller_name", "seller_tax_id", "buyer_name", "buyer_tax_id", "invoice_symbol", "invoice_number", "invoice_date",
           "subtotal", "vat_amount", "total_amount")
 LINE = ("description", "quantity", "unit_price", "amount", "vat_rate", "vat_label")
 

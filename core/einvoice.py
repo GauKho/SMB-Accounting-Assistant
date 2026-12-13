@@ -372,9 +372,9 @@ def parse_pdf_text(data: bytes, *, max_pages: int) -> Invoice | None:
         m = re.search(pattern, norm)
         return m.group(1) if m else None
 
-    def _value_at(pattern: str) -> str | None:
-        """Original-case text after the first match of pattern (searched in norm) up to end of line."""
-        m = re.search(pattern + label + r"([^\n]*)", norm)
+    def _value_at(pattern: str, pos: int = 0) -> str | None:
+        """Original-case text after the first match of pattern at or after pos (searched in norm), to end of line."""
+        m = re.compile(pattern + label + r"([^\n]*)").search(norm, pos)
         if not m:
             return None
         start = m.start(1)  # _strip_accents keeps Vietnamese text the same length (NFC in, base letters out)
@@ -397,7 +397,18 @@ def parse_pdf_text(data: bytes, *, max_pages: int) -> Invoice | None:
     iso = _search(r"ngay" + label + r"(\d{4}-\d{2}-\d{2})")
     written = re.search(r"ngay\s+(\d{1,2})\s+thang\s+(\d{1,2})\s+nam\s+(\d{4})", norm)
     invoice_date = iso or (f"{written.group(3)}-{int(written.group(2)):02d}-{int(written.group(1)):02d}" if written else None)
-    seller_tax_id = _search(r"(?:ma so thue|mst)" + label + r"([\d-]*)") or None  # first one is the seller's
+    tax_id_re = re.compile(r"(?:ma so thue|mst)" + label + r"([\d-]*)")
+    seller_tax_m = tax_id_re.search(norm)  # first one is the seller's
+    seller_tax_id = (seller_tax_m.group(1) or None) if seller_tax_m else None
+    # Buyer block starts at a labelled buyer heading after the seller's tax id; the signature box
+    # "Nguoi mua hang" has no colon, so it never opens the block.
+    buyer_name = buyer_tax_id = None
+    buyer_label = r"(?:ho ten nguoi mua hang|nguoi mua hang|nguoi mua|don vi mua hang|don vi mua|ten don vi)"
+    buyer_head = re.compile(buyer_label + label).search(norm, seller_tax_m.end() if seller_tax_m else 0)
+    if buyer_head:
+        buyer_name = _value_at(buyer_label, buyer_head.start())
+        buyer_tax_m = tax_id_re.search(norm, buyer_head.end())
+        buyer_tax_id = (buyer_tax_m.group(1) or None) if buyer_tax_m else None
     subtotal_raw = _search(r"(?:cong tien hang|tong tien chua thue|tien thue suat)[^:\n]*:[ \t]*([\d.,]+)")
     vat_amount_raw = _search(r"(?:tien thue gtgt|thue gtgt)[^:\n]*:[ \t]*([\d.,]+)")
     total_raw = _search(r"tong (?:cong )?(?:tien )?thanh toan[^:\n]*:[ \t]*([\d.,]+)")
@@ -438,8 +449,8 @@ def parse_pdf_text(data: bytes, *, max_pages: int) -> Invoice | None:
     return Invoice(
         seller_name=seller_name,
         seller_tax_id=seller_tax_id,
-        buyer_name=None,
-        buyer_tax_id=None,
+        buyer_name=buyer_name,
+        buyer_tax_id=buyer_tax_id,
         invoice_number=invoice_number,
         invoice_symbol=invoice_symbol,
         invoice_date=invoice_date,
