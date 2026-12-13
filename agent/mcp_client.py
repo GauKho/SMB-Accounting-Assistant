@@ -1,3 +1,4 @@
+import json
 import os
 import re
 import sys
@@ -56,6 +57,8 @@ def server_env(name: str, settings: Settings) -> dict[str, str]:
         env["DATABASE_PATH"] = str(settings.database_path)
     for key in _THRESHOLD_KEYS:
         env[key] = str(getattr(settings, key))
+    # Servers share the agent's console: only warnings there, full logs in LOG_DIR.
+    env["LOG_STDERR_LEVEL"] = "WARNING"
     return env
 
 
@@ -97,10 +100,13 @@ async def call_tool(tool: BaseTool, args: dict) -> Any:
     """Invoke an MCP tool and return its structured result as plain Python.
 
     FastMCP wraps non-object returns (lists, str) as {"result": ...}; that wrapper is removed.
+    Plain `dict` returns carry no structured content, only one JSON text block.
     Tool errors propagate as exceptions; read the code with tool_error_code().
     """
     msg = await tool.ainvoke({"name": tool.name, "args": args, "id": "call", "type": "tool_call"})
     data = (msg.artifact or {}).get("structured_content")
+    if data is None:
+        return json.loads(msg.content[0]["text"])
     if isinstance(data, dict) and set(data) == {"result"}:
         return data["result"]
     return data

@@ -1,4 +1,4 @@
-﻿import json
+import json
 import logging
 import os
 import sys
@@ -36,7 +36,7 @@ def _build_logger() -> logging.Logger:
     formatter = logging.Formatter("%(message)s")
 
     stream_handler = logging.StreamHandler(sys.stderr)
-    stream_handler.setLevel(logging.INFO)
+    stream_handler.setLevel(os.getenv("LOG_STDERR_LEVEL", "INFO"))
     stream_handler.setFormatter(formatter)
     logger.addHandler(stream_handler)
 

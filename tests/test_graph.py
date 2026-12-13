@@ -19,7 +19,8 @@ from core.db import connect, ensure_schema
 from core.einvoice import parse_einvoice_xml
 from core.errors import DomainError
 from core.ledger import Ledger
-from core.schemas import CategoryPick, Invoice
+from core.schemas import Invoice
+from tests.fake_brain import FakeBrain
 
 FIX = Path(__file__).resolve().parent / "fixtures" / "einvoice"
 TODAY = date(2026, 12, 13)
@@ -70,20 +71,6 @@ class FakeTools:
         except DomainError as e:
             raise ToolFailure(e.code, str(e)) from e
         raise AssertionError(f"unknown tool {name}")
-
-
-class FakeBrain:
-    def __init__(self, commands: list[ParsedCommand], category: str = "hang_hoa_mua_vao", conf: float = 0.95):
-        self.commands = list(commands)
-        self.pick = CategoryPick(name=category, confidence=conf)
-        self.classify_calls = 0
-
-    async def parse_intent(self, text: str) -> ParsedCommand:
-        return self.commands.pop(0)
-
-    async def classify(self, invoice, categories):
-        self.classify_calls += 1
-        return self.pick
 
 
 GHI = ParsedCommand(intent="ghi_chung_tu", confidence=0.95)

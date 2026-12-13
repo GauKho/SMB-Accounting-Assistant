@@ -18,7 +18,7 @@ from core.db import connect, ensure_schema
 from config import Settings
 from logs import tool_log
 
-mcp = FastMCP("ledger")
+mcp = FastMCP("ledger", log_level="WARNING")
 
 
 _ledger: Ledger | None = None

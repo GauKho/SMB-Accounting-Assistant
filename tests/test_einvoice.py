@@ -103,8 +103,12 @@ def test_parse_pdf_matches_xml():
 
     assert inv_pdf is not None
     assert inv_pdf.invoice_number == inv_xml.invoice_number
+    assert inv_pdf.invoice_symbol == inv_xml.invoice_symbol  # duplicate check compares exact keys
     assert inv_pdf.seller_tax_id == inv_xml.seller_tax_id
+    assert inv_pdf.seller_name == inv_xml.seller_name
+    assert inv_pdf.field_conf["seller_name"] == 0.95
     assert inv_pdf.total_amount == inv_xml.total_amount
+    assert (inv_pdf.subtotal, inv_pdf.vat_amount) == (inv_xml.subtotal, inv_xml.vat_amount)
     assert len(inv_pdf.lines) == len(inv_xml.lines)
     assert inv_pdf.source == "pdf_text"
 

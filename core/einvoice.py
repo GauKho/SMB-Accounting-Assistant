@@ -339,11 +339,21 @@ def parse_pdf_text(data: bytes, *, max_pages: int) -> Invoice | None:
         m = re.search(pattern, norm)
         return m.group(1) if m else None
 
+    def _label_value(*labels: str) -> str | None:
+        """Value after 'label:' on the first line starting with a label, keeping the original accents."""
+        for line in full_text.splitlines():
+            key, sep, value = line.partition(":")
+            if sep and value.strip() and _strip_accents(key).lower().strip() in labels:
+                return value.strip()
+        return None
+
+    seller_name = _label_value("nguoi ban", "nguoi ban hang", "don vi ban hang", "ten don vi ban hang")
     invoice_symbol = _search(r"ky hieu\s*:\s*(\S+)")
+    invoice_symbol = invoice_symbol.upper() if invoice_symbol else None  # searched lowercased text; symbols are uppercase
     invoice_number = _search(r"(?m)^so\s*:\s*(\S+)")  # anchored: first "So:" line
     invoice_date = _search(r"ngay\s*:\s*(\d{4}-\d{2}-\d{2})")
     seller_tax_id = _search(r"mst\s*:\s*([\d-]+)")
-    subtotal_raw = _search(r"tien thue suat[^\d]*:\s*([\d.,]+)")
+    subtotal_raw = _search(r"(?:cong tien hang|tong tien chua thue|tien thue suat)[^:\n]*:\s*([\d.,]+)")
     vat_amount_raw = _search(r"thue gtgt[^\d]*:\s*([\d.,]+)")
     total_raw = _search(r"tong thanh toan[^\d]*:\s*([\d.,]+)")
 
@@ -366,7 +376,7 @@ def parse_pdf_text(data: bytes, *, max_pages: int) -> Invoice | None:
     ]
 
     fields_map = {
-        "seller_name": None,
+        "seller_name": seller_name,
         "seller_tax_id": seller_tax_id,
         "invoice_symbol": invoice_symbol,
         "invoice_number": invoice_number,
@@ -381,7 +391,7 @@ def parse_pdf_text(data: bytes, *, max_pages: int) -> Invoice | None:
         field_conf = {name: 0.0 for name in HEADER_FIELDS}
 
     return Invoice(
-        seller_name=None,
+        seller_name=seller_name,
         seller_tax_id=seller_tax_id,
         buyer_name=None,
         buyer_tax_id=None,

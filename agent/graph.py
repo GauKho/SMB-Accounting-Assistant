@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from langchain_core.tools import BaseTool
+from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import RetryPolicy
 
@@ -12,6 +13,16 @@ from agent.mcp_client import call_tool, tool_error_code
 from agent.nodes import Nodes
 from agent.state import AgentState, Brain, ToolCaller, ToolFailure, TransientToolError
 from config import Settings
+
+
+# Pydantic types stored in checkpoints; anything else is refused when a checkpoint is read back.
+STATE_TYPES = [
+    ("agent.state", "ParsedCommand"),
+    ("core.schemas", "Invoice"),
+    ("core.schemas", "InvoiceLine"),
+    ("core.schemas", "CategoryPick"),
+    ("core.schemas", "CheckResult"),
+]
 
 
 def make_caller(tools: dict[str, BaseTool]) -> ToolCaller:
@@ -59,4 +70,6 @@ def build_graph(tools: dict[str, BaseTool] | ToolCaller, brain: Brain, settings:
     g.add_conditional_edges("find_entry", n.after_find, ["human_review", "clarify", "cancel", "reply"])
     g.add_edge("write", "reply")
     g.add_edge("reply", END)
+    if checkpointer is not None:
+        checkpointer.serde = JsonPlusSerializer(allowed_msgpack_modules=STATE_TYPES)
     return g.compile(checkpointer=checkpointer)

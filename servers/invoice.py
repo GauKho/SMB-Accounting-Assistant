@@ -26,7 +26,7 @@ from core.file_store import LocalFileStore
 from core.schemas import Invoice
 from logs import tool_log
 
-mcp = FastMCP("invoice")
+mcp = FastMCP("invoice", log_level="WARNING")
 
 settings = Settings(_env_file=None)
 
