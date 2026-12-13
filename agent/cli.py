@@ -22,7 +22,7 @@ from langgraph.types import Command
 
 from agent.graph import build_graph
 from agent.mcp_client import call_tool, open_tools
-from agent.nodes import EDITABLE_FIELDS, _vnd
+from agent.nodes import EDITABLE_FIELDS, MONEY_FIELDS, _vnd, parse_money_edit
 from agent.state import Brain
 from config import Settings
 from core.file_store import LocalFileStore
@@ -57,6 +57,11 @@ def _parse_edits(items: list[str]) -> dict:
     bad = sorted(set(fields) - EDITABLE_FIELDS)
     if bad:
         raise UsageError(f"Không sửa được trường {', '.join(bad)}. Sửa được: {', '.join(sorted(EDITABLE_FIELDS))}")
+    for key in sorted(set(fields) & MONEY_FIELDS):
+        try:
+            parse_money_edit(fields[key])
+        except ValueError:
+            raise UsageError(f"--edit {key}: không đọc được số tiền {fields[key]!r} (viết như 33.000.000).") from None
     return fields
 
 

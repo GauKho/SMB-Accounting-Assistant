@@ -20,6 +20,17 @@ from logs import log_event
 
 EDITABLE_FIELDS = frozenset(HEADER_FIELDS) | {"category"}
 MONEY_FIELDS = frozenset({"subtotal", "vat_amount", "total_amount"})
+
+
+def parse_money_edit(value) -> int:
+    """User-typed amount for --edit; ValueError when it is not a VND amount like 33.000.000."""
+    try:
+        amount = parse_vnd(str(value))
+    except ArithmeticError as exc:  # decimal.InvalidOperation, e.g. "33,000,000" or "abc"
+        raise ValueError(str(value)) from exc
+    if amount is None or amount < 0:
+        raise ValueError(str(value))
+    return amount
 UNSUPPORTED_INTENTS = frozenset({"truy_van_tong_hop", "truy_van_tu_do", "hoi_quy_dinh"})
 FIND_FILTERS = ("invoice_number", "invoice_symbol", "seller_tax_id", "vendor")
 
@@ -161,7 +172,13 @@ class Nodes:
         for key, value in fields.items():
             if key == "category":
                 continue
-            update[key] = parse_vnd(str(value)) if key in MONEY_FIELDS else str(value)
+            if key in MONEY_FIELDS:
+                try:
+                    update[key] = parse_money_edit(value)
+                except ValueError:
+                    return {"review": answer, "outcome": "error:BAD_EDIT_VALUE", "reasons": [key]}
+            else:
+                update[key] = str(value)
             conf[key] = 1.0  # the user typed it
         update["field_conf"] = conf
         out = {
@@ -291,6 +308,7 @@ class Nodes:
                 "FILE_NOT_ALLOWED": "file không hợp lệ",
                 "BAD_ACTION": "hành động không hợp lệ ở bước này",
                 "BAD_EDIT_FIELD": f"không sửa được trường {', '.join(s.reasons)}",
+                "BAD_EDIT_VALUE": f"không đọc được số tiền ở trường {', '.join(s.reasons)}",
             }
             return f"Không thực hiện được: {messages.get(code, code)}."
         return "Xong."

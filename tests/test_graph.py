@@ -172,6 +172,13 @@ async def test_edit_unknown_field_writes_nothing(env):
     assert out["outcome"] == "error:BAD_EDIT_FIELD" and _entries(tools) == []
 
 
+async def test_edit_bad_money_value_ends_turn_cleanly(env):
+    app, tools, _ = env([GHI])
+    out, cfg = await _start(app, tools.add_file("valid.xml"))
+    out = await app.ainvoke(Command(resume={"action": "edit", "fields": {"total_amount": "33,000,000"}}), cfg)
+    assert out["outcome"] == "error:BAD_EDIT_VALUE" and _entries(tools) == []
+
+
 async def test_edit_rounds_limit(env):
     app, tools, _ = env([GHI], settings=_settings(max_edit=1))
     out, cfg = await _start(app, tools.add_file("valid.xml"))  # over_limit keeps it in review

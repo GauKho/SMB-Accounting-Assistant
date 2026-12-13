@@ -116,6 +116,8 @@ async def test_cli_bad_resume_writes_nothing(s):
         (["--text", "ok"], "đang chờ duyệt"),
         (["--edit", "total_amount"], "KEY=VALUE"),
         (["--approve", "--edit", "total_amount=1"], "--edit không dùng cùng"),
+        (["--edit", "total_amount=33,000,000"], "không đọc được số tiền"),
+        (["--edit", "subtotal=abc"], "không đọc được số tiền"),
     ]:
         code, out = await run(["--thread", tid, *argv], brain=FakeBrain([]), settings=s)
         assert code == 2 and msg in out
