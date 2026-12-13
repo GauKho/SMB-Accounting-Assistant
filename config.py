@@ -51,6 +51,8 @@ class Settings(BaseSettings):
     invoice_max_age_days: int = 365
     max_file_mb: int = 10
     pdf_max_pages: int = 5
+    # MST (10/13 so) hoac so dinh danh 12 so cua cua hang; trong = BUYER_INFO chi xet co/khong
+    shop_tax_id: str = ""
 
     # Logging
     log_dir: Path = Path("logs")

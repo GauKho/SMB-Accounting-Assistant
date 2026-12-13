@@ -3,6 +3,7 @@
 TDD: những test này phải FAIL trước khi core/accounting_rules.py tồn tại.
 """
 
+import re
 from datetime import date, timedelta
 
 import pytest
@@ -31,6 +32,7 @@ def _valid_invoice() -> Invoice:
         seller_name="Cong ty TNHH A",
         seller_tax_id="0101234567",
         buyer_name="Cong ty B",
+        buyer_tax_id="0109876543",
         invoice_symbol="1C26TAA",
         invoice_number="0000123",
         invoice_date="2026-06-15",
@@ -53,7 +55,7 @@ def _codes(results):
 def test_valid_invoice_all_checks_pass():
     invoice = _valid_invoice()
     results = validate(invoice, today=_today(), settings=_settings())
-    assert len(results) == 8
+    assert len(results) == 9
     assert _codes(results) == [
         "TOTAL_UNREADABLE",
         "LINE_AMOUNT",
@@ -63,6 +65,7 @@ def test_valid_invoice_all_checks_pass():
         "TAX_ID_FORMAT",
         "DATE_RANGE",
         "REQUIRED_FIELDS",
+        "BUYER_INFO",
     ]
     for r in results:
         assert r.failed is False
@@ -253,3 +256,35 @@ def test_patch_allowed():
 
 def test_patch_fields_constant():
     assert PATCH_FIELDS == frozenset({"category", "note"})
+
+
+def _buyer(inv, tax_id, shop=""):
+    settings = Settings(_env_file=None, shop_tax_id=shop)
+    checks = validate(inv.model_copy(update={"buyer_tax_id": tax_id}), today=_today(), settings=settings)
+    return {c.code: c for c in checks}["BUYER_INFO"]
+
+
+def test_buyer_info():
+    inv = _valid_invoice()
+    r = _buyer(inv, None)
+    assert r.failed and r.severity == "review" and "Phu luc ND 254, muc 4" in r.detail
+    assert _buyer(inv, "12345").failed  # sai dinh dang
+    assert _buyer(inv, "0312345678", shop="0399999999").detail == "ma so nguoi mua khac SHOP_TAX_ID"
+    assert not _buyer(inv, "0312345678-001", shop="0312345678001").failed  # chi so chu so
+    assert not _buyer(inv, "0312 345 678", shop="0312345678").failed  # khoang trang tu PDF
+    assert not _buyer(inv, "001099012345", shop="001099012345").failed  # CCCD 12 so
+    r = _buyer(inv, "0312345678")
+    assert not r.failed and "chua khai SHOP_TAX_ID" in r.detail
+    for tax_id in (None, "12345", "0312345678"):  # detail khong chua day so
+        assert not re.search(r"\d{5,}", _buyer(inv, tax_id, shop="0399999999").detail or "")
+
+
+def test_buyer_info_applies_to_ban_le():
+    inv = _valid_invoice().model_copy(update={"doc_type": "ban_le"})
+    assert _buyer(inv, None).failed
+
+
+def test_buyer_info_is_last_and_old_order_kept():
+    from core.accounting_rules import CHECK_ORDER
+
+    assert CHECK_ORDER[-1] == "BUYER_INFO" and len(CHECK_ORDER) == 9

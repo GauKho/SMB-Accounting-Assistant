@@ -164,11 +164,12 @@ async def test_validate_contract(tmp_path, monkeypatch):
         "TAX_ID_FORMAT",
         "DATE_RANGE",
         "REQUIRED_FIELDS",
+        "BUYER_INFO",
     ]
 
     async def _call(tools):
         checks = _unwrap(await tools["validate_invoice"].ainvoke({"invoice": invoice}))
-        assert len(checks) == 8
+        assert len(checks) == 9
         assert [c["code"] for c in checks] == expected_codes
         return checks
 

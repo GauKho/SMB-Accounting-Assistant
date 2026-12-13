@@ -30,6 +30,7 @@ _THRESHOLD_KEYS = (
     "invoice_max_age_days",
     "max_file_mb",
     "pdf_max_pages",
+    "shop_tax_id",
 )
 
 
@@ -48,7 +49,7 @@ def server_env(name: str, settings: Settings) -> dict[str, str]:
     """Bien moi tran cho server stdio `<name>`: duong dan kho luu tru + cac nguong luat.
 
     invoice: FILES_DIR. ledger: DATABASE_PATH.
-    Het 10 nguong luat duoc truyen ve nhu chuoi de tien trinh con doc lai qua Settings(_env_file=None).
+    Het 11 nguong luat duoc truyen ve nhu chuoi de tien trinh con doc lai qua Settings(_env_file=None).
     """
     env: dict[str, str] = {}
     if name == "invoice":

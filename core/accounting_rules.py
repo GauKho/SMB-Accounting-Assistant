@@ -1,4 +1,4 @@
-"""8 luật kiểm tra hóa đơn điện tử (spec A.4) — thuần Python.
+"""9 luật kiểm tra hóa đơn điện tử (spec A.4) — thuần Python.
 
 Khong import MCP / LangGraph / LangChain (core/ thuần).
 Tien la int VND; thue suat la phan so (0.1 = 10%).
@@ -6,7 +6,7 @@ Tien la int VND; thue suat la phan so (0.1 = 10%).
 Cong suat:
 - validate(invoice, *, today, settings) -> list[CheckResult]: luon tra du 8 ket
   qua theo thu tu TOTAL_UNREADABLE, LINE_AMOUNT, TOTAL_MATCH, VAT_MATCH,
-  VAT_RATE_VALID, TAX_ID_FORMAT, DATE_RANGE, REQUIRED_FIELDS.
+  VAT_RATE_VALID, TAX_ID_FORMAT, DATE_RANGE, REQUIRED_FIELDS, BUYER_INFO.
 - totals_mismatch(invoice) -> bool: TOTAL_MATCH hoac VAT_MATCH lech.
 - PATCH_FIELDS / patch_allowed(patch): chi phep sua 'category' va 'note'.
 
@@ -32,6 +32,7 @@ CODE_VAT_RATE_VALID = "VAT_RATE_VALID"
 CODE_TAX_ID_FORMAT = "TAX_ID_FORMAT"
 CODE_DATE_RANGE = "DATE_RANGE"
 CODE_REQUIRED_FIELDS = "REQUIRED_FIELDS"
+CODE_BUYER_INFO = "BUYER_INFO"
 
 CHECK_ORDER = (
     CODE_TOTAL_UNREADABLE,
@@ -42,11 +43,14 @@ CHECK_ORDER = (
     CODE_TAX_ID_FORMAT,
     CODE_DATE_RANGE,
     CODE_REQUIRED_FIELDS,
+    CODE_BUYER_INFO,
 )
 
 VALID_VAT_RATES = {0.0, 0.05, 0.08, 0.1}
 VALID_VAT_LABELS = {"KCT", "KKKNT"}
 TAX_ID_RE = re.compile(r"^\d{10}(-\d{3})?$")
+# Nguoi mua: MST (10/13 so) hoac so dinh danh ca nhan 12 so (Dieu 10 khoan 1 diem d ND 254).
+BUYER_ID_RE = re.compile(r"^\d{10}(-\d{3})?$|^\d{12}$")
 
 # Ban-le chi can ba truong header nay (spec A.4).
 BAN_LE_REQUIRED = ("seller_name", "invoice_date", "total_amount")
@@ -205,8 +209,25 @@ def _check_required_fields(invoice: Invoice) -> CheckResult:
     return CheckResult(code=CODE_REQUIRED_FIELDS, failed=failed, severity=SEVERITY_REVIEW, detail=detail)
 
 
+def _check_buyer_info(invoice: Invoice, shop_tax_id: str) -> CheckResult:
+    # detail khong bao gio chua day so: no duoc hien thi va ghi log.
+    buyer = re.sub(r"\s", "", str(invoice.buyer_tax_id or ""))
+    shop = re.sub(r"\D", "", shop_tax_id or "")
+    if not buyer:
+        detail, failed = "thieu ma so nguoi mua: khong du dieu kien hach toan chi phi (Phu luc ND 254, muc 4)", True
+    elif not BUYER_ID_RE.match(buyer):
+        detail, failed = "ma so nguoi mua sai dinh dang", True
+    elif shop and re.sub(r"\D", "", buyer) != shop:
+        detail, failed = "ma so nguoi mua khac SHOP_TAX_ID", True
+    elif not shop:
+        detail, failed = "chua khai SHOP_TAX_ID: chi kiem tra co/khong", False
+    else:
+        detail, failed = None, False
+    return CheckResult(code=CODE_BUYER_INFO, failed=failed, severity=SEVERITY_REVIEW, detail=detail)
+
+
 def validate(invoice: Invoice, *, today: date, settings: Settings) -> list[CheckResult]:
-    """Chay du 8 luat kiem tra, tra ket qua theo thu tu CHECK_ORDER.
+    """Chay du 9 luat kiem tra, tra ket qua theo thu tu CHECK_ORDER.
 
     Chi TOTAL_UNREADABLE co severity 'reject' (thieu total_amount hoac
     invoice_date); con lai 'review'. Thieu du lieu dau vao cua mot luat
@@ -221,8 +242,9 @@ def validate(invoice: Invoice, *, today: date, settings: Settings) -> list[Check
         _check_tax_id_format(invoice),
         _check_date_range(invoice, today, settings.invoice_max_age_days),
         _check_required_fields(invoice),
+        _check_buyer_info(invoice, settings.shop_tax_id),
     ]
-    # Luon du dung 8 ket qua theo thu tu dinh nghia (co the mot luat kiem tra
+    # Luon du dung 9 ket qua theo thu tu dinh nghia (co the mot luat kiem tra
     # bi bo qua vi thieu du lieu, nhung vi tri trong danh sach duoc giu nguyen).
     assert [r.code for r in results] == list(CHECK_ORDER)
     return results
