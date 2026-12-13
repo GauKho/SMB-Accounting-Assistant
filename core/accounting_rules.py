@@ -163,7 +163,7 @@ def _check_tax_id_format(invoice: Invoice) -> CheckResult:
     if not _present(invoice.seller_tax_id):
         return CheckResult(code=CODE_TAX_ID_FORMAT, failed=False, severity=SEVERITY_REVIEW, detail="thieu seller_tax_id")
     failed = TAX_ID_RE.match(str(invoice.seller_tax_id)) is None
-    detail = None if not failed else f"MST '{invoice.seller_tax_id}' khong khong dau ^\\d{{10}}(-\\d{{3}})?$"
+    detail = "MST nguoi ban sai dinh dang (can 10 so, hoac 10 so-3 so)" if failed else None  # khong ghi day so
     return CheckResult(code=CODE_TAX_ID_FORMAT, failed=failed, severity=SEVERITY_REVIEW, detail=detail)
 
 

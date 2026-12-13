@@ -397,9 +397,14 @@ def parse_pdf_text(data: bytes, *, max_pages: int) -> Invoice | None:
     iso = _search(r"ngay" + label + r"(\d{4}-\d{2}-\d{2})")
     written = re.search(r"ngay\s+(\d{1,2})\s+thang\s+(\d{1,2})\s+nam\s+(\d{4})", norm)
     invoice_date = iso or (f"{written.group(3)}-{int(written.group(2)):02d}-{int(written.group(1)):02d}" if written else None)
-    tax_id_re = re.compile(r"(?:ma so thue|mst)" + label + r"([\d-]*)")
+    # Digits may be printed in groups ("0312 345 678", boxes); spaces are dropped, the branch dash is kept.
+    tax_id_re = re.compile(r"(?:ma so thue|mst)" + label + r"(\d(?:[\d \t-]*\d)?)?")
+
+    def _tax_id(m) -> str | None:
+        return re.sub(r"[ \t]", "", m.group(1)) if m and m.group(1) else None
+
     seller_tax_m = tax_id_re.search(norm)  # first one is the seller's
-    seller_tax_id = (seller_tax_m.group(1) or None) if seller_tax_m else None
+    seller_tax_id = _tax_id(seller_tax_m)
     # Buyer block starts at a labelled buyer heading after the seller's tax id; the signature box
     # "Nguoi mua hang" has no colon, so it never opens the block.
     buyer_name = buyer_tax_id = None
@@ -407,8 +412,11 @@ def parse_pdf_text(data: bytes, *, max_pages: int) -> Invoice | None:
     buyer_head = re.compile(buyer_label + label).search(norm, seller_tax_m.end() if seller_tax_m else 0)
     if buyer_head:
         buyer_name = _value_at(buyer_label, buyer_head.start())
-        buyer_tax_m = tax_id_re.search(norm, buyer_head.end())
-        buyer_tax_id = (buyer_tax_m.group(1) or None) if buyer_tax_m else None
+        # Buyer block ends at the item table header, at most 8 lines on: a footer MST is not the buyer's.
+        table = re.compile(r"\n[ \t]*(?:stt\b|ten hang)").search(norm, buyer_head.end())
+        eight_lines = re.compile(r"(?:[^\n]*\n){8}").match(norm, buyer_head.end())
+        block_end = min(table.start() if table else len(norm), eight_lines.end() if eight_lines else len(norm))
+        buyer_tax_id = _tax_id(tax_id_re.search(norm, buyer_head.end(), block_end))
     subtotal_raw = _search(r"(?:cong tien hang|tong tien chua thue|tien thue suat)[^:\n]*:[ \t]*([\d.,]+)")
     vat_amount_raw = _search(r"(?:tien thue gtgt|thue gtgt)[^:\n]*:[ \t]*([\d.,]+)")
     total_raw = _search(r"tong (?:cong )?(?:tien )?thanh toan[^:\n]*:[ \t]*([\d.,]+)")

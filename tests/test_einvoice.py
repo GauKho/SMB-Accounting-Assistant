@@ -153,3 +153,31 @@ def test_pdf_signature_box_is_not_buyer_section():
     inv = parse_pdf_text(data, max_pages=1)
     assert inv.seller_tax_id == "0101234567"
     assert inv.buyer_tax_id is None and inv.buyer_name is None
+
+
+def test_pdf_buyer_tax_id_stays_inside_buyer_block():
+    # Buyer block has no MST; a footer MST (software vendor) must not become the buyer's.
+    data = _text_pdf([
+        "HOA DON DIEN TU", "Ky hieu: 1C26TAA", "So: 0000125", "Ngay: 2026-12-10",
+        "Nguoi ban: Cong ty TNHH Thuong Mai ABC", "MST: 0101234567",
+        "Nguoi mua: Khach le", "Dia chi: Ha Noi",
+        "Ten hang So luong Don gia Thanh tien", "Dich vu thiet ke 2 10.000.000 20.000.000",
+        "Tien thue suat 10%: 20.000.000", "Thue GTGT: 2.000.000", "Tong thanh toan: 22.000.000",
+        "Phat hanh boi phan mem X - MST: 0100109106",
+    ])
+    inv = parse_pdf_text(data, max_pages=1)
+    assert inv.buyer_name == "Khach le"
+    assert inv.buyer_tax_id is None
+
+
+def test_pdf_spaced_tax_ids_are_read_whole():
+    data = _text_pdf([
+        "HOA DON DIEN TU", "Ky hieu: 1C26TAA", "So: 0000126", "Ngay: 2026-12-10",
+        "Nguoi ban: Cong ty TNHH Thuong Mai ABC", "Ma so thue: 0101 234 567",
+        "Nguoi mua: Cong ty TNHH Dich Vu XYZ", "Ma so thue: 0765 432 109 - 001",
+        "Ten hang So luong Don gia Thanh tien", "Dich vu thiet ke 2 10.000.000 20.000.000",
+        "Tien thue suat 10%: 20.000.000", "Thue GTGT: 2.000.000", "Tong thanh toan: 22.000.000",
+    ])
+    inv = parse_pdf_text(data, max_pages=1)
+    assert inv.seller_tax_id == "0101234567"
+    assert inv.buyer_tax_id == "0765432109-001"

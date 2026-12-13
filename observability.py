@@ -3,6 +3,7 @@ from typing import Any
 
 _SENSITIVE_KEY_PARTS = (
     "mst",
+    "tax_id",
     "tax_code",
     "phone",
     "password",

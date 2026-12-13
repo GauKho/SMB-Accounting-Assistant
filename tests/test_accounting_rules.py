@@ -287,3 +287,9 @@ def test_buyer_info_is_last_and_old_order_kept():
     from core.accounting_rules import CHECK_ORDER
 
     assert CHECK_ORDER[-1] == "BUYER_INFO" and len(CHECK_ORDER) == 9
+
+
+def test_tax_id_format_detail_has_no_digits():
+    inv = _valid_invoice().model_copy(update={"seller_tax_id": "03123456789"})
+    r = {c.code: c for c in validate(inv, today=_today(), settings=_settings())}["TAX_ID_FORMAT"]
+    assert r.failed and not re.search(r"\d{5,}", r.detail)
