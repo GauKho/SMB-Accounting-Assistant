@@ -13,7 +13,7 @@ from contextlib import contextmanager
 from datetime import date, datetime
 from typing import Callable
 
-from core.accounting_rules import PATCH_FIELDS, patch_allowed, totals_mismatch, validate
+from core.accounting_rules import PATCH_FIELDS, TAX_ID_RE, patch_allowed, totals_mismatch, validate
 from core.errors import DomainError
 from core.schemas import Invoice, KEY_FIELDS
 
@@ -64,8 +64,8 @@ class Ledger:
         if self._invoice_rejected(invoice, results):
             raise DomainError(
                 "INVALID_INVOICE",
-                "Hoa don khong hop loi: co luat bi tu choi (TOTAL_UNREADABLE) hoac thieu mot truong khoa "
-                "(seller_tax_id, invoice_symbol, invoice_number).",
+                "Hoa don khong hop loi: co luat bi tu choi (TOTAL_UNREADABLE), thieu mot truong khoa "
+                "(seller_tax_id, invoice_symbol, invoice_number) hoac MST nguoi ban sai dinh dang.",
             )
         if category not in self.categories():
             raise DomainError(
@@ -302,10 +302,15 @@ class Ledger:
     # ----------------------------------------------------------------- internals
 
     def _invoice_rejected(self, invoice: Invoice, results) -> bool:
-        """Luat reject failed (TOTAL_UNREADABLE) hoac thieu truong khoa."""
+        """Luat reject failed (TOTAL_UNREADABLE), thieu truong khoa, hoac MST nguoi ban sai dinh dang.
+
+        TAX_ID_FORMAT chi la `review`, nhung bang invoices CHECK do dai MST: duyet roi van khong ghi duoc.
+        """
         if any(r.code == "TOTAL_UNREADABLE" and r.failed for r in results):
             return True
-        return any(not _present(getattr(invoice, f)) for f in KEY_FIELDS)
+        if any(not _present(getattr(invoice, f)) for f in KEY_FIELDS):
+            return True
+        return TAX_ID_RE.match(str(invoice.seller_tax_id)) is None
 
     @contextmanager
     def _txn(self):

@@ -236,3 +236,14 @@ def test_update_entry_same_key_twice_is_idempotent(tmp_path):
     assert ledger.conn.execute("SELECT version FROM entries WHERE id = 1").fetchone()["version"] == 2
     updates = ledger.conn.execute("SELECT COUNT(*) FROM audit_log WHERE action = 'update'").fetchone()[0]
     assert updates == 1
+
+
+def test_add_entry_rejects_malformed_seller_tax_id(tmp_path):
+    # TAX_ID_FORMAT is only `review`, but the invoices table CHECKs the MST length; an approved
+    # malformed MST must come back as INVALID_INVOICE, not as a raw sqlite IntegrityError.
+    ledger = _ledger(tmp_path)
+    inv = _valid_invoice().model_copy(update={"seller_tax_id": "03123456789"})
+    with pytest.raises(DomainError) as exc:
+        ledger.add_entry(inv, "dien_nuoc", "key-bad-mst", "actor", [])
+    assert exc.value.code == "INVALID_INVOICE"
+    assert ledger.conn.execute("SELECT COUNT(*) FROM entries").fetchone()[0] == 0
