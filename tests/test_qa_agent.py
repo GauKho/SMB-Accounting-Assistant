@@ -209,3 +209,9 @@ async def test_qa_list_entries_output_has_no_tax_id(ledger_db):
         await AgentQA(model, ledger_tools).answer("liệt kê", [])
         tool_text = str([m.content for m in model.seen[1] if isinstance(m, ToolMessage)])
         assert "0101234567" not in tool_text and "seller_tax_id" not in tool_text
+
+
+async def test_check_reply_accepts_invoice_numbers_cited_as_is():
+    out = [json.dumps({"entries": [{"invoice_number": "78804725", "total_amount": 36542000}], "total": 1})]
+    reply = "Hóa đơn số 78804725, tổng 36.542.000 ₫."
+    assert check_reply(reply, out, rules_called=False) == (reply, None)

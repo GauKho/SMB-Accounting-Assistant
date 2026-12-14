@@ -51,3 +51,11 @@ def test_unknown_returns_none(text):
 
 def test_text_is_kept():
     assert normalize_period("Tháng trước", TODAY) == DateRange(text="Tháng trước", date_from="2026-11-01", date_to="2026-11-30")
+
+
+@pytest.mark.parametrize("text,start", [
+    ("từ đầu năm nay", "2026-01-01"), ("từ đầu năm", "2026-01-01"), ("đầu năm đến nay", "2026-01-01"),
+    ("từ đầu tháng này", "2026-12-01"), ("từ đầu tháng", "2026-12-01"), ("từ đầu quý này", "2026-10-01"),
+])
+def test_since_start_of_period_until_today(text, start):
+    assert normalize_period(text, date(2026, 12, 14)) == DateRange(text=text, date_from=start, date_to="2026-12-14")

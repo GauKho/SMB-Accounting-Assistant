@@ -41,6 +41,15 @@ def ignore_close_errors() -> None:
     loop.set_exception_handler(handler)
 
 
+QUOTA_MESSAGE = ("LLM đã hết lượt gọi (429). Chờ hạn mức làm mới, hoặc đổi OPENAI_BASE_URL/OPENAI_MODEL/"
+                 "OPENAI_API_KEY trong .env.")
+
+
+def is_quota_error(exc: BaseException) -> bool:
+    """The LLM endpoint refused for rate or free-usage limits (HTTP 429)."""
+    return getattr(exc, "status_code", None) == 429
+
+
 class UsageError(Exception):
     pass
 

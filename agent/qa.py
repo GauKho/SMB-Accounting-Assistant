@@ -23,6 +23,7 @@ MAX_MODEL_CALLS = 6
 # Amounts: 1.250.000 / 1,250,000 / 1250000. Numbers glued to "/" (254/2026) are document numbers.
 _SCALED_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*(triệu|tỷ|nghìn)", re.IGNORECASE)
 _SCALE = {"nghìn": 1_000, "triệu": 1_000_000, "tỷ": 1_000_000_000}
+ID_KEYS = frozenset({"invoice_number"})  # may be cited as written ("hóa đơn số 78804725"), never as an amount
 SOURCE_KEYS = frozenset({"subtotal", "vat_amount", "total_amount", "count", "total"})  # ids, MST, invoice no. are not
 _NUMBER_RE = re.compile(r"(?<![\d/])\d{1,3}(?:[.,]\d{3})+(?![\d/])|(?<![\d/.,])\d{4,}(?![\d/])")
 
@@ -49,16 +50,18 @@ def _digits(token: str) -> str:
     return re.sub(r"[.,]", "", token)
 
 
-def _collect(data, out: set) -> None:
+def _collect(data, out: set, ids: set) -> None:
     if isinstance(data, dict):
         for k, v in data.items():
             if k in SOURCE_KEYS and isinstance(v, (int, float)) and not isinstance(v, bool):
                 out.add(str(int(v)))
+            elif k in ID_KEYS and isinstance(v, str):
+                ids.add(v.lstrip("0"))
             else:
-                _collect(v, out)
+                _collect(v, out, ids)
     elif isinstance(data, list):
         for v in data:
-            _collect(v, out)
+            _collect(v, out, ids)
 
 
 def _rule_hits(tool_outputs: list[str]) -> list[dict]:
@@ -76,10 +79,10 @@ def _rule_hits(tool_outputs: list[str]) -> list[dict]:
 
 def check_reply(reply: str, tool_outputs: list[str], rules_called: bool) -> tuple[str, str | None]:
     """Append a warning (never rewrite) when an amount is not in any tool result, or rules are not cited."""
-    sourced = set()
+    sourced, ids = set(), set()
     for out in tool_outputs:
         try:
-            _collect(json.loads(out), sourced)
+            _collect(json.loads(out), sourced, ids)
         except ValueError:
             sourced |= {_digits(t) for t in _NUMBER_RE.findall(out)}
     warnings, outcome = [], None
@@ -92,6 +95,8 @@ def check_reply(reply: str, tool_outputs: list[str], rules_called: bool) -> tupl
         digits = _digits(token)
         if len(digits) == 4 and 1900 <= int(digits) <= 2100 and token == digits:
             continue  # a year
+        if token == digits and digits.lstrip("0") in ids:
+            continue  # an invoice number written as is, not an amount
         if digits not in sourced:
             warnings.append(f"⚠ Số liệu {token} không có trong kết quả tra sổ, hãy kiểm lại.")
             outcome = outcome or "warn:UNSOURCED_NUMBER"

@@ -49,6 +49,38 @@ def _vnd(n: int) -> str:
     return f"{n:,}".replace(",", ".") + " ₫"
 
 
+async def ask_all(session, questions: list[dict], db: Path, today: date, write=print) -> dict:
+    """Ask each question; one failing question is reported and skipped, a 429 quota stops the run."""
+    from agent.session import QUOTA_MESSAGE, is_quota_error
+
+    counts = {"asked": 0, "tools_ok": 0, "sql_ok": 0, "sql_n": 0}
+    for q in questions:
+        counts["asked"] += 1
+        try:
+            r = await session.start(q["question"], user="smoke_qa")
+        except Exception as e:
+            if is_quota_error(e):
+                write(f"\n[{q['id']}] {QUOTA_MESSAGE} Dừng ở đây.")
+                break
+            write(f"\n[{q['id']}] {q['question']}\n  LỖI ({type(e).__name__}), bỏ qua câu này.")
+            continue
+        reply = r.reply or json.dumps(r.pending, ensure_ascii=False)
+        ok = set(q["expected_tools"]) <= set(r.tools_used) and (q["expected_tools"] or not r.tools_used)
+        counts["tools_ok"] += bool(ok)
+        write(f"\n[{q['id']}] {q['question']}\n{reply}\n  tool: {', '.join(r.tools_used) or '-'} → "
+              f"{'OK' if ok else 'THIẾU tool (cần ' + ', '.join(q['expected_tools']) + ')'}"
+              + (f"\n  trace: {r.trace_url}" if r.trace_url else ""))
+        if q.get("expected_sql"):
+            sql, params = fill_params(q["expected_sql"], today)
+            with sqlite3.connect(db) as conn:
+                answer = int(conn.execute(sql, params).fetchone()[0] or 0)
+            hit = str(answer) in {_digits(t) for t in _NUMBER_RE.findall(reply)} or (answer < 1000 and str(answer) in reply)
+            counts["sql_n"] += 1
+            counts["sql_ok"] += hit
+            write(f"  đáp án SQL: {_vnd(answer) if answer >= 1000 else answer} → {'KHỚP' if hit else 'KHÔNG KHỚP'}")
+    return counts
+
+
 async def run(questions: list[dict], db: Path) -> None:
     from agent.session import AgentSession, ignore_close_errors
     from config import Settings
@@ -56,25 +88,10 @@ async def run(questions: list[dict], db: Path) -> None:
     ignore_close_errors()
     s = Settings()
     s.database_path, s.checkpoint_path = db, Path("data/checkpoints_demo.db")
-    tools_ok = sql_ok = sql_n = 0
     async with AgentSession(s, servers=["invoice", "ledger", "regulation"], tag="smoke_qa") as session:
-        for q in questions:
-            r = await session.start(q["question"], user="smoke_qa")
-            reply = r.reply or json.dumps(r.pending, ensure_ascii=False)
-            ok = set(q["expected_tools"]) <= set(r.tools_used) and (q["expected_tools"] or not r.tools_used)
-            tools_ok += bool(ok)
-            print(f"\n[{q['id']}] {q['question']}\n{reply}\n  tool: {', '.join(r.tools_used) or '-'} → "
-                  f"{'OK' if ok else 'THIẾU tool (cần ' + ', '.join(q['expected_tools']) + ')'}"
-                  + (f"\n  trace: {r.trace_url}" if r.trace_url else ""))
-            if q.get("expected_sql"):
-                sql, params = fill_params(q["expected_sql"], date.today())
-                with sqlite3.connect(db) as conn:
-                    answer = int(conn.execute(sql, params).fetchone()[0] or 0)
-                hit = str(answer) in {_digits(t) for t in _NUMBER_RE.findall(reply)} or (answer < 1000 and str(answer) in reply)
-                sql_n += 1
-                sql_ok += hit
-                print(f"  đáp án SQL: {_vnd(answer) if answer >= 1000 else answer} → {'KHỚP' if hit else 'KHÔNG KHỚP'}")
-    print(f"\nĐúng tool: {tools_ok}/{len(questions)} | Khớp số liệu: {sql_ok}/{sql_n}")
+        c = await ask_all(session, questions, db, date.today())
+    print(f"\nĐã hỏi {c['asked']}/{len(questions)} câu | Đúng tool: {c['tools_ok']}/{c['asked']} | "
+          f"Khớp số liệu: {c['sql_ok']}/{c['sql_n']}")
 
 
 def main(argv: list[str] | None = None) -> None:

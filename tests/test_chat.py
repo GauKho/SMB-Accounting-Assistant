@@ -137,3 +137,12 @@ async def test_close_error_filter_hides_only_proactor_close_noise(caplog):
         assert len(caplog.records) == 2
     finally:
         loop.set_exception_handler(old)
+
+
+async def test_chat_llm_quota_error_says_so(s):
+    class RateLimitError(Exception):
+        status_code = 429
+
+    code, out = await _chat(s, ["tháng này chi bao nhiêu?", "/thoat"], FakeBrain([HOI]),
+                            FakeQA(RateLimitError("Free usage limit reached")))
+    assert code == 0 and "LLM đã hết lượt gọi (429)" in out

@@ -66,6 +66,10 @@ def _range(text: str, today: date) -> tuple[date, date] | None:
     if m := re.fullmatch(r"quy (\d)(?:(?:/| nam )(\d{4}))?", t):
         q = int(m[1])
         return _quarter(int(m[2]) if m[2] else y, q) if 1 <= q <= 4 else None
+    if m := re.fullmatch(r"(?:tu )?dau (nam|thang|quy)(?: (?:nay|nay den nay|den nay))?", t):
+        q0 = (today.month - 1) // 3 * 3 + 1
+        start = {"nam": date(y, 1, 1), "thang": today.replace(day=1), "quy": date(y, q0, 1)}[m[1]]
+        return start, today
     if t == "nam nay":
         return date(y, 1, 1), date(y, 12, 31)
     if t in ("nam ngoai", "nam truoc"):

@@ -69,3 +69,36 @@ def test_smoke_expected_sql_runs(invoices, tmp_path):
 def test_fill_params_last_month_across_year():
     _, params = fill_params("SELECT :last_month_start, :last_month_end, :month_start", date(2027, 1, 5))
     assert params == {"last_month_start": "2026-12-01", "last_month_end": "2026-12-31", "month_start": "2027-01-01"}
+
+
+class _RateLimit(Exception):
+    status_code = 429
+
+
+class _FakeSession:
+    def __init__(self, steps):
+        self.steps, self.asked = list(steps), []
+
+    async def start(self, text, file=None, user="cli"):
+        from agent.session import TurnResult
+
+        self.asked.append(text)
+        step = self.steps.pop(0)
+        if isinstance(step, Exception):
+            raise step
+        return TurnResult(thread_id="t", reply=step, pending=None, outcome="answered", tools_used=[], ms=10)
+
+
+@pytest.mark.asyncio
+async def test_ask_all_keeps_going_after_error_and_stops_on_quota(invoices, tmp_path):
+    from scripts.smoke_qa import ask_all
+
+    db = tmp_path / "ledger_demo.db"
+    seed(db, invoices[0])
+    qs = [{"id": f"q{i}", "question": f"câu {i}", "expected_tools": []} for i in range(4)]
+    session, out = _FakeSession([RuntimeError("boom"), "trả lời", _RateLimit("Free usage limit"), "không tới"]), []
+    counts = await ask_all(session, qs, db, TODAY, out.append)
+    text = "\n".join(out)
+    assert session.asked == ["câu 0", "câu 1", "câu 2"]
+    assert "[q0]" in text and "LỖI (RuntimeError)" in text and "trả lời" in text
+    assert "hết lượt gọi" in text and counts == {"asked": 3, "tools_ok": 1, "sql_ok": 0, "sql_n": 0}

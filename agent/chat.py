@@ -18,7 +18,7 @@ from typing import Callable
 os.environ.setdefault("LOG_STDERR_LEVEL", "WARNING")  # the console shows replies; logs go to LOG_DIR
 
 from agent.session import (AgentSession, TurnResult, UsageError, describe_pending,  # noqa: E402
-                           ignore_close_errors, parse_edits)
+                           QUOTA_MESSAGE, ignore_close_errors, is_quota_error, parse_edits)
 from config import Settings  # noqa: E402
 
 HELP = ("Gõ câu hỏi, hoặc /file <đường dẫn> [câu lệnh] để ghi hóa đơn. "
@@ -113,7 +113,8 @@ async def chat_loop(session: AgentSession, read_line: Callable[[], str], write: 
             if _server_dead(e):
                 write("Server đã dừng, mở lại khung chat.")
                 return 1
-            write(f"Lỗi khi xử lý lượt này ({type(e).__name__}). Thử lại hoặc hỏi cách khác.")
+            write(QUOTA_MESSAGE if is_quota_error(e) else
+                  f"Lỗi khi xử lý lượt này ({type(e).__name__}). Thử lại hoặc hỏi cách khác.")
             thread, pending = None, None
             continue
         thread, pending = (result.thread_id, result.pending) if result.pending else (None, None)
