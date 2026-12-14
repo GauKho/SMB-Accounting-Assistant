@@ -1,0 +1,87 @@
+"""Ledger MCP server (stdio): add_entry, update_entry, list_entries, list_categories.
+
+Run: python -m servers.ledger
+"""
+
+from __future__ import annotations
+
+import os
+from datetime import date
+
+os.environ.setdefault("SERVICE_NAME", "ledger-mcp")
+
+from mcp.server.fastmcp import FastMCP
+
+from core.schemas import Invoice
+from core.ledger import Ledger
+from core.db import connect, ensure_schema
+from config import Settings
+from logs import tool_log
+
+mcp = FastMCP("ledger", log_level="WARNING")
+
+
+_ledger: Ledger | None = None
+
+
+def _get_ledger() -> Ledger:
+    """One connection for the server's lifetime; schema ensured once."""
+    global _ledger
+    if _ledger is None:
+        settings = Settings(_env_file=None)  # only DATABASE_PATH + thresholds from SERVER_ENV
+        conn = connect(settings.database_path)
+        ensure_schema(conn)
+        _ledger = Ledger(conn, today=date.today, settings=settings)
+    return _ledger
+
+
+@mcp.tool()
+@tool_log("add_entry")
+def add_entry(invoice: dict, category: str, idempotency_key: str, actor: str, reasons: list[str] = []) -> dict:
+    """Add a new invoice entry."""
+    inv = Invoice.model_validate(invoice)
+    ledger = _get_ledger()
+    return ledger.add_entry(inv, category, idempotency_key, actor, reasons)
+
+
+@mcp.tool()
+@tool_log("update_entry")
+def update_entry(entry_id: int, patch: dict, expected_version: int, idempotency_key: str, actor: str) -> dict:
+    """Update an existing entry."""
+    return _get_ledger().update_entry(entry_id, patch, expected_version, idempotency_key, actor)
+
+
+@mcp.tool()
+@tool_log("list_entries")
+def list_entries(
+    vendor: str | None = None,
+    seller_tax_id: str | None = None,
+    invoice_symbol: str | None = None,
+    invoice_number: str | None = None,
+    date_from: str | None = None,
+    date_to: str | None = None,
+    limit: int = 20,
+) -> list[dict]:
+    """List entries with optional filters."""
+    ledger = _get_ledger()
+    return ledger.list_entries(
+        vendor=vendor,
+        seller_tax_id=seller_tax_id,
+        invoice_symbol=invoice_symbol,
+        invoice_number=invoice_number,
+        date_from=date_from,
+        date_to=date_to,
+        limit=limit,
+    )
+
+
+@mcp.tool()
+@tool_log("list_categories")
+def list_categories() -> list[str]:
+    """List all invoice categories."""
+    ledger = _get_ledger()
+    return ledger.categories()
+
+
+if __name__ == "__main__":
+    mcp.run()

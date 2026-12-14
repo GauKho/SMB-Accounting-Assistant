@@ -3,6 +3,7 @@ from typing import Any
 
 _SENSITIVE_KEY_PARTS = (
     "mst",
+    "tax_id",
     "tax_code",
     "phone",
     "password",
@@ -14,7 +15,7 @@ _SENSITIVE_KEY_PARTS = (
 # Matches +84 phone-like sequences (e.g. +84901234567, +84 901234567)
 _PHONE_RE = re.compile(r"\+84[\d\s\-]{7,15}\d")
 # Matches standalone 10- or 13-digit sequences
-_DIGIT_RE = re.compile(r"(?<!\d)(\d{13}|\d{10})(?!\d)")
+_DIGIT_RE = re.compile(r"(?<!\d)(\d{13}|\d{12}|\d{10})(?!\d)")  # MST 10/13, so dinh danh 12
 
 _MASK = "***"
 

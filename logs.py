@@ -1,6 +1,7 @@
-﻿import json
+import json
 import logging
 import os
+import sqlite3
 import sys
 import time
 from contextlib import contextmanager
@@ -36,7 +37,7 @@ def _build_logger() -> logging.Logger:
     formatter = logging.Formatter("%(message)s")
 
     stream_handler = logging.StreamHandler(sys.stderr)
-    stream_handler.setLevel(logging.INFO)
+    stream_handler.setLevel(os.getenv("LOG_STDERR_LEVEL", "INFO"))
     stream_handler.setFormatter(formatter)
     logger.addHandler(stream_handler)
 
@@ -82,6 +83,9 @@ def tool_log(tool: str, **args):
     except DomainError as e:
         log_event("tool_error", tool=tool, ms=ms_since(t0), code=e.code, error=str(e))
         raise ToolError(f"{e.code}: {e}") from e
+    except sqlite3.OperationalError as e:  # locked/busy/IO: the graph's RetryPolicy retries DB_ERROR
+        log_event("tool_error", tool=tool, ms=ms_since(t0), code="DB_ERROR", error=str(e))
+        raise ToolError(f"DB_ERROR: {e}") from e
     except Exception as e:
         log_event("tool_error", tool=tool, ms=ms_since(t0), error=str(e))
         raise

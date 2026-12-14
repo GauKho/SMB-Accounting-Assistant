@@ -157,3 +157,36 @@ def test_ensure_unique_suffixes_avoids_generated_collisions():
     suffixes = [s for s, _ in _ensure_unique_suffixes(parts)]
     assert len(set(suffixes)) == len(suffixes)
     assert suffixes[:3] == ["b", "ba", "bb"]
+
+
+def test_split_dieu_khoan_indexes_prose_appendix_and_skips_forms():
+    text = """THÔNG TƯ
+Điều 1. Hiệu lực
+1. Có hiệu lực từ ngày 01 tháng 7 năm 2026.
+PHỤ LỤC I
+KÝ HIỆU MẪU, KÝ HIỆU HÓA ĐƠN
+(Kèm theo Thông tư số 91/2026/TT-BTC ngày 30 tháng 6 năm 2026)
+1. Ký hiệu mẫu hóa đơn điện tử:
+- Số 1: hóa đơn giá trị gia tăng;
+2. Ký hiệu hóa đơn gồm 6 ký tự.
+PHỤ LỤC II
+CÁC MẪU THÔNG BÁO
+Tên người nộp thuế: ..........
+Mã số thuế: ..........
+Địa chỉ: ..........
+PHỤ LỤC
+NỘI DUNG CỦA HÓA ĐƠN
+Số hóa đơn có tối đa 8 chữ số.
+"""
+    chunks = split_dieu_khoan(text, source="91_2026_TT-BTC", van_ban="Thông tư 91/2026/TT-BTC", max_chars=500)
+
+    assert [(c["dieu"], c["khoan"]) for c in chunks] == [
+        ("1", "1"), ("Phụ lục I", "1"), ("Phụ lục I", "2"), ("Phụ lục", "0"),
+    ]
+    pl1 = chunks[1]
+    assert pl1["ten_dieu"] == "Ký hiệu mẫu, ký hiệu hóa đơn"
+    assert pl1["text"].startswith("Thông tư 91/2026/TT-BTC, Phụ lục I (Ký hiệu mẫu, ký hiệu hóa đơn), Mục 1: ")
+    assert "Số 1: hóa đơn giá trị gia tăng" in pl1["text"] and "Kèm theo" not in pl1["text"]
+    assert not any("Mã số thuế" in c["text"] for c in chunks)  # form appendix skipped
+    assert chunks[3]["text"].endswith("Phụ lục (Nội dung của hóa đơn): Số hóa đơn có tối đa 8 chữ số.")
+    assert len({c["chunk_id"] for c in chunks}) == len(chunks)

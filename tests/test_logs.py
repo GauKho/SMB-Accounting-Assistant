@@ -70,3 +70,13 @@ def test_tool_log_logs_start_end_and_converts_domain_error(monkeypatch, tmp_path
     err = [e for e in events if e["event"] == "tool_error"][-1]
     assert err["code"] == "BAD_INPUT"
     assert "BAD_INPUT" in str(exc.value)
+
+
+def test_tool_log_maps_sqlite_operational_error_to_db_error(monkeypatch, tmp_path):
+    import sqlite3
+
+    logs = _reload_logs(monkeypatch, tmp_path)
+    with pytest.raises(ToolError) as exc:
+        with logs.tool_log("add_entry"):
+            raise sqlite3.OperationalError("database is locked")
+    assert str(exc.value).startswith("DB_ERROR:")

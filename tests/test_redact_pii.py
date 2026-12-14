@@ -1,3 +1,4 @@
+import json
 from observability import redact_pii
 
 
@@ -25,3 +26,12 @@ def test_redact_pii_masks_mst_and_phone_patterns_in_strings():
 
     assert "0101234567" not in redacted
     assert "+84901234567" not in redacted
+
+
+def test_redact_pii_masks_12_digit_personal_id():
+    assert "001099012345" not in redact_pii("cccd 001099012345")
+
+
+def test_redact_pii_masks_tax_id_keys_even_when_spaced():
+    out = redact_pii({"seller_tax_id": "0312 345 678", "buyer_tax_id": "0312345678-001"})
+    assert "0312" not in json.dumps(out)

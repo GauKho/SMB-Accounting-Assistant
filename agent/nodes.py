@@ -1,0 +1,314 @@
+"""Nodes of the ledger graph (spec 5.5, proposal A.1/A.2/A.5).
+
+Only parse_intent and classify call the LLM (through Brain). gate, validate, write and
+reply are plain code; numbers never go through the LLM.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+
+from langgraph.types import interrupt
+
+from agent.state import AgentState, Brain, ToolCaller, ToolFailure, TransientToolError, RETRYABLE
+from config import Settings
+from core.accounting_rules import patch_allowed
+from core.einvoice import parse_vnd
+from core.schemas import HEADER_FIELDS, KEY_FIELDS, CategoryPick, CheckResult, Invoice
+from logs import log_event
+
+EDITABLE_FIELDS = frozenset(HEADER_FIELDS) | {"category"}
+MONEY_FIELDS = frozenset({"subtotal", "vat_amount", "total_amount"})
+
+
+def parse_money_edit(value) -> int:
+    """User-typed amount for --edit; ValueError when it is not a VND amount like 33.000.000."""
+    try:
+        amount = parse_vnd(str(value))
+    except ArithmeticError as exc:  # decimal.InvalidOperation, e.g. "33,000,000" or "abc"
+        raise ValueError(str(value)) from exc
+    if amount is None or amount < 0:
+        raise ValueError(str(value))
+    return amount
+UNSUPPORTED_INTENTS = frozenset({"truy_van_tong_hop", "truy_van_tu_do", "hoi_quy_dinh"})
+FIND_FILTERS = ("invoice_number", "invoice_symbol", "seller_tax_id", "vendor")
+
+
+def _vnd(amount: int | None) -> str:
+    return "?" if amount is None else f"{amount:,}".replace(",", ".") + " ₫"
+
+
+class Nodes:
+    def __init__(self, call: ToolCaller, brain: Brain, settings: Settings):
+        self.call = call
+        self.brain = brain
+        self.s = settings
+
+    async def _tool(self, name: str, args: dict):
+        try:
+            return await self.call(name, args)
+        except ToolFailure as e:
+            if e.code in RETRYABLE:
+                raise TransientToolError(e.code) from e
+            raise
+
+    # ------------------------------------------------------------ intent
+
+    async def parse_intent(self, s: AgentState) -> dict:
+        log_event("stage", node="parse_intent")
+        return {"command": await self.brain.parse_intent(s.text or "")}
+
+    def route_intent(self, s: AgentState) -> str:
+        c = s.command
+        if c.intent == "ngoai_pham_vi" or c.intent in UNSUPPORTED_INTENTS:
+            return "reply"
+        if c.confidence < self.s.intent_min_conf or c.ambiguous:
+            return "cancel" if s.clarify_count >= self.s.max_clarify else "clarify"
+        return {"ghi_chung_tu": "extract", "sua_ban_ghi": "find_entry", "huy_thao_tac": "cancel"}[c.intent]
+
+    async def clarify(self, s: AgentState) -> dict:
+        log_event("stage", node="clarify")
+        if s.command and s.command.intent == "sua_ban_ghi" and not s.command.ambiguous:
+            question = "Không tìm thấy đúng một bút toán. Bạn cho biết số hóa đơn hoặc MST người bán?"
+        else:
+            question = "Tôi chưa hiểu rõ yêu cầu. Bạn muốn ghi hóa đơn, sửa bút toán hay hủy?"
+        answer = interrupt({"type": "clarify", "question": question})  # no side effect before this
+        return {"text": answer["text"], "clarify_count": s.clarify_count + 1, "entry": None}
+
+    async def cancel(self, s: AgentState) -> dict:
+        log_event("stage", node="cancel")
+        return {"outcome": "cancelled"}
+
+    # ------------------------------------------------------------ new invoice
+
+    async def extract(self, s: AgentState) -> dict:
+        log_event("stage", node="extract")
+        if not s.file_uri:
+            return {"outcome": "need_file"}
+        try:
+            out = await self._tool("extract_invoice", {"file_uri": s.file_uri})
+        except ToolFailure as e:
+            return {"outcome": f"error:{e.code}"}
+        return {"invoice": Invoice.model_validate(out["invoice"])}
+
+    def after_extract(self, s: AgentState) -> str:
+        return "reply" if s.outcome else "check_duplicate"
+
+    async def check_duplicate(self, s: AgentState) -> dict:
+        log_event("stage", node="check_duplicate")
+        inv = s.invoice
+        keys = {k: getattr(inv, k) for k in KEY_FIELDS}
+        if not all(keys.values()):  # REQUIRED_FIELDS rule will ask the user to fill them
+            return {}
+        rows = await self._tool("list_entries", keys)
+        if rows:
+            return {"duplicate_of": rows[0]["id"], "outcome": "duplicate"}
+        return {}
+
+    def after_duplicate(self, s: AgentState) -> str:
+        return "reply" if s.duplicate_of is not None else "validate"
+
+    async def validate(self, s: AgentState) -> dict:
+        log_event("stage", node="validate")
+        checks = await self._tool("validate_invoice", {"invoice": s.invoice.model_dump()})
+        return {"checks": [CheckResult.model_validate(c) for c in checks]}
+
+    def after_validate(self, s: AgentState) -> str:
+        return "classify" if s.category is None else "gate"  # edit loop skips classify
+
+    async def classify(self, s: AgentState) -> dict:
+        log_event("stage", node="classify")
+        categories = await self._tool("list_categories", {})
+        pick = await self.brain.classify(s.invoice, categories)
+        if pick.name not in categories:  # injected or invented category never auto-writes
+            pick = CategoryPick(name=pick.name, confidence=0.0)
+        return {"category": pick}
+
+    async def gate(self, s: AgentState) -> dict:
+        log_event("stage", node="gate")
+        fatal = [c.code for c in s.checks if c.failed and c.severity == "reject"]
+        if fatal:
+            return {"decision": "reject", "reasons": fatal, "outcome": "rejected_rule"}
+        reasons = [c.code for c in s.checks if c.failed]
+        reasons += [f"low_conf:{f}" for f in HEADER_FIELDS if s.invoice.field_conf.get(f, 0.0) < self.s.conf_min]
+        if s.category.confidence < self.s.conf_min:
+            reasons.append("low_conf:category")
+        if (s.invoice.total_amount or 0) > self.s.auto_limit_vnd:
+            reasons.append("over_limit")
+        return {"decision": "review" if reasons else "auto", "reasons": reasons}
+
+    def after_gate(self, s: AgentState) -> str:
+        return {"auto": "write", "review": "human_review", "reject": "reply"}[s.decision]
+
+    # ------------------------------------------------------------ review
+
+    async def human_review(self, s: AgentState) -> dict:
+        log_event("stage", node="human_review")
+        is_new = s.command.intent == "ghi_chung_tu"
+        if is_new:
+            proposal = s.invoice.model_dump(include=set(HEADER_FIELDS))
+        else:
+            proposal = {"before": s.entry, "patch": s.command.patch}
+        allowed = ["approve", "edit", "reject"] if is_new else ["approve", "reject"]
+        answer = interrupt({  # node re-runs from the top on resume: nothing above has side effects
+            "type": "review",
+            "proposal": proposal,
+            "category": s.category.model_dump() if s.category else None,
+            "reasons": s.reasons,
+            "allowed": allowed,
+        })
+        action = answer.get("action")
+        if action not in allowed:
+            return {"review": answer, "outcome": "error:BAD_ACTION"}
+        if action != "edit":
+            return {"review": answer}
+        fields = answer.get("fields") or {}
+        bad = sorted(set(fields) - EDITABLE_FIELDS)
+        if bad:
+            return {"review": answer, "outcome": "error:BAD_EDIT_FIELD", "reasons": bad}
+        update: dict = {}
+        conf = dict(s.invoice.field_conf)
+        for key, value in fields.items():
+            if key == "category":
+                continue
+            if key in MONEY_FIELDS:
+                try:
+                    update[key] = parse_money_edit(value)
+                except ValueError:
+                    return {"review": answer, "outcome": "error:BAD_EDIT_VALUE", "reasons": [key]}
+            else:
+                update[key] = str(value)
+            conf[key] = 1.0  # the user typed it
+        update["field_conf"] = conf
+        out = {
+            "review": answer,
+            "invoice": s.invoice.model_copy(update=update),
+            "edit_rounds": s.edit_rounds + 1,
+        }
+        if "category" in fields:
+            out["category"] = CategoryPick(name=str(fields["category"]), confidence=1.0)
+        return out
+
+    def after_review(self, s: AgentState) -> str:
+        if s.outcome:
+            return "reply"
+        action = s.review["action"]
+        if action == "approve":
+            return "write"
+        if action == "reject":
+            return "reply"
+        return "reply" if s.edit_rounds > self.s.max_edit else "validate"
+
+    # ------------------------------------------------------------ update existing entry
+
+    async def find_entry(self, s: AgentState) -> dict:
+        log_event("stage", node="find_entry")
+        patch = s.command.patch or {}
+        if not patch or not patch_allowed(patch):
+            return {"outcome": "error:INVALID_PATCH"}
+        filters = {k: str(s.command.slots[k]) for k in FIND_FILTERS if s.command.slots.get(k)}
+        rows = await self._tool("list_entries", {**filters, "limit": 2}) if filters else []
+        if len(rows) == 1:
+            return {"entry": rows[0], "category": CategoryPick(name=rows[0]["category"], confidence=1.0)}
+        return {"entry": None}
+
+    def after_find(self, s: AgentState) -> str:
+        if s.outcome:
+            return "reply"
+        if s.entry is not None:
+            return "human_review"
+        return "cancel" if s.clarify_count >= self.s.max_clarify else "clarify"
+
+    # ------------------------------------------------------------ write
+
+    async def write(self, s: AgentState) -> dict:
+        log_event("stage", node="write")
+        try:
+            if s.command.intent == "ghi_chung_tu":
+                if not s.invoice.sha256:
+                    return {"outcome": "error:NO_IDEMPOTENCY_KEY"}
+                result = await self._tool("add_entry", {
+                    "invoice": s.invoice.model_dump(),
+                    "category": s.category.name,
+                    "idempotency_key": s.invoice.sha256,  # same file -> same key (spec 5.5)
+                    "actor": s.user_id,
+                    "reasons": s.reasons,
+                })
+                return {"result": result, "outcome": "written" if result.get("created") else "already_written"}
+            patch = s.command.patch
+            digest = hashlib.sha256(json.dumps(patch, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+            result = await self._tool("update_entry", {
+                "entry_id": s.entry["id"],
+                "patch": patch,
+                "expected_version": s.entry["version"],
+                "idempotency_key": f"{s.entry['id']}:{s.entry['version']}:{digest}",
+                "actor": s.user_id,
+            })
+            return {"result": result, "outcome": "updated"}
+        except ToolFailure as e:
+            return {"outcome": f"error:{e.code}"}
+
+    # ------------------------------------------------------------ reply (template, no LLM)
+
+    async def reply(self, s: AgentState) -> dict:
+        log_event("stage", node="reply", outcome=self._outcome(s))
+        return {"reply": self._render(s)}
+
+    def _outcome(self, s: AgentState) -> str:
+        if s.outcome:
+            return s.outcome
+        if s.command and (s.command.intent in UNSUPPORTED_INTENTS):
+            return "unsupported"
+        if s.command and s.command.intent == "ngoai_pham_vi":
+            return "out_of_scope"
+        if s.review and s.review.get("action") == "reject":
+            return "rejected_user"
+        if s.review and s.review.get("action") == "edit":
+            return "edit_limit"
+        return "done"
+
+    def _render(self, s: AgentState) -> str:
+        o = self._outcome(s)
+        inv = s.invoice
+        label = f"hóa đơn {inv.invoice_symbol or '?'}/{inv.invoice_number or '?'}" if inv else "hóa đơn"
+        if o == "written":
+            mark = " (đã duyệt dù lệch tổng tiền)" if any(c.code in ("TOTAL_MATCH", "VAT_MATCH") and c.failed for c in s.checks) else ""
+            return (f"Đã ghi {label}, tổng {_vnd(inv.total_amount)}, danh mục {s.category.name}"
+                    f" (bút toán #{s.result['entry_id']}){mark}.")
+        if o == "already_written":
+            return f"{label} đã được ghi trước đó (bút toán #{s.result['entry_id']}); không ghi thêm."
+        if o == "duplicate":
+            return f"{label} đã có trong sổ (bút toán #{s.duplicate_of}); không ghi lại."
+        if o == "updated":
+            return f"Đã sửa bút toán #{s.result['entry_id']}: {s.command.patch} (phiên bản {s.result['version']})."
+        if o == "rejected_rule":
+            return f"Không ghi được {label}: {', '.join(s.reasons)}. Hãy gửi lại file rõ hơn."
+        if o == "rejected_user":
+            return f"Đã bỏ qua {label} theo yêu cầu; không ghi gì."
+        if o == "edit_limit":
+            return f"Đã sửa quá {self.s.max_edit} lần; dừng lại. Hãy nhập lại hóa đơn."
+        if o == "cancelled":
+            return "Đã hủy; không ghi gì."
+        if o == "need_file":
+            return "Cần gửi kèm file hóa đơn (XML hoặc PDF)."
+        if o in ("unsupported", "out_of_scope"):
+            return "Phiên bản này mới hỗ trợ ghi hóa đơn và sửa danh mục bút toán."
+        if o.startswith("error:"):
+            code = o.split(":", 1)[1]
+            messages = {
+                "DUPLICATE_INVOICE": "hóa đơn này đã có trong sổ",
+                "BAD_CATEGORY": "danh mục không có trong sổ",
+                "INVALID_INVOICE": "hóa đơn thiếu MST, ký hiệu hoặc số hóa đơn; hãy dùng --edit để điền",
+                "VERSION_CONFLICT": "bút toán vừa bị thay đổi; hãy đọc lại rồi sửa",
+                "NOT_FOUND": "không tìm thấy bút toán",
+                "INVALID_PATCH": "chỉ sửa được danh mục và ghi chú",
+                "UNREADABLE": "không đọc được file (chỉ nhận XML hoặc PDF có lớp chữ)",
+                "FILE_TOO_LARGE": "file quá lớn",
+                "FILE_NOT_ALLOWED": "file không hợp lệ",
+                "BAD_ACTION": "hành động không hợp lệ ở bước này",
+                "BAD_EDIT_FIELD": f"không sửa được trường {', '.join(s.reasons)}",
+                "BAD_EDIT_VALUE": f"không đọc được số tiền ở trường {', '.join(s.reasons)}",
+            }
+            return f"Không thực hiện được: {messages.get(code, code)}."
+        return "Xong."

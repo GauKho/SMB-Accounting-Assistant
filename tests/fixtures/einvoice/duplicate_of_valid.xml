@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<HDon>
+    <DLHDon>
+        <TTChung>
+            <KHHDon>1C26TAA</KHHDon>
+            <SHDon>0000123</SHDon>
+            <NLap>2026-12-10</NLap>
+        </TTChung>
+        <NBan>
+            <Ten>Cong ty TNHH Thuong Mai ABC</Ten>
+            <MST>0101234567</MST>
+        </NBan>
+        <NMua>
+            <Ten>Cong ty CPTV Dich Vu PQR</Ten>
+            <MST>0398765432</MST>
+        </NMua>
+        <GhiChu>Hoa don lap lai, cung ky hieu so voi hoa don cu</GhiChu>
+        <DSHHDVu>
+            <HHDVu>
+                <THHDVu>
+                    <STT>1</STT>
+                    <TenHH>Dich vu tu van</TenHH>
+                    <SLuong>1</SLuong>
+                    <DGia>5.000.000</DGia>
+                    <ThTien>5.000.000</ThTien>
+                    <TSuat>10%</TSuat>
+                </THHDVu>
+            </HHDVu>
+        </DSHHDVu>
+        <TToan>
+            <TgTCThue>5.000.000</TgTCThue>
+            <TgTThue>500.000</TgTThue>
+            <TgTTTBSo>5.500.000</TgTTTBSo>
+        </TToan>
+    </DLHDon>
+</HDon>

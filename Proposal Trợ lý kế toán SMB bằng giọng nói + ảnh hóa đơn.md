@@ -55,9 +55,9 @@ Các thành phần riêng lẻ đều đã có nền tảng mở cho tiếng Vi�
 | ASR tiếng Việt | [PhoWhisper (VinAI)](https://WWW.GITHUB.COM/VinAIResearch/PhoWhisper) | Fine-tune Whisper trên 844 giờ, 5 kích cỡ từ 39M đến 1,55B tham số | ASR mặc định |
 | So sánh ASR | [Vietnamese Open ASR Leaderboard](https://vietaudio-team-vietnamese-asr-leaderboard.hf.space/) | Xếp hạng theo WER trên VIVOS, Common Voice, VLSP, FOSD… | Chọn model ASR, so sánh với Zipformer |
 | Agent có duyệt của người | [LangChain Human-in-the-loop](https://docs.langchain.com/oss/python/langchain/human-in-the-loop) | Node human\_review gọi interrupt() để dừng graph trước khi ghi; người dùng approve / edit / reject | Bước xác nhận trước khi ghi sổ |
-| Quy định hóa đơn | [Nghị định 123/2020/NĐ-CP](https://thuvienphapluat.vn/van-ban/Thue-Phi-Le-Phi/Nghi-dinh-123-2020-ND-CP-hoa-don-chung-tu-445980.aspx), sửa đổi bởi [NĐ 70/2025](https://www.meinvoice.vn/tin-tuc/31439/nghi-dinh-70-2025-nd-cp-sua-doi-nghi-dinh-123/?lang=vi) | Điều 10 quy định nội dung bắt buộc trên hóa đơn; hóa đơn điện tử bắt buộc từ 01/07/2022 | Thiết kế schema và luật kiểm tra; nguồn cho RAG |
+| Quy định hóa đơn | [Nghị định 254/2026/NĐ-CP](https://thuvienphapluat.vn/van-ban/Thue-Phi-Le-Phi/Nghi-dinh-254-2026-ND-CP-huong-dan-Luat-Quan-ly-thue-hoa-don-dien-tu-chung-tu-dien-tu-713085.aspx) và [Thông tư 91/2026/TT-BTC](https://vanban.chinhphu.vn/?pageid=27160&docid=219006); NĐ 123/2020 và NĐ 70/2025 hết hiệu lực từ 01/7/2026 | Điều 10 và Phụ lục quy định nội dung bắt buộc trên hóa đơn; hóa đơn điện tử bắt buộc từ 01/07/2022 | Thiết kế schema và luật kiểm tra; nguồn cho RAG |
 
-Lưu ý: MC-OCR là biên lai bán lẻ chụp bằng điện thoại, khác hóa đơn GTGT theo NĐ 123. Vì vậy cần thêm một tập nhỏ hóa đơn GTGT tự tạo (mục 5).
+Lưu ý: MC-OCR là biên lai bán lẻ chụp bằng điện thoại, khác hóa đơn GTGT theo NĐ 254. Vì vậy cần thêm một tập nhỏ hóa đơn GTGT tự tạo (mục 5).
 
 ## 4. Kiến trúc hệ thống
 
@@ -89,7 +89,7 @@ Câu hỏi thông thường đi qua tool có tham số của `ledger-mcp`, và s
 
 **Danh mục chi phí.** Danh sách cố định đọc từ resource `ledger://categories`; agent phải chọn trong danh sách, không tự tạo danh mục mới.
 
-**Tìm quy định.** Chia NĐ 123/2020 và NĐ 70/2025 theo Điều → Khoản. Mỗi câu hỏi được tìm theo hai đường: BM25 (từ khóa) và vector (FAISS, model embedding hiểu tiếng Việt), gộp hai danh sách bằng RRF, rồi một reranker cross-encoder chấm lại 20 ứng viên. Điểm của reranker nằm trong khoảng 0–1 nên dùng được làm độ tin cậy: dưới ngưỡng `MIN_RULE_SCORE` = 0,7 thì trả "không tìm thấy" thay vì đoán. Kết quả kèm số hiệu văn bản và Điều/Khoản (A.10); top 5 sau rerank luôn được ghi log, kể cả đoạn dưới ngưỡng (A.13). Văn bản mới được nạp thêm mà không phải embedding lại từ đầu (A.12).
+**Tìm quy định.** Chia NĐ 254/2026 và TT 91/2026 theo Điều → Khoản, phụ lục văn xuôi theo mục (NĐ 123/2020 và NĐ 70/2025 hết hiệu lực từ 01/7/2026, không nạp). Mỗi câu hỏi được tìm theo hai đường: BM25 (từ khóa) và vector (FAISS, model embedding hiểu tiếng Việt), gộp hai danh sách bằng RRF, rồi một reranker cross-encoder chấm lại 20 ứng viên. Điểm của reranker nằm trong khoảng 0–1 nên dùng được làm độ tin cậy: dưới ngưỡng `MIN_RULE_SCORE` = 0,7 thì trả "không tìm thấy" thay vì đoán. Kết quả kèm số hiệu văn bản và Điều/Khoản (A.10); top 5 sau rerank luôn được ghi log, kể cả đoạn dưới ngưỡng (A.13). Văn bản mới được nạp thêm mà không phải embedding lại từ đầu (A.12).
 
 ### 4.2 Lưu trữ
 
@@ -104,7 +104,7 @@ Ba file SQLite, tách theo tiến trình được ghi (sổ cái, checkpoint, kh
 | Trạng thái agent (cho HITL) | `AsyncSqliteSaver` trong `data/checkpoints.db`; `InMemorySaver` khi dev | Agent | Cần để tiếp tục sau khi người dùng duyệt |
 | Trace | Langfuse Cloud, chỉ với dữ liệu giả; tắt được, khi đó còn log JSON (A.13) | Agent | Hàm mask che MST, số điện thoại ngay trong process trước khi gửi trace; có test kiểm tra (A.9) |
 
-**Chống ghi trùng.** Ràng buộc `UNIQUE (mst_nguoi_ban, ky_hieu, so_hoa_don)`; `add_entry` nhận thêm `idempotency_key` = thread\_id + hash ảnh, nên khi agent thử lại sau lỗi mạng sổ không bị ghi hai lần.
+**Chống ghi trùng.** Ràng buộc `UNIQUE (seller_tax_id, invoice_symbol, invoice_number)`; `add_entry` nhận thêm `idempotency_key` = sha256 của file hóa đơn, nên khi agent thử lại sau lỗi mạng, hoặc người dùng gửi lại cùng file ở lượt khác, sổ không bị ghi hai lần.
 
 **Chống ghi đồng thời.** Bảng `entries` có cột `version`; `update_entry` nhận `expected_version` và trả lỗi `VERSION_CONFLICT` nếu lệch, nên hai tiến trình không ghi đè nhau (xem Phụ lục A.5).
 
@@ -142,7 +142,7 @@ Dùng dataset mở cho từng thành phần, và tự tạo một tập test đ�
 | Tập lệnh giọng nói tự tạo | Voice + NLP | Khoảng 300 câu, 5–6 intent | LLM sinh câu lệnh, tự thu âm một phần, phần còn lại dùng TTS |
 | Tập test đầu-cuối | Cả ba | Khoảng 100 mẫu | Mỗi mẫu: ảnh + audio + kết quả mong đợi trong DB |
 
-**Schema hóa đơn (Pydantic).** Dựa trên nội dung bắt buộc tại [Điều 10 NĐ 123/2020](https://thuvienphapluat.vn/hoi-dap-phap-luat/noi-dung-nao-bat-buoc-tren-hoa-don-dien-tu-theo-nghi-dinh-123-138008656.html): ký hiệu, số hóa đơn, ngày, người bán (tên, MST, địa chỉ), người mua, danh sách hàng hóa (tên, số lượng, đơn giá, thành tiền), thuế suất, tiền thuế, tổng tiền. Mỗi trường kèm `confidence` để quyết định có hỏi lại người dùng hay không.
+**Schema hóa đơn (Pydantic).** Dựa trên nội dung bắt buộc tại [Điều 10 NĐ 254/2026](https://thuvienphapluat.vn/van-ban/Thue-Phi-Le-Phi/Nghi-dinh-254-2026-ND-CP-huong-dan-Luat-Quan-ly-thue-hoa-don-dien-tu-chung-tu-dien-tu-713085.aspx): ký hiệu, số hóa đơn, ngày, người bán (tên, MST, địa chỉ), người mua (tên, MST hoặc số định danh cá nhân), danh sách hàng hóa (tên, số lượng, đơn giá, thành tiền), thuế suất, tiền thuế, tổng tiền. Mỗi trường kèm `confidence` để quyết định có hỏi lại người dùng hay không.
 
 **Intent ban đầu.** `ghi_chung_tu`, `sua_ban_ghi`, `truy_van_tong_hop`, `hoi_quy_dinh`, `huy_thao_tac`.
 
@@ -192,7 +192,7 @@ Chọn **small**: sai số gần medium nhưng nhẹ hơn khoảng 3 lần, ch�
 
 **LLM.** Gọi qua `ChatOpenAI` của LangChain với endpoint chuẩn OpenAI; địa chỉ endpoint, tên model và key nằm trong `.env`, nên đổi model hay nhà cung cấp không phải sửa code. Nếu endpoint không chạy trên máy thì nội dung hóa đơn rời khỏi máy, vì vậy chỉ dùng hóa đơn giả (mục 5) và ghi tên model thật mà endpoint trả về vào mỗi trace (mục 7.3).
 
-**RAG quy định.** Embedding mặc định là `BAAI/bge-m3` (đa ngôn ngữ, có tiếng Việt, vector 1024 chiều, chạy được trên CPU), reranker mặc định là `BAAI/bge-reranker-v2-m3`. Phương án so sánh: `AITeamVN/Vietnamese_Embedding` và `AITeamVN/Vietnamese_Reranker` (tinh chỉnh cho tiếng Việt), cùng `alikia2x/jina-embedding-v3-m2v-1024` (bản nén, nhanh, dùng trong repo mẫu buổi 27) làm mốc tốc độ. BM25 chạy trong bộ nhớ của `regulation-mcp` vì kho chỉ gồm NĐ 123 và NĐ 70; văn bản được chuẩn hóa Unicode NFC và tách theo âm tiết kèm cặp âm tiết liền nhau, nên không cần thêm thư viện tách từ.
+**RAG quy định.** Embedding mặc định là `BAAI/bge-m3` (đa ngôn ngữ, có tiếng Việt, vector 1024 chiều, chạy được trên CPU), reranker mặc định là `BAAI/bge-reranker-v2-m3`. Phương án so sánh: `AITeamVN/Vietnamese_Embedding` và `AITeamVN/Vietnamese_Reranker` (tinh chỉnh cho tiếng Việt), cùng `alikia2x/jina-embedding-v3-m2v-1024` (bản nén, nhanh, dùng trong repo mẫu buổi 27) làm mốc tốc độ. BM25 chạy trong bộ nhớ của `regulation-mcp` vì kho chỉ gồm NĐ 254 và TT 91; văn bản được chuẩn hóa Unicode NFC và tách theo âm tiết kèm cặp âm tiết liền nhau, nên không cần thêm thư viện tách từ.
 
 **Khác.** SQLite và FAISS (xem 4.2, A.14), FastAPI cho backend, Streamlit cho demo trên máy tính (A.7), Langfuse để trace, chấm điểm và chạy thí nghiệm (A.9). TTS là tùy chọn.
 
@@ -210,7 +210,7 @@ Tên model OCR/VLM/LLM cụ thể chưa được kiểm chứng trong lần tìm
 | Hiểu lệnh | Accuracy intent (kể cả ngoai\_pham\_vi); F1 slot | Tập lệnh tự tạo | ≥ 90% |
 | Agent | Tỉ lệ gọi đúng tool; task success | Tập đầu-cuối | Task success ≥ 80% |
 | Nhánh SQL | Execution accuracy (kết quả truy vấn khớp kết quả mong đợi); số lần thử trung bình; tỉ lệ SQL bị từ chối | 50 câu hỏi tự do tự tạo, kèm kết quả mong đợi | Execution accuracy ≥ 80%; 0 câu đọc dữ liệu cửa hàng khác |
-| Hỏi quy định | Câu trả lời đúng theo trích dẫn (openevals); tỉ lệ trả "không tìm thấy" đúng với câu không có trong NĐ 123 | Tập câu hỏi quy định tự tạo, có cả câu ngoài văn bản | Ghi lại; dùng để kiểm tra ngưỡng MIN\_RULE\_SCORE = 0,7 |
+| Hỏi quy định | Câu trả lời đúng theo trích dẫn (openevals); tỉ lệ trả "không tìm thấy" đúng với câu không có trong NĐ 254 và TT 91 | Tập câu hỏi quy định tự tạo, có cả câu ngoài văn bản | Ghi lại; dùng để kiểm tra ngưỡng MIN\_RULE\_SCORE = 0,7 |
 | MCP | Gọi đúng server và đúng tham số, theo từng server | Tập đầu-cuối | ≥ 90% |
 | MCP | Độ trễ mỗi lượt gọi MCP so với gọi hàm trực tiếp (ms) | Benchmark nhỏ | Ghi lại |
 | MCP | Contract test schema input/output từng server | pytest | 100% pass |
@@ -246,14 +246,14 @@ Mỗi chế độ là **một cờ cấu hình**. Chạy cùng tập test, mỗi
 
 | Chế độ | Mô tả | Cơ sở |
 | --- | --- | --- |
-| `R0_full_context` | Nạp toàn bộ NĐ 123 và NĐ 70 vào prompt | Don't Do RAG / CAG (WWW 2025) |
+| `R0_full_context` | Nạp toàn bộ NĐ 254 và TT 91 vào prompt | Don't Do RAG / CAG (WWW 2025) |
 | `R1_bm25` / `R2_dense` | Chỉ BM25 / chỉ vector (FAISS) | Keyword search is all you need *(preprint)*: agent chỉ dùng tìm từ khóa đạt trên 90% chỉ số của RAG dùng vector |
 | `R3_hybrid` | BM25 + vector, gộp bằng RRF, không rerank | Mục 4.1 |
 | `R3r_hybrid_rerank` (mặc định) | R3, rồi reranker chấm lại 20 ứng viên và giữ tối đa 5 đoạn trên ngưỡng | Mục 4.1, A.10 |
 | `R4_graphrag` | LightRAG, hoặc graph Điều–Khoản–sửa đổi | LightRAG (EMNLP 2025); Ontology-Driven Graph RAG for Legal Norms (JURIX 2025) |
 | `R5_self_route` | Chạy RAG trước, model trả "không đủ thông tin" thì chuyển sang R0 | Self-Route (EMNLP 2024 Industry) |
 
-Tập test chia 4 loại câu hỏi, theo cách GraphRAG-Bench (ICLR 2026) chia độ khó: (a) tra một khoản; (b) nhiều bước hoặc dẫn chiếu giữa các điều; (c) có sửa đổi (NĐ 70 thay NĐ 123); (d) không có trong văn bản. Kết quả báo cáo tách theo từng loại, vì graph được kỳ vọng chỉ có lợi ở (b) và (c).
+Tập test chia 4 loại câu hỏi, theo cách GraphRAG-Bench (ICLR 2026) chia độ khó: (a) tra một khoản; (b) nhiều bước hoặc dẫn chiếu giữa các điều; (c) có sửa đổi (corpus hiện tại chưa có văn bản sửa đổi: NĐ 254 thay toàn bộ NĐ 123 và NĐ 70 chứ không sửa từng Khoản, nên loại này chờ văn bản sửa đổi NĐ 254); (d) không có trong văn bản. Kết quả báo cáo tách theo từng loại, vì graph được kỳ vọng chỉ có lợi ở (b) và (c).
 
 Model embedding và reranker (mục 6) được so sánh trên `R2_dense` và `R3r_hybrid_rerank`. Mỗi model embedding có bảng riêng (A.12), nên thêm một model chỉ phải embedding cho model đó.
 
@@ -365,7 +365,8 @@ Sáu phase, mỗi phase kết thúc bằng một thứ chạy được và một
 | --- | --- | --- | --- |
 | 0. Dựng nền | 2–3 ngày | Venv Python 3.11 và `requirements.txt` cố định phiên bản (mục 6); `config.py` và `.env.example` (A.14); `logs.py` (A.13); script kiểm tra endpoint LLM: tool calling, structured output, tên model trả về; một MCP server stdio tối thiểu nạp qua phiên giữ mở (A.3) | Agent gọi được một tool qua stdio và log có `tool_call`, `tool_end`; script LLM qua cả hai bài kiểm tra |
 | 1. Thành phần rời và RAG | Tuần 1 | Tải MC-OCR, VIVOS, FOSD; đo WER của PhoWhisper-small; chạy pipeline A và VLM B trên 50 ảnh, chốt phương án; schema Pydantic. `ingest.py` nạp NĐ 123 và NĐ 70 (A.12); `regulation-mcp` với `search_rules` (A.10) | Notebook so sánh ASR/OCR; 20 câu hỏi quy định cho `rag_top5` hợp lý; nạp lại cùng văn bản thì `num_skipped` bằng số chunk |
-| 2. Luồng ghi sổ | Tuần 2 | `speech-mcp`, `invoice-mcp`, `ledger-mcp` có contract test; StateGraph, `gate`, `human_review`, `db/schema.sql`, `AsyncSqliteSaver`, `FileStore` bản local; luật tổng tiền, MST; log `stage` | Từ CLI: ghi được hóa đơn; ca nghi ngờ dừng ở bước duyệt và chạy tiếp được sau approve, edit, reject; ghi lại cùng hóa đơn không bị trùng |
+| 2a. Luồng ghi sổ từ hóa đơn điện tử | Tuần 2 | `invoice-mcp` (XML, PDF có lớp chữ), `ledger-mcp` có contract test; StateGraph, `check_duplicate`, `gate`, `human_review`, `db/schema.sql`, `AsyncSqliteSaver`, `FileStore` bản local; tám luật A.4; lệnh gõ chữ từ CLI; log `stage` | Từ CLI: ghi được hóa đơn XML/PDF; ca nghi ngờ dừng ở bước duyệt và chạy tiếp được sau approve, edit, reject; ghi lại cùng hóa đơn không bị trùng |
+| 2b. Giọng nói và ảnh | Sau 2a, khi có kết quả đo ở phase 1 | `speech-mcp` cho lệnh nói; đọc ảnh và PDF scan bằng VLM trong `invoice-mcp`; chỉ thay đầu vào, không đổi sổ và graph | Lệnh nói và ảnh hóa đơn đi qua cùng luồng 2a; WER và độ chính xác trường đạt mức đã chốt ở phase 1 |
 | 3. Truy vấn và trace | Đầu tuần 3 | `qa_agent` (A.1), `query_summary`, `list_entries`, hỏi quy định qua agent; nhánh `gen_sql` với `run_report`, view báo cáo và `set_authorizer`; thử `FILE_STORE=supabase`; Langfuse và test che MST/SĐT | Trả lời được câu tổng hợp, tra cứu và quy định; trace không còn MST |
 | 4. Dữ liệu và đánh giá | Cuối tuần 3 | 200 hóa đơn GTGT giả (ảnh, PDF có bảng, XML), 300 câu lệnh, 100 mẫu đầu-cuối, 50 câu hỏi tự do, tập câu hỏi quy định; `eval/run_eval.py`; ablation ở mục 7.2 | Có bảng kết quả theo mục 7; đã kiểm lại ngưỡng 0,7 |
 | 5. Demo và đóng gói | Tuần 4 | `api.py` và `demo_ui.py` (A.7); README hướng dẫn cài trên Windows (venv, `.env`; Supabase nếu dùng), sơ đồ kiến trúc, bảng kết quả, failure cases; video demo 1–2 phút | Máy khác làm theo README chạy được bằng hai lệnh; repo công khai, có video |
@@ -480,9 +481,11 @@ Code ở A.5 viết gộp logic vào tool cho dễ đọc; khi code, phần thâ
 - [Langfuse: Experiments via SDK](https://langfuse.com/docs/evaluation/experiments/experiments-via-sdk)
 - [Langfuse: Scores via API/SDK](https://langfuse.com/docs/evaluation/evaluation-methods/scores-via-sdk)
 - [Langfuse: Self-host](https://langfuse.com/self-hosting)
-- [Nghị định 123/2020/NĐ-CP về hóa đơn, chứng từ](https://thuvienphapluat.vn/van-ban/Thue-Phi-Le-Phi/Nghi-dinh-123-2020-ND-CP-hoa-don-chung-tu-445980.aspx)
-- [Nội dung bắt buộc trên hóa đơn điện tử theo NĐ 123](https://thuvienphapluat.vn/hoi-dap-phap-luat/noi-dung-nao-bat-buoc-tren-hoa-don-dien-tu-theo-nghi-dinh-123-138008656.html)
-- [Nghị định 70/2025/NĐ-CP sửa đổi NĐ 123](https://www.meinvoice.vn/tin-tuc/31439/nghi-dinh-70-2025-nd-cp-sua-doi-nghi-dinh-123/?lang=vi)
+- [Nghị định 254/2026/NĐ-CP về hóa đơn điện tử, chứng từ điện tử](https://thuvienphapluat.vn/van-ban/Thue-Phi-Le-Phi/Nghi-dinh-254-2026-ND-CP-huong-dan-Luat-Quan-ly-thue-hoa-don-dien-tu-chung-tu-dien-tu-713085.aspx)
+- [Thông tư 91/2026/TT-BTC hướng dẫn Nghị định 254/2026/NĐ-CP](https://vanban.chinhphu.vn/?pageid=27160&docid=219006)
+- [Nghị định 123/2020/NĐ-CP về hóa đơn, chứng từ](https://thuvienphapluat.vn/van-ban/Thue-Phi-Le-Phi/Nghi-dinh-123-2020-ND-CP-hoa-don-chung-tu-445980.aspx) (hết hiệu lực từ 01/7/2026)
+- [Nội dung bắt buộc trên hóa đơn điện tử theo NĐ 123](https://thuvienphapluat.vn/hoi-dap-phap-luat/noi-dung-nao-bat-buoc-tren-hoa-don-dien-tu-theo-nghi-dinh-123-138008656.html) (hết hiệu lực từ 01/7/2026)
+- [Nghị định 70/2025/NĐ-CP sửa đổi NĐ 123](https://www.meinvoice.vn/tin-tuc/31439/nghi-dinh-70-2025-nd-cp-sua-doi-nghi-dinh-123/?lang=vi) (hết hiệu lực từ 01/7/2026)
 - [Quyết định 1450/QĐ-TCT: thành phần dữ liệu hóa đơn điện tử (XML)](https://thuvienphapluat.vn/van-ban/thue-phi-le-phi/quyet-dinh-1450-qd-tct-2021-thanh-phan-chua-du-lieu-nghiep-vu-hoa-don-dien-tu-490526.aspx)
 - [pdfplumber (GitHub)](https://github.com/jsvine/pdfplumber)
 
@@ -503,7 +506,7 @@ Tất cả đọc miễn phí trên arXiv hoặc ACL Anthology; nên đọc trư
 | Bảo mật MCP | [SoK: Security and Safety in MCP (arXiv 2512.08290)](https://arxiv.org/html/2512.08290v2) | Phân loại rủi ro MCP: prompt injection gián tiếp, tool poisoning, lỗi ủy quyền | Khung cho mục 4.3 |
 | Bảo mật MCP | [MCP Threat Modeling & Tool Poisoning (arXiv 2603.22489)](https://arxiv.org/pdf/2603.22489) | Thử cách 7 MCP client kiểm tra tool poisoning, nhiều client yếu | Lý do chỉ dùng server tự viết |
 | Bảo mật MCP | [MCP-38 Threat Taxonomy (arXiv 2603.18063)](https://arxiv.org/pdf/2603.18063.pdf) | 38 mối đe dọa riêng của MCP | Checklist rà soát trước khi công bố |
-| GraphRAG pháp lý | ★ [An Ontology-Driven Graph RAG for Legal Norms: A Structural, Temporal, and Deterministic Approach (SAT-Graph RAG; arXiv 2505.00039, JURIX 2025)](https://arxiv.org/abs/2505.00039) | Graph theo cấu trúc và thời gian, mô hình hóa việc sửa đổi làm hết hiệu lực bản cũ | Mô hình NĐ 70/2025 sửa đổi NĐ 123/2020 |
+| GraphRAG pháp lý | ★ [An Ontology-Driven Graph RAG for Legal Norms: A Structural, Temporal, and Deterministic Approach (SAT-Graph RAG; arXiv 2505.00039, JURIX 2025)](https://arxiv.org/abs/2505.00039) | Graph theo cấu trúc và thời gian, mô hình hóa việc sửa đổi làm hết hiệu lực bản cũ | Mô hình NĐ 70/2025 sửa đổi NĐ 123/2020, rồi NĐ 254/2026 thay cả hai từ 01/7/2026 |
 | GraphRAG pháp lý | [LegalGraphRAG (arXiv 2605.28120)](https://arxiv.org/html/2605.28120) | Graph pháp lý phân tầng + nhiều agent kiểm chứng bằng chứng; có code trên GitHub | Tham khảo nếu mở rộng sang nhiều agent |
 | GraphRAG pháp lý | [KG luật liên bang Đức (CEUR-WS)](https://ceur-ws.org/Vol-4312/paper26.pdf) | Phân tích cấu trúc để dựng KG, có cạnh dẫn chiếu giữa các điều | Chứng cứ cho cách dựng graph bằng luật thay vì LLM |
 
@@ -521,7 +524,7 @@ Chỉ gồm bài đã đăng hoặc đã được chấp nhận ở hội nghị
 | Workflow agent | [More Agents Is All You Need (TMLR)](https://arxiv.org/abs/2402.05120) | Sampling-and-voting: hiệu năng tăng theo số agent | Tín hiệu đồng thuận cho gate (E2, G3) |
 | Giao diện agent–tool | [SWE-agent: Agent-Computer Interfaces (NeurIPS 2024)](https://arxiv.org/abs/2405.15793) | Thiết kế giao diện giữa agent và tool ảnh hưởng mạnh tới kết quả | Thiết kế tool MCP gọn, trả lỗi rõ |
 | RAG | [Attention Is All You Need (NeurIPS 2017)](https://arxiv.org/abs/1706.03762) | Transformer; gốc của mẫu tiêu đề "… is all you need" | Trích dẫn nền |
-| RAG | ★ [Don't Do RAG: When Cache-Augmented Generation is All You Need (WWW 2025)](https://arxiv.org/abs/2412.15605) | Kho tài liệu vừa context window thì nạp sẵn thay vì truy hồi | Baseline `R0_full_context` vì NĐ 123 nhỏ |
+| RAG | ★ [Don't Do RAG: When Cache-Augmented Generation is All You Need (WWW 2025)](https://arxiv.org/abs/2412.15605) | Kho tài liệu vừa context window thì nạp sẵn thay vì truy hồi | Baseline `R0_full_context` vì NĐ 254 và TT 91 nhỏ |
 | RAG | [Retrieval Augmented Generation or Long-Context LLMs? (EMNLP 2024 Industry)](https://arxiv.org/abs/2407.16833) | Long context thắng khi đủ tài nguyên, RAG rẻ hơn nhiều; Self-Route chọn một trong hai theo từng câu | Chế độ `R5_self_route` |
 | RAG | [Is Agentic RAG worth it? (ACL 2026 Industry)](https://arxiv.org/abs/2601.07711) | So sánh RAG module cố định với RAG do LLM tự điều phối, theo hiệu năng và chi phí | Chọn giữa `qa_agent` tự gọi `search_rules` và một bước retrieve cố định |
 | RAG | [Lost in the Middle (TACL 2024)](https://arxiv.org/abs/2307.03172) | Model dùng thông tin ở giữa ngữ cảnh kém hơn ở đầu và cuối | Trả ít chunk, đặt đoạn liên quan nhất lên đầu |
@@ -545,7 +548,7 @@ Chỉ gồm bài đã đăng hoặc đã được chấp nhận ở hội nghị
 **Tác động lên thiết kế**
 
 1. **Confidence.** LLM tự chấm điểm thì calibrate kém, và kém hơn với tiếng Việt (ICLR 2024, EACL 2027). Luật A.4 nên là tín hiệu chính của `gate`; mức đồng thuận hoặc logprob là tín hiệu phụ, so sánh qua E2.
-2. **GraphRAG chưa cần cho MVP.** Graph có lợi ở câu hỏi nhiều bước hoặc toàn cục, kém hơn ở tra cứu chi tiết (ICLR 2026, KDD 2026). Quan hệ sửa đổi NĐ 70 → NĐ 123 có thể xử lý trước bằng metadata hiệu lực trên chunk. Thêm baseline nạp cả văn bản và Self-Route (E1).
+2. **GraphRAG chưa cần cho MVP.** Graph có lợi ở câu hỏi nhiều bước hoặc toàn cục, kém hơn ở tra cứu chi tiết (ICLR 2026, KDD 2026). Quan hệ sửa đổi giữa các văn bản (như NĐ 70 → NĐ 123 trước đây) có thể xử lý trước bằng metadata trên chunk. Thêm baseline nạp cả văn bản và Self-Route (E1).
 3. **Tự sửa chỉ hiệu quả khi có phản hồi từ bên ngoài** (ICLR 2024). Vòng sửa SQL hợp lý; nhãn đánh giá SQL cần kiểm tay (PVLDB).
 4. **Một agent, giao diện tool chặt.** Hệ đa agent hay thất bại (NeurIPS 2025); giao diện agent–tool quyết định nhiều tới kết quả (NeurIPS 2024).
 
@@ -629,7 +632,7 @@ class AgentState(BaseModel):            # BaseModel để node viết s.checks; 
     thread_id: str
     user_id: str
     audio_uri: str | None = None
-    image_uri: str | None = None
+    file_uri: str | None = None              # hóa đơn: XML/PDF có lớp chữ (2a), ảnh (2b)
     text: str | None = None                  # lệnh sau ASR, hoặc gõ tay
     command: ParsedCommand | None = None
     periods: list[DateRange] = []          # khoảng ngày do normalize_period tính, không do LLM (A.10)
@@ -637,6 +640,7 @@ class AgentState(BaseModel):            # BaseModel để node viết s.checks; 
     category: CategoryPick | None = None     # danh mục + confidence
     checks: list[CheckResult] = []         # kết quả validate_invoice
     entry: Entry | None = None               # bản ghi cần sửa, kèm version
+    duplicate_of: int | None = None          # bút toán đã có cùng MST, ký hiệu, số
     decision: Literal['auto', 'review', 'reject'] | None = None
     reasons: list[str] = []
     review: dict | None = None               # trả lời của người dùng ở bước duyệt
@@ -666,7 +670,8 @@ async def qa_agent(s: AgentState) -> dict:
 g = StateGraph(AgentState)
 g.add_node('transcribe',   call('speech.transcribe'), retry_policy=RETRY)         # bỏ qua nếu không có audio
 g.add_node('parse_intent', parse_intent)                      # LLM: structured output ParsedCommand (A.10)
-g.add_node('extract',      call('invoice.extract_invoice'), retry_policy=RETRY)   # VLM, hoặc OCR + LLM -> Invoice
+g.add_node('extract',      call('invoice.extract_invoice'), retry_policy=RETRY)   # XML/PDF (2a); VLM, hoặc OCR + LLM (2b) -> Invoice
+g.add_node('check_duplicate', call('ledger.list_entries'))     # đã có trong sổ -> reply, không tới gate
 g.add_node('validate',     call('invoice.validate_invoice'))  # luật cứng, không LLM (A.4)
 g.add_node('classify',     classify_category)                 # LLM: chọn trong ledger://categories
 g.add_node('gate',         gate)                              # A.2
@@ -702,8 +707,9 @@ def after_review(s: AgentState) -> str:
 g.add_edge(START, 'transcribe')
 g.add_edge('transcribe', 'parse_intent')
 g.add_conditional_edges('parse_intent', route)
-g.add_edge('extract', 'validate')
-g.add_edge('validate', 'classify')
+g.add_edge('extract', 'check_duplicate')
+g.add_conditional_edges('check_duplicate', lambda s: 'reply' if s.duplicate_of else 'validate')
+g.add_conditional_edges('validate', lambda s: 'gate' if s.category else 'classify')   # vòng sửa bỏ qua classify
 g.add_edge('classify', 'gate')
 g.add_conditional_edges('gate', lambda s: s.decision,
                         {'auto': 'write', 'review': 'human_review', 'reject': 'reply'})
@@ -765,12 +771,13 @@ Mọi tool có hợp đồng cố định về vào, ra và lỗi; bảng này l
 | --- | --- | --- | --- | --- |
 | `speech.transcribe` | `audio_uri`, `hints?` (tên nhà cung cấp, danh mục) | `text`, `duration_s` | `FILE_NOT_ALLOWED`, `AUDIO_TOO_LONG`, `ASR_TIMEOUT` (tạm thời) | Không ghi · idempotent |
 | `speech.synthesize` | `text` | `audio_uri` | `TTS_FAILED` | Không ghi · tùy chọn |
-| `invoice.extract_invoice` | `image_uri`: ảnh, PDF hoặc XML hóa đơn điện tử (A.11) | `Invoice` (trường + `conf`) | `FILE_NOT_ALLOWED`, `IMAGE_TOO_LARGE`, `UNREADABLE`, `MODEL_TIMEOUT` (tạm thời) | Không ghi · cache theo sha256 ảnh (CachePolicy của node, tắt khi chạy pass^k) |
+| `invoice.extract_invoice` | `file_uri` do `FileStore` cấp: XML hoặc PDF có lớp chữ (2a), ảnh và PDF scan (2b) (A.11) | `invoice` (trường + `field_conf`), `meta` | `FILE_NOT_ALLOWED`, `FILE_TOO_LARGE`, `UNREADABLE`, `MODEL_TIMEOUT` (tạm thời, 2b) | Không ghi · cache theo sha256 file (CachePolicy của node, tắt khi chạy pass^k) |
 | `invoice.validate_invoice` | `Invoice` | `checks: list[CheckResult]` | — (hàm thuần) | Không ghi · idempotent |
-| `ledger.add_entry` | `invoice`, `category`, `idempotency_key`, `actor` | `entry_id`, `created` | `DUPLICATE_INVOICE`, `BAD_CATEGORY`, `INVALID_INVOICE`, `DB_ERROR` (tạm thời) | **Ghi** · idempotent theo key |
-| `ledger.update_entry` | `entry_id`, `patch`, `expected_version`, `idempotency_key`, `actor` | `entry_id`, `version` | `VERSION_CONFLICT`, `NOT_FOUND`, `INVALID_PATCH` | **Ghi** · idempotent theo key |
+| `ledger.add_entry` | `invoice`, `category`, `idempotency_key`, `actor`, `reasons?` | `entry_id`, `created` (`false` khi gọi lại cùng key) | `DUPLICATE_INVOICE`, `BAD_CATEGORY`, `INVALID_INVOICE`, `DB_ERROR` (tạm thời) | **Ghi** · idempotent theo key |
+| `ledger.update_entry` | `entry_id`, `patch` (chỉ `category`, `note`), `expected_version`, `idempotency_key`, `actor` | `entry_id`, `version` | `VERSION_CONFLICT`, `NOT_FOUND`, `INVALID_PATCH`, `BAD_CATEGORY` | **Ghi** · idempotent theo key |
 | `ledger.query_summary` | `from`, `to`, `category?`, `group_by` | `rows` | `BAD_RANGE` | Không ghi |
-| `ledger.list_entries` | `vendor?`, `from?`, `to?`, `limit` ≤ 50 | `entries` (kèm `version`) | `BAD_RANGE` | Không ghi |
+| `ledger.list_entries` | `vendor?`, `seller_tax_id?`, `invoice_symbol?`, `invoice_number?`, `date_from?`, `date_to?`, `limit` ≤ 50 | `entries` (kèm `version`) | `BAD_RANGE` | Không ghi · có từ 2a (`check_duplicate`, `find_entry`) |
+| `ledger.list_categories` | — | tên các danh mục | — | Không ghi · có từ 2a (`classify`) |
 | ledger.run\_report | sql (một câu SELECT trên view báo cáo), tenant\_id (do graph điền) | columns, rows (≤ 200), truncated | SQL\_PARSE, SQL\_REJECTED, SQL\_ERROR, SQL\_TIMEOUT (quay lại gen\_sql, không qua RetryPolicy) | Không ghi · kết nối `mode=ro` + `set_authorizer` |
 | `regulation.search_rules` | `query`, `top_k` = 5 | `[{source, van_ban, dieu, khoan, chunk_id, text, score, sua_doi, sua_doi_boi, bai_bo}]` | `NO_RESULT` | Không ghi |
 
@@ -837,7 +844,7 @@ async def call(name: str, **args) -> Result:                       # 'speech.tra
 
 ### A.4 Luật kiểm tra hóa đơn (`validate_invoice`)
 
-Tám luật cứng nằm trong một thư viện thuần Python (`accounting_rules`) mà cả `invoice-mcp` và `ledger-mcp` cùng import, nên server ghi tự kiểm tra lại mà không phụ thuộc vào agent.
+Chín luật cứng nằm trong một thư viện thuần Python (`accounting_rules`) mà cả `invoice-mcp` và `ledger-mcp` cùng import, nên server ghi tự kiểm tra lại mà không phụ thuộc vào agent.
 
 ```python
 class CheckResult(BaseModel):
@@ -856,9 +863,10 @@ class CheckResult(BaseModel):
 | `VAT_RATE_VALID` | Thuế suất thuộc tập cấu hình, lấy theo quy định hiện hành (cần kiểm tra khi triển khai) | `review` |
 | `TAX_ID_FORMAT` | MST người bán có 10 chữ số, hoặc 13 chữ số với đơn vị phụ thuộc (xác minh với quy định thuế) | `review` |
 | `DATE_RANGE` | Ngày không ở tương lai và không cũ hơn N ngày (cấu hình) | `review` |
-| `REQUIRED_FIELDS` | Đủ trường bắt buộc theo loại: hóa đơn GTGT (Điều 10 NĐ 123/2020) hay biên lai bán lẻ, ít trường hơn | `review` |
+| `REQUIRED_FIELDS` | Đủ trường bắt buộc theo loại: hóa đơn GTGT (Điều 10 và Phụ lục NĐ 254/2026) hay biên lai bán lẻ, ít trường hơn | `review` |
+| `BUYER_INFO` | Có MST (10/13 số) hoặc số định danh 12 số của người mua; nếu đã khai `SHOP_TAX_ID` thì phải trùng mã cửa hàng (so sau khi chỉ giữ chữ số). Áp dụng cả biên lai bán lẻ. Phụ lục NĐ 254, mục 4: hóa đơn không có thông tin người mua không được dùng để hạch toán chi phí | `review` |
 
-Trùng hóa đơn không kiểm ở đây vì `invoice-mcp` không có quyền DB; việc đó do ràng buộc UNIQUE và `add_entry` đảm nhiệm (A.5). Khi người dùng đã duyệt một ca `review`, server vẫn ghi; chỉ lỗi mức `reject` làm `add_entry` từ chối.
+Trùng hóa đơn không kiểm ở đây vì `invoice-mcp` không có quyền DB. Graph kiểm ở node `check_duplicate` (gọi `list_entries` theo MST, ký hiệu, số) ngay sau `extract`, trước `gate`, nên hóa đơn đã ghi không tới bước duyệt; ràng buộc UNIQUE và `add_entry` vẫn là lớp chặn cuối (A.5). Khi người dùng đã duyệt một ca `review`, server vẫn ghi; chỉ lỗi mức `reject` làm `add_entry` từ chối.
 
 ### A.5 Ghi sổ: `add_entry`, `update_entry` và node `write`
 
@@ -887,7 +895,7 @@ def add_entry(invoice: Invoice, category: str, idempotency_key: str, actor: str)
             e = db.insert_entry(invoice, category)       # tiền: INTEGER đồng
             db.insert_audit(actor, 'add', before=None, after=e, key=idempotency_key)
             db.save_result(idempotency_key, {'entry_id': e.id, 'created': True})
-    except sqlite3.IntegrityError:                       # UNIQUE (mst_nguoi_ban, ky_hieu, so_hoa_don)
+    except sqlite3.IntegrityError:                       # UNIQUE (seller_tax_id, invoice_symbol, invoice_number)
         raise ToolError(f'DUPLICATE_INVOICE: đã ghi ở {db.find_same(invoice).id}')  # tra sau rollback
     return {'entry_id': e.id, 'created': True}
 
@@ -895,8 +903,10 @@ def add_entry(invoice: Invoice, category: str, idempotency_key: str, actor: str)
 def update_entry(entry_id: str, patch: dict, expected_version: int,
                  idempotency_key: str, actor: str) -> dict:
     """Sửa một bản ghi nếu version khớp; lệch version thì báo VERSION_CONFLICT."""
-    if not accounting_rules.patch_allowed(patch):        # danh sách trường được sửa
+    if not accounting_rules.patch_allowed(patch):        # chỉ category, note; sửa tiền hay MST thì nhập lại hóa đơn
         raise ToolError('INVALID_PATCH: có trường không được sửa')
+    if 'category' in patch and patch['category'] not in db.categories():
+        raise ToolError('BAD_CATEGORY: danh mục không có trong sổ')
     with db.transaction():
         if (prev := db.result_by_key(idempotency_key)):
             return prev
@@ -913,11 +923,11 @@ def update_entry(entry_id: str, patch: dict, expected_version: int,
 # agent: node write; thử lại do retry_policy=RETRY của node (A.1), không cần vòng lặp tự viết
 async def write_entry(s: AgentState) -> dict:
     if s.command.intent == 'ghi_chung_tu':
-        key = f'{s.thread_id}:{sha256_file(s.image_uri)}'          # cùng ảnh, cùng lượt -> cùng key
+        key = s.invoice.sha256                                     # cùng file -> cùng key, kể cả gửi lại ở lượt khác
         r = await call('ledger.add_entry', invoice=s.invoice, category=s.category.name,
                        idempotency_key=key, actor=s.user_id)
     else:
-        key = f'{s.thread_id}:{s.entry.id}:{stable_hash(s.command.patch)}'
+        key = f'{s.entry.id}:{s.entry.version}:{stable_hash(s.command.patch)}'
         r = await call('ledger.update_entry', entry_id=s.entry.id, patch=s.command.patch,
                        expected_version=s.entry.version, idempotency_key=key, actor=s.user_id)
     return {'reply': explain(r)}      # DUPLICATE_INVOICE, VERSION_CONFLICT... -> giải thích cho người dùng
@@ -992,7 +1002,7 @@ async def turn(thread_id: str = Form(), text: str | None = Form(None),
     check_owner(thread_id, TENANT)                     # thread phải có tiền tố của tenant
     payload = {'thread_id': thread_id, 'user_id': TENANT,
                # đặt lại đầu vào và đầu ra của lượt trước, nếu không checkpointer giữ lại ảnh cũ và graph xử lý lại
-               'audio_uri': await save_to_store(audio), 'image_uri': await save_to_store(image),
+               'audio_uri': await save_to_store(audio), 'file_uri': await save_to_store(image),
                'text': text, 'review': None, 'reply': None}
     return to_view(*await run_turn(thread_id, TENANT, payload))
 
@@ -1220,9 +1230,9 @@ Khi chạy experiment phải tắt `CachePolicy` của `extract`, vì cache che 
 
 ```python
 @mcp.tool()
-async def extract_invoice(image_uri: str) -> dict:
+async def extract_invoice(file_uri: str) -> dict:
     t0 = time.perf_counter()
-    inv = await vlm.extract(image_uri)
+    inv = await vlm.extract(file_uri)
     return {'invoice': inv.model_dump(),
             'meta': {'model': VLM_NAME,                               # hiện trong span tool ở Langfuse
                      'latency_ms': int((time.perf_counter() - t0) * 1000),
@@ -1470,7 +1480,7 @@ Cần kiểm tra khi code: tham số `system_prompt` của `create_agent`; tên 
 
 ### A.11 Hóa đơn PDF có bảng và nhánh SQL theo mẫu DAG buổi 26
 
-Hóa đơn điện tử theo NĐ 123 có bản gốc là file XML; PDF chỉ là bản thể hiện để người đọc. Vì vậy `extract_invoice` chọn cách đọc theo loại file: XML đọc thẳng dữ liệu gốc, PDF có lớp chữ thì lấy bảng hàng hóa bằng pdfplumber, còn ảnh chụp và PDF scan mới cần VLM. Cả ba nhánh trả cùng schema `Invoice`, nên `validate`, `gate` và `write` không đổi. Dòng hàng vào `invoice_items`, và view `v_invoice_items` cho nhánh SQL trả lời câu như "quý 3 mua mặt hàng nào nhiều nhất".
+Hóa đơn điện tử theo NĐ 254 có bản gốc là file XML; PDF chỉ là bản thể hiện để người đọc. Vì vậy `extract_invoice` chọn cách đọc theo loại file: XML đọc thẳng dữ liệu gốc, PDF có lớp chữ thì lấy bảng hàng hóa bằng pdfplumber, còn ảnh chụp và PDF scan mới cần VLM. Cả ba nhánh trả cùng schema `Invoice`, nên `validate`, `gate` và `write` không đổi. Dòng hàng vào `invoice_items`, và view `v_invoice_items` cho nhánh SQL trả lời câu như "quý 3 mua mặt hàng nào nhiều nhất".
 
 **Đối chiếu với repo `buoi26-thuc-hanh-dag`.** Repo là một StateGraph text-to-SQL có ba router (relevance, lỗi SQL, số lần thử). Proposal giữ cấu trúc đó nhưng siết chỗ chạy SQL và chỗ sinh câu trả lời.
 
@@ -1487,13 +1497,13 @@ Hóa đơn điện tử theo NĐ 123 có bản gốc là file XML; PDF chỉ là
 
 Giữ thêm từ repo: tách router ra một module riêng (`routers/`), và các endpoint `/health`, `/schema`, `/query` của FastAPI cho Tuần 4. Node nên trả phần state thay đổi (`return {'sql': ...}`) thay vì sửa rồi trả cả state như repo.
 
-**Chọn cách đọc theo loại file.** Tham số vẫn tên `image_uri` cho khớp A.1–A.5; khi code nên đổi thành `file_uri`.
+**Chọn cách đọc theo loại file.** Tham số tên `file_uri` (trước đây là `image_uri`; đổi khi code Phase 2a vì đầu vào gồm cả XML và PDF).
 
 ```python
 # invoice-mcp
 @mcp.tool()
-async def extract_invoice(image_uri: str) -> dict:
-    path = resolve_allowed(image_uri)                   # chỉ thư mục cho phép (4.3)
+async def extract_invoice(file_uri: str) -> dict:
+    path = resolve_allowed(file_uri)                   # chỉ thư mục cho phép (4.3)
     kind = sniff(path)                                  # theo magic bytes, không tin đuôi file
     if kind == 'xml':
         inv, source = parse_einvoice_xml(path), 'xml'   # dữ liệu gốc
@@ -1515,10 +1525,10 @@ def parse_einvoice_xml(path) -> Invoice:
                       so_luong=dec(h.findtext('SLuong')), don_gia=vnd(h.findtext('DGia')),
                       thanh_tien=vnd(h.findtext('ThTien')), thue_suat=h.findtext('TSuat'))
              for h in d.iterfind('.//DSHHDVu/HHDVu')]
-    return Invoice(ky_hieu=d.findtext('.//TTChung/KHHDon'), so_hoa_don=d.findtext('.//TTChung/SHDon'),
-                   ngay=d.findtext('.//TTChung/NLap'), mst_nguoi_ban=d.findtext('.//NBan/MST'),
-                   ten_nguoi_ban=d.findtext('.//NBan/Ten'), items=items,
-                   tong_tien=vnd(d.findtext('.//TToan/TgTTTBSo')),
+    return Invoice(invoice_symbol=d.findtext('.//TTChung/KHHDon'), invoice_number=d.findtext('.//TTChung/SHDon'),
+                   invoice_date=d.findtext('.//TTChung/NLap'), seller_tax_id=d.findtext('.//NBan/MST'),
+                   seller_name=d.findtext('.//NBan/Ten'), lines=items,
+                   total_amount=vnd(d.findtext('.//TToan/TgTTTBSo')),
                    field_conf=1.0)                     # đọc từ dữ liệu gốc, nhưng validate vẫn chạy
 ```
 
@@ -1582,7 +1592,8 @@ Quy trình khi có văn bản mới hoặc văn bản được sửa:
 - Đặt file vào `data/regulations/` rồi chạy `python ingest.py <file>`. Việc nạp làm bằng script, không đi qua agent; `ingest.py` là tiến trình duy nhất ghi `data/rag/`, `regulation-mcp` chỉ đọc.
 - Script đọc file, chuẩn hóa Unicode NFC, chia theo Điều → Khoản và gắn metadata: `source` (mã văn bản, ví dụ `ND70_2025`), `van_ban`, `dieu`, `khoan`, `chunk_id`. Chunk chia linh hoạt theo cấu trúc văn bản, không cắt cứng theo số ký tự, nên không có overlap: mỗi chunk là trọn một Khoản, đầu chunk ghép tiêu đề "văn bản, Điều (tên Điều), Khoản" để chunk tự đủ ngữ cảnh khi đứng riêng. Overlap sẽ làm cùng một đoạn nằm ở hai chunk, top 5 bị trùng nội dung. `RAG_MAX_CHUNK_CHARS` trong `.env` chỉ là giới hạn dự phòng: Khoản dài hơn thì chia tiếp theo Điểm a, b, c, vẫn quá dài mới cắt theo ranh giới câu, mỗi phần vẫn ghép tiêu đề. Đổi giới hạn này thì phải nạp lại kho. `chunk_id` lấy từ số hiệu (`ND70_2025:4:2`, thêm `:a` khi chia theo Điểm), không đánh số theo thứ tự như `-c1`, `-c2`, nên chèn thêm một Khoản không làm đổi id của các chunk khác và `index()` vẫn bỏ qua được chunk không đổi.
 - `index(..., cleanup='scoped_full', source_id_key='source')` chỉ đụng tới chunk của văn bản đang nạp và chỉ dọn chunk cũ sau khi đã duyệt hết mọi lô, nên nạp một file không xóa văn bản khác. Không dùng `incremental`: chế độ này dọn sau mỗi lô 100 document, nên văn bản hơn 100 chunk bị embedding lại mỗi lần nạp (đã sửa trong code ngày 11/12/2026). Không dùng `cleanup='full'` khi nạp từng file, vì chế độ đó xóa mọi chunk không có trong lần nạp này.
-- Văn bản sửa đổi (như NĐ 70 sửa NĐ 123) nạp thành nguồn riêng, không ghi đè Khoản cũ. Khi nạp, script đọc câu dẫn của từng Khoản trong văn bản sửa đổi ("Sửa đổi, bổ sung khoản 2 Điều 9…", "Bãi bỏ…") và lưu thành metadata `sua_doi` (các Điều, Khoản, Điểm bị sửa, bổ sung hoặc bãi bỏ) cùng `sua_doi_van_ban` trên chunk của chính văn bản sửa đổi. `regulation-mcp` tra ngược khi nạp corpus và gắn vào mỗi kết quả `sua_doi_boi` (Khoản sửa đổi kèm phạm vi và nội dung) và `bai_bo` (bị bãi bỏ bởi văn bản, Điều, Khoản nào). Chunk của NĐ 123 không đổi metadata nên không bị embedding lại (nạp lại: NĐ 70 embedding lại 175/181 chunk một lần, NĐ 123 bỏ qua 324/324), và thứ tự nạp hai văn bản không quan trọng.
+- Văn bản sửa đổi (như NĐ 70 sửa NĐ 123 trước đây) nạp thành nguồn riêng, không ghi đè Khoản cũ. Khi nạp, script đọc câu dẫn của từng Khoản trong văn bản sửa đổi ("Sửa đổi, bổ sung khoản 2 Điều 9…", "Bãi bỏ…") và lưu thành metadata `sua_doi` (các Điều, Khoản, Điểm bị sửa, bổ sung hoặc bãi bỏ) cùng `sua_doi_van_ban` trên chunk của chính văn bản sửa đổi. `regulation-mcp` tra ngược khi nạp corpus và gắn vào mỗi kết quả `sua_doi_boi` (Khoản sửa đổi kèm phạm vi và nội dung) và `bai_bo` (bị bãi bỏ bởi văn bản, Điều, Khoản nào). Chunk của NĐ 123 không đổi metadata nên không bị embedding lại (nạp lại: NĐ 70 embedding lại 175/181 chunk một lần, NĐ 123 bỏ qua 324/324), và thứ tự nạp hai văn bản không quan trọng.
+- Phụ lục văn xuôi sau Điều cuối (Phụ lục "Nội dung của hóa đơn" của NĐ 254, Phụ lục I–II của TT 91) được chia theo mục 1, 2, …, với `dieu` = "Phụ lục I" và `chunk_id` như `91_2026_TT-BTC_699151:Phụ lục I:2`; phụ lục biểu mẫu (có dòng chấm điền "……") bị bỏ qua. Văn bản hết hiệu lực được gỡ bằng `python ingest.py --remove <file>`: xóa chunk trong FAISS và record manager, tăng `corpus_version`; file gốc chuyển sang `data/regulations/het_hieu_luc/`. Ngày 13/12/2026 đã gỡ NĐ 123 (324 chunk) và NĐ 70 (181 chunk), nạp NĐ 254 (261 chunk) và TT 91 (148 chunk).
 - Script lưu FAISS rồi mới ghi file `corpus_version`. `regulation-mcp` đọc file này ở mỗi lần tìm và nạp lại cả FAISS lẫn BM25 trong bộ nhớ khi nó đổi, nên không phải khởi động lại backend sau khi nạp.
 - Chạy lại tập hỏi quy định (Recall@k, tỉ lệ trả "không tìm thấy" đúng) và thêm vài câu hỏi cho văn bản mới; `MIN_RULE_SCORE` có thể phải chọn lại.
 - Đổi model embedding thì tạo thư mục và namespace record manager mới theo tên model, nạp lại toàn bộ một lần; thư mục của model cũ giữ nguyên để so sánh ở mục 7.2.
@@ -1719,7 +1730,7 @@ Ví dụ log của một lượt ghi hóa đơn phải dừng chờ duyệt (đ�
 {"service": "agent", "turn_id": "a1b2c3d4e5f6", "event": "tool_call", "server": "speech", "tool": "transcribe", "ms": 2140}
 {"service": "speech-mcp", "turn_id": "", "event": "tool_end", "tool": "transcribe", "ms": 2087}
 {"service": "agent", "turn_id": "a1b2c3d4e5f6", "event": "stage", "stage": "transcribe", "ms": 2160, "keys": ["text"]}
-{"service": "agent", "turn_id": "a1b2c3d4e5f6", "event": "stage", "stage": "gate", "ms": 3, "keys": ["decision", "reasons"], "decision": "review", "reasons": ["low_conf:tong_tien"]}
+{"service": "agent", "turn_id": "a1b2c3d4e5f6", "event": "stage", "stage": "gate", "ms": 3, "keys": ["decision", "reasons"], "decision": "review", "reasons": ["low_conf:total_amount"]}
 {"service": "agent", "turn_id": "a1b2c3d4e5f6", "event": "stage", "stage": "__interrupt__", "ms": 1, "note": "dừng chờ người duyệt"}
 {"service": "agent", "turn_id": "a1b2c3d4e5f6", "event": "turn_end", "stages": 7, "interrupted": true}
 ```
@@ -1752,6 +1763,7 @@ class Settings(BaseSettings):
     rerank_model: str = 'BAAI/bge-reranker-v2-m3'
     rag_min_score: float = 0.7
     rag_max_chunk_chars: int = 2000      # chỉ là giới hạn dự phòng khi chia theo Khoản (A.12), không có overlap
+    shop_tax_id: str = ''                # MST (10/13 số) hoặc số định danh 12 số của cửa hàng; luật BUYER_INFO (A.4)
     asr_model: str = 'vinai/PhoWhisper-small'
     ocr_mode: Literal['pipeline', 'vlm'] = 'pipeline'
     model_config = SettingsConfigDict(env_file=ROOT / '.env', env_file_encoding='utf-8', extra='ignore')
@@ -1785,23 +1797,26 @@ def ensure_schema(conn: sqlite3.Connection) -> None:   # ledger-mcp gọi lúc k
 
 ```sql
 -- db/schema.sql (rút gọn): ràng buộc đặt ngay trong bảng như repo UniGuide
-CREATE TABLE IF NOT EXISTS invoices (
+CREATE TABLE IF NOT EXISTS invoices (              -- tên cột khớp Pydantic Invoice (core/schemas.py)
     id INTEGER PRIMARY KEY,
-    mst_nguoi_ban TEXT NOT NULL CHECK (length(mst_nguoi_ban) IN (10, 14)),
-    ky_hieu TEXT NOT NULL,
-    so_hoa_don TEXT NOT NULL,
-    ngay TEXT NOT NULL CHECK (date(ngay) IS NOT NULL),
-    ten_nguoi_ban TEXT,
-    UNIQUE (mst_nguoi_ban, ky_hieu, so_hoa_don)          -- chống ghi trùng hóa đơn
+    seller_tax_id TEXT NOT NULL CHECK (length(seller_tax_id) IN (10, 14)),
+    invoice_symbol TEXT NOT NULL,
+    invoice_number TEXT NOT NULL,
+    invoice_date TEXT NOT NULL,
+    seller_name TEXT,
+    sha256 TEXT,                                         -- file gốc, cũng là idempotency key (A.5)
+    UNIQUE (seller_tax_id, invoice_symbol, invoice_number)   -- chống ghi trùng hóa đơn
 );
 CREATE TABLE IF NOT EXISTS entries (
     id INTEGER PRIMARY KEY,
     invoice_id INTEGER NOT NULL REFERENCES invoices(id),
-    ngay TEXT NOT NULL CHECK (date(ngay) IS NOT NULL),
-    danh_muc TEXT NOT NULL REFERENCES categories(name),
-    tien_truoc_thue INTEGER NOT NULL CHECK (tien_truoc_thue >= 0),   -- đồng, không dùng REAL
-    tien_thue INTEGER NOT NULL CHECK (tien_thue >= 0),
-    tong_tien INTEGER NOT NULL CHECK (tong_tien = tien_truoc_thue + tien_thue),
+    entry_date TEXT NOT NULL,
+    category TEXT NOT NULL REFERENCES categories(name),
+    subtotal INTEGER,                                    -- đồng, không dùng REAL
+    vat_amount INTEGER,
+    total_amount INTEGER NOT NULL,                       -- như in trên hóa đơn; không CHECK tổng = trước thuế + thuế
+    total_mismatch INTEGER NOT NULL DEFAULT 0,           -- 1: tổng lệch (TOTAL_MATCH) nhưng người dùng đã duyệt
+    note TEXT,
     version INTEGER NOT NULL DEFAULT 1
 );
 CREATE TABLE IF NOT EXISTS idempotency (key TEXT PRIMARY KEY, result TEXT NOT NULL);
@@ -1869,3 +1884,15 @@ Ghi thay đổi so với bản đã chốt, kèm lý do. Thay đổi phát sinh 
 | 09/12/2026 | Đổi CSDL sang SQLite theo mẫu repo UniGuide: `config.py` đọc `.env`, ba file SQLite tách theo tiến trình ghi, vector bằng FAISS, checkpoint `AsyncSqliteSaver`, file chọn được `local` hoặc Supabase Storage (A.14); chunk theo Khoản, không overlap, có `RAG_MAX_CHUNK_CHARS` dự phòng (A.12) | Không phải cài PostgreSQL và build pgvector; bỏ được cấu hình event loop trên Windows |
 | 12/12/2026 | Liên kết sửa đổi NĐ 70 → NĐ 123: metadata `sua_doi` trên chunk của văn bản sửa đổi, `search_rules` trả thêm `sua_doi_boi` và `bai_bo` (A.3, A.10, A.12) | Câu trả lời không được dẫn Khoản đã bị thay hoặc bãi bỏ; bản nhẹ của `R4_graphrag`, không cần graph |
 | 12/12/2026 | `index()` dùng `cleanup='scoped_full'` thay cho `incremental` (A.12) | `incremental` dọn sau mỗi lô 100 document nên văn bản hơn 100 chunk bị embedding lại mỗi lần nạp |
+| 13/12/2026 | Tách phase 2 thành 2a (hóa đơn điện tử XML/PDF có lớp chữ, lệnh gõ chữ) và 2b (`speech-mcp`, đọc ảnh và PDF scan bằng VLM) (mục 9) | Làm trọn luồng ghi sổ trước, không chờ kết quả đo ASR/OCR của phase 1; 2b chỉ thay đầu vào |
+| 13/12/2026 | `extract_invoice` nhận `file_uri` thay cho `image_uri`; thêm `list_categories`; `list_entries` có từ 2a, lọc được theo MST, ký hiệu, số (A.1, A.3, A.11) | Đầu vào gồm XML và PDF chứ không chỉ ảnh; `classify`, `check_duplicate`, `find_entry` cần đọc sổ |
+| 13/12/2026 | `add_entry` trả `created: false` khi gọi lại cùng key; `update_entry` báo thêm `BAD_CATEGORY` (A.3, A.5) | Agent phân biệt được ghi mới với gọi lại; danh mục sửa phải có trong sổ |
+| 13/12/2026 | Idempotency key của `add_entry` là sha256 của file, không ghép `thread_id`; key của `update_entry` là `entry_id:version:hash(patch)` (4.2, A.5) | Gửi lại cùng file ở lượt khác vẫn không ghi hai lần |
+| 13/12/2026 | Node `check_duplicate` chạy sau `extract`, trước `gate`; `update_entry` chỉ sửa `category`, `note` (A.1, A.4, A.5) | Hóa đơn đã ghi không tới bước duyệt; sửa tiền hay MST thì nhập lại hóa đơn để chạy lại tám luật |
+| 13/12/2026 | Tên cột SQLite bằng tiếng Anh khớp Pydantic; bỏ CHECK tổng = trước thuế + thuế, thêm cột `total_mismatch` (A.14) | Hóa đơn in lệch tổng được ghi đúng như in sau khi người dùng duyệt, có cờ để lọc lại |
+| 13/12/2026 | Kho quy định đổi sang NĐ 254/2026/NĐ-CP và TT 91/2026/TT-BTC; gỡ NĐ 123/2020 và NĐ 70/2025 khỏi chỉ mục, file gốc chuyển sang `data/regulations/het_hieu_luc/` (mục 2, mục 3, A.12) | Từ 01/7/2026 NĐ 254 thay toàn bộ NĐ 123 và bãi bỏ NĐ 70 (Điều 43), TT 91 thay TT 32/2025 (Điều 25); trả lời theo văn bản hết hiệu lực là sai |
+| 13/12/2026 | Nạp phụ lục văn xuôi theo mục (`dieu` = "Phụ lục I"), bỏ phụ lục biểu mẫu; thêm `ingest.py --remove` (A.12) | Phụ lục NĐ 254 quy định nội dung hóa đơn, Phụ lục I TT 91 quy định ký hiệu; biểu mẫu chỉ có ô trống, làm nhiễu tìm kiếm |
+| 13/12/2026 | Luật thứ 9 `BUYER_INFO` và cấu hình `SHOP_TAX_ID`; log che thêm số định danh 12 số (A.4, A.13, A.14) | Phụ lục NĐ 254, mục 4: hóa đơn thiếu thông tin người mua không được hạch toán chi phí; sổ ghi đúng loại hóa đơn này |
+| 13/12/2026 | Bộ đọc XML nhận cả `NDHDon` và dạng `HHDVu` phẳng; bộ đọc PDF đọc người mua, nhãn tiếng Việt/song ngữ; luật VAT tính theo thuế suất từng dòng, làm tròn theo nhóm (A.4, A.11) | Hai luật VAT trước đây chỉ đọc thuế suất ở đầu hóa đơn, mà không bộ đọc nào điền trường này, nên luôn đạt |
+| 13/12/2026 | Script `scripts/gen_invoices.py` sinh hóa đơn GTGT giả (XML + PDF + `labels.jsonl`, MST đầu "99") có cài lỗi theo từng luật (mục 5) | Đo bộ đọc và luật trên dữ liệu có nhãn mà không dùng hóa đơn thật |
+| 13/12/2026 | Bộ câu hỏi `eval/regulation_questions.nd254.jsonl` (20 câu trong phạm vi, 3 câu ngoài) có `expected_dieu`; `check_rag` in tỉ lệ trúng (mục 6) | Bộ cũ hỏi theo NĐ 123/NĐ 70; lần đo đầu 20/20 trúng top 5, 3/3 trả "không tìm thấy" (câu được chỉnh sau khi xem kết quả nên con số lạc quan) |
