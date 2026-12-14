@@ -2,14 +2,14 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Người dùng gõ câu hỏi trong khung chat `python -m agent.chat` và nhận câu trả lời của agent thật (LLM thật, MCP thật) về số liệu sổ và quy định; mỗi lượt có trace trên Langfuse local đã che MST; thử lưu file qua Supabase.
+**Goal:** Người dùng gõ câu hỏi trong khung chat `python -m agent.chat` và nhận câu trả lời của agent thật (LLM thật, MCP thật) về số liệu sổ và quy định; mỗi lượt có trace trên Langfuse Cloud đã che MST; thử lưu file qua Supabase.
 
 **Architecture:**
 - `core/periods.py` đổi cụm thời gian ra ngày (thuần); `core/ledger.py` thêm `query_summary`, sửa `list_entries`.
 - `agent/qa.py` bọc `create_agent` (ReAct, chỉ tool đọc) và kiểm câu trả lời; graph 2a thêm node `qa_agent`.
-- `agent/session.py` gom phần mở server/checkpointer/graph và chạy một lượt; `agent/cli.py` và `agent/chat.py` đều dùng nó. Langfuse gắn ở đây.
+- `agent/session.py` gom phần mở server/checkpointer/graph và chạy một lượt; `agent/cli.py` và `agent/chat.py` đều dùng nó. Tracing Langfuse (đã có trong `agent/cli.py` từ `e51f271`) chuyển vào đây.
 
-**Tech Stack:** Python 3.11, LangGraph 1.3, LangChain 1.5 (`create_agent`, `ModelCallLimitMiddleware`), langchain-mcp-adapters 0.3, SQLite, Langfuse v3 (Docker, SDK `langfuse`), supabase-py.
+**Tech Stack:** Python 3.11, LangGraph 1.3, LangChain 1.5 (`create_agent`, `ModelCallLimitMiddleware`), langchain-mcp-adapters 0.3, SQLite, Langfuse Cloud (SDK `langfuse==5.3.0`), supabase-py.
 
 **Spec:** `docs/superpowers/specs/2026-12-14-phase3-query-trace-design.md`
 
@@ -22,9 +22,9 @@
 - `CheckResult.detail`, log và trace không chứa dãy số MST/SĐT.
 - Chỉ hóa đơn giả (MST bắt đầu "99") được gửi tới LLM ngoài, Supabase.
 - Không commit `.env`, `data/`, `backups/`, `docker/langfuse/.env`.
-- **Commit:** người dùng tự commit. Mỗi bước "Commit" trong plan nghĩa là: dừng việc ghi file của task, gửi người dùng lệnh `git add`/`git commit` (có dòng `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`), chờ họ chạy xong rồi mới sang task sau. Merge, push: hỏi người dùng.
+- **Commit:** người dùng tự commit. Mỗi bước "Commit" trong plan nghĩa là: dừng việc ghi file của task, gửi người dùng lệnh `git add`/`git commit` (có dòng `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`), chờ họ chạy xong rồi mới sang task sau (cách này đang chờ người dùng xác nhận lại, xem ledger). Merge, push: hỏi người dùng.
 - Proposal sửa cả `.md` lẫn `.docx` (python-docx sửa tại chỗ, giữ style), ghi Phụ lục B.
-- Tên API của thư viện (`create_agent`, `ModelCallLimitMiddleware`, Langfuse `CallbackHandler`/`mask`/API đọc trace, supabase storage) phải kiểm với bản đã cài trước khi dùng; khác plan thì ghi ruling.
+- Tên API của thư viện (đã kiểm 14/12: `create_agent(model, tools, system_prompt=, middleware=)`, `ModelCallLimitMiddleware(run_limit=, exit_behavior="error")` ném `ModelCallLimitExceededError`, `BaseTool.handle_tool_error`, `GenericFakeChatModel` **không** có `bind_tools`; supabase storage3 2.34) phải kiểm với bản đã cài trước khi dùng; khác plan thì ghi ruling.
 
 ## Review Focus
 
@@ -100,11 +100,13 @@ Thêm: `test_month_without_year_after_current_month_means_last_year` (today `202
   - `test_list_entries_invoice_number_ignores_leading_zeros`: ghi số `"0000123"`, tìm `"123"` → 1 bút toán; tìm `"0123"` → 1.
   - `test_list_entries_negative_or_zero_limit_rejected`: `limit=0` và `limit=-1` → `BAD_RANGE`.
   - `test_list_entries_total_counts_before_limit`: 3 bút toán, `limit=1` → `len(entries) == 1`, `total == 3`.
+  - `test_add_entry_duplicate_ignores_leading_zeros`: đã ghi số `"0000123"`, `add_entry` cùng MST + ký hiệu với số `"123"` → `DUPLICATE_INVOICE` (cùng quy tắc với `list_entries`, vì PDF và XML của cùng hóa đơn có thể khác số 0 đầu; `check_duplicate` đi qua `list_entries` nên tự theo).
+  - Sửa các test `list_entries` cũ trong `tests/test_ledger.py` (dòng ~197-226) đọc `["entries"]`.
   - Server: `tests/test_ledger_server.py` thêm `test_query_summary_tool_contract` (gọi qua stdio, `group_by="category"`, kiểm `rows`) và sửa các test `list_entries` theo kiểu trả về mới.
 - [ ] **Step 2:** Chạy `tests/test_ledger.py tests/test_ledger_server.py` → Expected: FAIL (`query_summary` không có; kiểu trả về cũ).
 - [ ] **Step 3:** Viết code:
   - `query_summary`: SQL có tham số; `month` = `strftime('%Y-%m', e.entry_date)`; `vendor` = `e.vendor`; `none` → `key = None`. Kiểm ngày bằng `_iso` sẵn có.
-  - `list_entries`: vendor `LIKE :v ESCAPE '\'` với `%`, `_`, `\` trong giá trị được escape, so `lower()` hai bên; số hóa đơn so `ltrim(i.invoice_number, '0') = ltrim(:n, '0')`; `limit < 1` → `BAD_RANGE`; `total` bằng `SELECT COUNT(*)` cùng điều kiện.
+  - `list_entries`: vendor `LIKE :v ESCAPE '\'` với `%`, `_`, `\` trong giá trị được escape, so `lower()` hai bên; số hóa đơn so `ltrim(i.invoice_number, '0') = ltrim(:n, '0')`, áp dụng cả câu SQL kiểm trùng trong `add_entry`; `limit < 1` → `BAD_RANGE`; `total` bằng `SELECT COUNT(*)` cùng điều kiện.
   - `agent/nodes.py` dòng 104 và 211 đọc `result["entries"]`; `FakeTools` trong `tests/test_graph.py` không đổi (gọi thẳng `Ledger`).
   - `servers/ledger.py`: tool `query_summary` có `@tool_log`, docstring tiếng Anh ngắn nêu giá trị `group_by` cho phép (LLM đọc docstring này).
 - [ ] **Step 4:** Chạy `tests/test_ledger.py tests/test_ledger_server.py tests/test_graph.py tests/test_cli_e2e.py` → Expected: PASS.
@@ -145,7 +147,7 @@ Thêm: `test_month_without_year_after_current_month_means_last_year` (today `202
   - Trong `agent/qa.py`:
     - `class QAResult(BaseModel): reply: str; tools_used: list[str]; outcome: str | None`
     - `class QA(Protocol): async def answer(self, question: str, periods: list[DateRange], config: dict | None = None) -> QAResult`
-    - `class AgentQA` (bản thật): `__init__(self, model: BaseChatModel, tools: list[BaseTool], max_model_calls: int = 6)`; dựng `create_agent(model, tools, system_prompt=<qa_agent.md>, middleware=[ModelCallLimitMiddleware(run_limit=max_model_calls, exit_behavior="error")])`.
+    - `class AgentQA` (bản thật): `__init__(self, model: BaseChatModel, tools: list[BaseTool], max_model_calls: int = 6)`; model thật là `ChatOpenAI(..., name="answer-question")`; dựng `create_agent(model, tools, system_prompt=<qa_agent.md>, middleware=[ModelCallLimitMiddleware(run_limit=max_model_calls, exit_behavior="error")])`.
     - `check_reply(reply: str, tool_outputs: list[str], rules_called: bool) -> tuple[str, str | None]` (thuần): trả câu trả lời (có thể nối cảnh báo) và outcome `warn:UNSOURCED_NUMBER` / `warn:NO_CITATION` / `None`.
   - `build_graph(tools, brain, settings, checkpointer, qa: QA | None = None)`; `Nodes.qa_agent(self, s, config)` truyền `config` cho `qa.answer` để trace lồng nhau.
   - `tests/fake_chat.py`: `ScriptedChatModel(BaseChatModel)` nhận danh sách `AIMessage` (có hoặc không `tool_calls`), trả lần lượt; `bind_tools` trả chính nó.
@@ -158,7 +160,7 @@ Thêm: `test_month_without_year_after_current_month_means_last_year` (today `202
 - [ ] **Step 2: Viết test graph** (cùng file), `ledger-mcp` thật qua `open_tools(stack, ["ledger"], settings)` trên DB tạm đã ghi 2 bút toán; `search_rules` là `StructuredTool` giả trả 1 kết quả cố định; LLM là `ScriptedChatModel`:
   - `test_qa_summary_calls_tool_and_answers`: kịch bản gọi `query_summary(date_from="2026-11-01", date_to="2026-11-30", group_by="none")` rồi trả lời có đúng tổng → `reply` là câu của model, `tools_used == ["query_summary"]`, outcome `None`.
   - `test_qa_tool_error_goes_back_to_model`: kịch bản gọi `query_summary(group_by="tuan")`, model nhận `ToolMessage` chứa `"BAD_GROUP_BY"` (khẳng định trong tin nhắn model nhận ở lượt 2) rồi gọi lại đúng.
-  - `test_qa_model_call_limit`: kịch bản gọi tool 7 lần → `outcome == "error:QA_LIMIT"`, reply `"Chưa trả lời được câu này (agent dừng sau 6 bước). Thử hỏi gọn hơn."`.
+  - `test_qa_model_call_limit`: kịch bản gọi tool 7 lần (middleware ném `ModelCallLimitExceededError`) → `outcome == "error:QA_LIMIT"`, reply `"Chưa trả lời được câu này (agent dừng sau 6 bước). Thử hỏi gọn hơn."`.
   - `test_qa_llm_error`: model ném `httpx.ConnectError` (hoặc `openai.APIConnectionError`) → `outcome == "error:LLM_UNAVAILABLE"`, reply `"Chưa trả lời được câu này (LLM không phản hồi). Thử hỏi gọn hơn."`.
   - `test_qa_answer_without_tools_is_flagged` (Review Focus 2): model trả lời thẳng `"Tháng này chi 5.000.000 ₫"` → `warn:UNSOURCED_NUMBER`.
   - `test_qa_has_no_write_tools`: tên các tool `AgentQA` nhận ⊆ `READ_TOOL_NAMES`; `add_entry`, `update_entry` không có.
@@ -179,6 +181,7 @@ Thêm: `test_month_without_year_after_current_month_means_last_year` (today `202
 - Produces:
   - `class TurnResult(BaseModel): thread_id: str; reply: str | None; pending: dict | None; outcome: str | None; tools_used: list[str]; ms: int; trace_url: str | None = None`
   - `class AgentSession` (async context manager): `__init__(self, settings: Settings, *, servers: list[str], brain: Brain | None = None, qa: QA | None = None)`; `async def start(self, text: str, file: Path | None = None, user: str = "cli") -> TurnResult`; `async def resume(self, thread_id: str, value: dict) -> TurnResult`; `async def pending(self, thread_id: str) -> dict | None`. Bản thật dựng `OpenAIBrain` và `AgentQA(ChatOpenAI(...), qa_tools(tools))` khi không truyền.
+  - Tracing: `AgentSession` gọi `setup_tracing(settings)` một lần; mỗi `start`/`resume` tạo `CallbackHandler` mới trong `propagate_attributes(trace_name=..., session_id=thread_id, user_id=user)`, `run_name` = trace name, `flush()` sau mỗi lượt, điền `TurnResult.trace_url`. Bỏ hàm `invoke` lồng trong `agent/cli.py`.
   - Hàm kiểm file và `_parse_edits` chuyển sang `agent/session.py` (`check_upload(path, settings)`, `parse_edits(items)`), `agent/cli.py` import lại. `UsageError` ở `agent/session.py`.
   - `agent/chat.py`: `async def chat_loop(session: AgentSession, read_line: Callable[[], str], write: Callable[[str], None]) -> int` và `main()` với cờ `--demo`. `--demo` đặt `database_path=data/ledger_demo.db`, `checkpoint_path=data/checkpoints_demo.db`; DB demo chưa có → in `"Chưa có sổ demo. Chạy: .\.venv\Scripts\python -m scripts.seed_ledger"` và trả mã 2.
 - [ ] **Step 1: Viết test** `tests/test_chat.py` với `AgentSession` thật trên `ledger`/`invoice` server thật (như `test_cli_e2e.py`), `FakeBrain` và QA giả trả `QAResult` cố định, `read_line` lấy từ danh sách:
@@ -214,22 +217,19 @@ Thêm: `test_month_without_year_after_current_month_means_last_year` (today `202
 - [ ] **Step 4:** Chạy test → PASS. Chạy thật: `.\.venv\Scripts\python -m scripts.seed_ledger` → Expected: in số đã ghi (khoảng 100). Ghi số vào ledger.
 - [ ] **Step 5: Commit** `scripts/seed_ledger.py scripts/smoke_qa.py eval/qa_smoke.jsonl tests/test_seed_and_smoke.py`: `feat(scripts): demo ledger seeding and real-LLM QA smoke`.
 
-### Task 7: Langfuse
+### Task 7: Langfuse Cloud — hoàn thiện
 
-**Files:** Create `docker/langfuse/docker-compose.yml`, `docker/langfuse/.env.example`, `docker/langfuse/README.md`, `tests/test_tracing.py`; Modify `requirements.txt` (thêm `langfuse==<bản ghim>`), `config.py` (`langfuse_public_key: str = ""`, `langfuse_secret_key: str = ""`, `langfuse_host: str = "http://127.0.0.1:3000"`), `.env.example`, `.gitignore` (`docker/langfuse/.env`), `observability.py` (`make_tracer`), `agent/session.py` (gắn handler mỗi lượt).
+Đã làm trước ở commit `e51f271` (người dùng đổi sang Langfuse Cloud ngày 14/12/2026, theo skill `langfuse`): `langfuse==5.3.0`; `Settings.langfuse_public_key/secret_key/base_url` (mặc định `https://us.cloud.langfuse.com`; public key là mã project); `observability.setup_tracing(settings) -> Langfuse | None` với hook `mask_otel_spans` chạy `redact_pii` lúc export; `mask_span_attributes`; tên generation `parse-intent`, `classify-category`; trace `ledger-turn`/`ledger-resume`, `session_id = thread_id`; `tests/test_tracing.py` (2 test). Không còn Docker local.
 
-**Interfaces:**
-- Produces: `observability.make_tracer(settings) -> Tracer | None` (None khi thiếu khóa); `Tracer.handler(thread_id: str) -> CallbackHandler` (mỗi lượt một handler mới; `session_id = thread_id`; tag `p:<sha8 thư mục agent/prompts>`); `Tracer.trace_url(handler) -> str | None`; `Tracer.flush()`. Client tạo với `mask=lambda *, data, **_: redact_pii(data)`.
+**Files:** Modify `agent/session.py` (Task 5 đã chuyển tracing vào đây), `agent/qa.py` (tên generation), `tests/test_tracing.py`.
 
-- [ ] **Step 1:** Lấy file compose chính thức của Langfuse v3 (repo `langfuse/langfuse`, tag phát hành mới nhất), ghim tag image cụ thể (không dùng `latest`/`3`), đổi mọi `ports` thành `127.0.0.1:<cổng>:<cổng>`, chuyển mật khẩu/secret sang biến đọc từ `docker/langfuse/.env`. `.env.example` liệt kê tên biến, giá trị để trống. Thêm `docker/langfuse/README.md` ngắn: lệnh bật/tắt, tạo project, chép khóa vào `.env` của app, RAM cần khoảng 4 GB.
-- [ ] **Step 2: Viết test** `tests/test_tracing.py`:
-  - `test_tracer_off_without_keys`: `make_tracer(Settings(_env_file=None))` → `None`; `AgentSession` chạy một lượt bình thường, `trace_url is None`.
-  - `test_mask_on_span_payload`: `redact_pii` trên payload dạng span `{"input": {"messages": [{"content": "MST 0312 345 678, SĐT +84901234567"}]}, "output": {"seller_tax_id": "0312345678"}}` → `json.dumps` kết quả không chứa `0312345678`, `0312 345 678`, `901234567`.
-  - `test_trace_has_no_pii` (skip khi `GET {langfuse_host}/api/public/health` lỗi hoặc thiếu khóa trong `.env`): chạy một lượt ghi hóa đơn giả có `seller_tax_id="0312345678"` và tên người mua chứa `"0901234567"` qua `AgentSession` (FakeBrain, ledger/invoice thật), `flush`, đọc trace và mọi observation qua API Langfuse → `json.dumps` không chứa hai dãy số đó; trace có `session_id == thread_id`.
-- [ ] **Step 3:** Chạy → Expected: FAIL (`make_tracer` không có).
-- [ ] **Step 4:** Viết code. Handler truyền qua `config["callbacks"]` của `app.ainvoke`; `TurnResult.trace_url` điền khi có tracer. Langfuse không kết nối được → lượt vẫn chạy, `log_event("trace_disabled", ...)` một lần.
-- [ ] **Step 5:** Chạy test (test tích hợp SKIP nếu Langfuse tắt) → PASS. Chạy thật: `docker compose -f docker/langfuse/docker-compose.yml up -d`, tạo project trên `http://127.0.0.1:3000`, **nhờ người dùng** chép khóa vào `.env`, chạy lại `tests/test_tracing.py` → Expected: 3 passed (không SKIP). Ghi vào ledger.
-- [ ] **Step 6: Commit** các file trên (không gồm `docker/langfuse/.env`): `feat(trace): local Langfuse with in-process masking`.
+- [ ] **Step 1: Viết test**:
+  - `test_qa_generation_is_named`: `AgentQA` dựng `ChatOpenAI` với `name="answer-question"` (kiểm thuộc tính `name` của model truyền vào `create_agent`).
+  - `test_session_trace_names`: `AgentSession` với tracer giả (đối tượng ghi lại `trace_name`, `session_id`) → lượt câu hỏi có `trace_name == "qa-turn"`, lượt ghi hóa đơn `"ledger-turn"`, resume `"ledger-resume"`; `session_id == thread_id`.
+  - `test_trace_has_no_pii` (chỉ chạy khi `RUN_LANGFUSE_IT=1` và `.env` có khóa; mặc định SKIP vì cần mạng): chạy một lượt ghi hóa đơn giả có `seller_tax_id="0312345678"` và tên người mua chứa `"0901234567"` qua `AgentSession` (FakeBrain, server thật), `flush`, đọc mọi observation của trace qua `GET /api/public/v2/observations?traceId=...&fields=core,basic,io` (endpoint `/api/public/traces/{id}` đã bị Langfuse gỡ từ 16/11/2026) → không chứa hai dãy số đó; `sessionId == thread_id`.
+- [ ] **Step 2:** Chạy → FAIL. **Step 3:** Viết code: trace name theo intent (`qa-turn` khi lượt đi qua `qa_agent`, quyết định sau `parse_intent` — đặt tên theo lệnh: có file → `ledger-turn`, không file → `qa-turn`; resume → `ledger-resume`).
+- [ ] **Step 4:** Chạy test (test tích hợp SKIP) → PASS. Chạy tay `RUN_LANGFUSE_IT=1` → PASS. Hỏi một câu trong `agent.chat --demo`, đọc trace qua API v2: có generation `answer-question` cho từng vòng ReAct xen kẽ các `TOOL`, có tên model và token, không có MST. Ghi link trace vào ledger.
+- [ ] **Step 5: Commit** các file trên: `feat(trace): qa turns traced, PII check against Langfuse Cloud`.
 
 ### Task 8: Supabase FileStore
 
@@ -251,7 +251,7 @@ Thêm: `test_month_without_year_after_current_month_means_last_year` (today `202
 **Files:** Modify `Proposal Trợ lý kế toán SMB bằng giọng nói + ảnh hóa đơn.md` và `.docx`.
 
 - [ ] **Step 1:** Sao lưu hai file vào `backups/2026-12-14/proposal_truoc_phase3/`.
-- [ ] **Step 2:** Sửa theo spec mục 9 (dòng Phase 3 tách 3/3b + khung chat; A.3 `query_summary` `date_from`/`date_to`/`group_by`, `list_entries` trả `entries` + `total`, khớp một phần vendor, bỏ số 0 đầu; A.1/A.10 `truy_van_tu_do` chưa hỗ trợ đến 3b, `list_categories` là tool đọc, kiểm câu trả lời bằng code; A.9 Langfuse Docker local, score để Phase 4; mục 4.3 hoặc A.14 lưu ý dữ liệu sổ gửi LLM ngoài). Docx sửa tại chỗ bằng python-docx giữ style (dùng lại cách của script `nd254_proposal.py`); thêm các dòng Phụ lục B ngày 14/12/2026.
+- [ ] **Step 2:** Sửa theo spec mục 9 (dòng Phase 3 tách 3/3b + khung chat; A.3 `query_summary` `date_from`/`date_to`/`group_by`, `list_entries` trả `entries` + `total`, khớp một phần vendor, bỏ số 0 đầu; A.1/A.10 `truy_van_tu_do` chưa hỗ trợ đến 3b, `list_categories` là tool đọc, kiểm câu trả lời bằng code; A.9 Langfuse Cloud, che MST bằng `mask_otel_spans` lúc export, score để Phase 4; mục 4.3 hoặc A.14 lưu ý dữ liệu sổ gửi LLM ngoài). Docx sửa tại chỗ bằng python-docx giữ style (dùng lại cách của script `nd254_proposal.py`); thêm các dòng Phụ lục B ngày 14/12/2026.
 - [ ] **Step 3:** Kiểm đồng bộ md/docx (script so từng đoạn như lần trước) → Expected: 0 lệch.
 - [ ] **Step 4: Commit** hai file proposal: `docs(proposal): Phase 3 split, qa_agent, Langfuse local, query tools`.
 

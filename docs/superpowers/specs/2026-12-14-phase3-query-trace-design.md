@@ -20,7 +20,7 @@ Người dùng muốn **tự đặt câu hỏi và thử ngay** trên một ch�
 2. Tool mới `ledger.query_summary`; `list_entries` sửa để tra cứu dùng được (mục 5.3).
 3. Cụm thời gian tiếng Việt đổi ra khoảng ngày bằng code tất định (`core/periods.py`), không để LLM tính ngày.
 4. Khung chat trong terminal `python -m agent.chat`: mở một lần, gõ liên tục; gõ được cả câu hỏi, lệnh ghi hóa đơn và lệnh duyệt.
-5. Langfuse tự chạy trên máy bằng Docker; mỗi lượt là một trace; trace đã che MST/SĐT; có test chứng minh.
+5. Langfuse Cloud (vùng US); mỗi lượt là một trace; trace đã che MST/SĐT trước khi gửi; có test chứng minh. (Ban đầu chọn Docker local; người dùng đổi sang Cloud ngày 14/12/2026.)
 6. Thử `FILE_STORE=supabase` với hóa đơn giả.
 7. Script kiểm nhanh với LLM thật (chạy tay, không nằm trong pytest).
 8. Sổ demo riêng `data/ledger_demo.db` nạp sẵn hóa đơn giả để thử hỏi đáp; sổ `data/ledger.db` không bị đụng tới.
@@ -45,7 +45,7 @@ Người dùng muốn **tự đặt câu hỏi và thử ngay** trên một ch�
 
 - Giữ ràng buộc từ 2a: `core/` không import MCP/LangGraph/LangChain; test không gọi LLM thật; tiền là số nguyên đồng; `CheckResult.detail` và log không có dãy số MST.
 - **Dữ liệu ra ngoài.** Trong khung chat, kết quả tool (tên nhà cung cấp, số tiền, MST người bán) được gửi lên endpoint LLM miễn phí trong `.env`. Chấp nhận được vì sổ chỉ có hóa đơn giả MST "99". Ghi vào README/proposal: **trước khi sổ có hóa đơn thật**, phải che MST trong kết quả tool gửi cho LLM hoặc dùng LLM chạy trên máy. Phase 3 không làm việc che này.
-- Langfuse chạy local, chỉ nghe `127.0.0.1`. Không dùng Langfuse Cloud.
+- Langfuse Cloud (`https://us.cloud.langfuse.com`): trace rời máy, nên MST/SĐT phải được che trong process trước khi export (hook `mask_otel_spans`). Prompt, tên nhà cung cấp, số tiền vẫn được gửi; chấp nhận được vì chỉ dùng hóa đơn giả.
 - Supabase chỉ nhận hóa đơn giả. Bucket để private.
 - Windows, `.venv`, Python 3.11. Phiên bản gói cố định trong `requirements.txt`.
 
@@ -55,7 +55,7 @@ Người dùng muốn **tự đặt câu hỏi và thử ngay** trên một ch�
 | --- | --- | --- | --- |
 | Phần trả lời câu hỏi | (A) `qa_agent` ReAct tự chọn tool, như A.1; (B) code chọn đúng một tool theo intent, LLM chỉ diễn đạt; (C) trộn hai cách | **A** (người dùng chọn) | Trả lời được câu cần nhiều tool; là "agent thật". B không trả lời được câu gộp; C phải duy trì hai luồng. Rủi ro gọi sai tham số được chặn bằng ngày do code tính và server kiểm tham số. |
 | Chỗ nhập câu hỏi | (a) khung chat terminal; (b) trang Streamlit | **a** (người dùng chọn) | Nhanh, dùng lại code CLI, server giữ mở. Streamlit kéo `api.py` của Phase 5 lên sớm. |
-| Langfuse | (a) Docker trên máy; (b) Cloud; (c) hoãn | **a** (người dùng chọn) | Trace không rời máy. Đổi lại cần khoảng 4 GB RAM khi bật. |
+| Langfuse | (a) Docker trên máy; (b) Cloud; (c) hoãn | **b** (người dùng chọn lại, 14/12) | Không phải chạy Docker; dữ liệu đã che MST/SĐT trước khi gửi. Ban đầu chọn (a). |
 | SQL tự do | (a) Phase 3b; (b) làm luôn; (c) bỏ | **a** (người dùng chọn) | Phase 3 xong sớm; phần rủi ro bảo mật nhất có spec riêng. |
 | Supabase | thử ở Phase 3 / để sau | **thử ở Phase 3** (quyết định của người viết spec) | `.env` đã có khóa; proposal đặt ở Phase 3. Mặc định vẫn `local`. |
 
@@ -117,7 +117,7 @@ Cụm không nhận được → `None`. Node `qa_agent` khi có cụm `None` **
 - `limit` < 1 → `BAD_RANGE` (hiện SQLite coi `LIMIT -1` là không giới hạn).
 - Kết quả thêm trường `total` = số bút toán khớp (trước `LIMIT`), để câu trả lời nói được "còn N bút toán nữa".
 
-`check_duplicate` vẫn so chính xác (không dùng khớp một phần), để không báo trùng nhầm.
+`check_duplicate` không lọc theo vendor nên không bị khớp một phần ảnh hưởng. Quy tắc bỏ số 0 đầu áp dụng cả kiểm trùng (`list_entries` và SQL trong `add_entry`), vì PDF và XML của cùng hóa đơn có thể khác số 0 đầu.
 
 ### 5.4 `qa_agent`
 
@@ -166,13 +166,12 @@ Người dùng chọn sổ demo riêng.
 
 `python -m scripts.smoke_qa [--questions eval/qa_smoke.jsonl]`: chạy khoảng 10 câu mẫu (tổng hợp, tra cứu, quy định, gộp, ngoài phạm vi, tự do) qua agent thật trên `data/ledger.db` hiện có. Mặc định chạy trên sổ demo. Mỗi câu in câu trả lời, tool đã gọi, và so với `expected_tools` trong file: đếm số câu gọi đủ tool mong đợi. Với câu tổng hợp, file câu hỏi có `expected_sql` (một câu SELECT trên sổ demo); script chạy câu đó, in đáp án đúng cạnh câu trả lời và đánh dấu câu trả lời có chứa đúng số tiền hay không. Ngày trong `expected_sql` tính tương đối theo hôm nay để không lỗi thời. Không chấm văn phong (việc của Phase 4). Không nằm trong pytest.
 
-### 5.7 Langfuse
+### 5.7 Langfuse (Cloud)
 
-- **Chạy:** `docker/langfuse/docker-compose.yml` lấy từ bản compose chính thức của Langfuse v3, **ghim phiên bản image**, cổng web chỉ bind `127.0.0.1:3000`. Mật khẩu/secret của compose đọc từ `docker/langfuse/.env` (gitignore); repo có `docker/langfuse/.env.example`. README ghi: `docker compose -f docker/langfuse/docker-compose.yml up -d`, tạo project trên giao diện, chép khóa vào `.env` của app.
-- **App:** thêm gói `langfuse` (ghim phiên bản). `Settings` thêm `langfuse_public_key`, `langfuse_secret_key`, `langfuse_host="http://127.0.0.1:3000"`. Thiếu khóa → không trace, không lỗi, khung chat ghi "trace: tắt".
-- **Mỗi lượt một trace:** `CallbackHandler` tạo mới mỗi lượt, `session_id = thread_id` (lượt dừng và lượt resume cùng session), tag phiên bản prompt (băm thư mục `agent/prompts/`). Áp dụng cho cả khung chat và `agent.cli`.
-- **Che dữ liệu:** khởi tạo client với `mask=` dùng `observability.redact_pii`, chạy trong process trước khi dữ liệu rời app.
-- **Test che MST** (mục 7) chạy khi Langfuse local đang bật, tự bỏ qua (skip có lý do) khi không.
+- SDK `langfuse==5.3.0`, tích hợp LangChain (`CallbackHandler`), không viết span tay. `Settings`: `langfuse_public_key` (là mã project), `langfuse_secret_key`, `langfuse_base_url="https://us.cloud.langfuse.com"`. Thiếu khóa → không trace, không lỗi.
+- **Mỗi lượt một trace:** `CallbackHandler` mới mỗi lượt; `session_id = thread_id`; tên trace `ledger-turn`, `ledger-resume`, `qa-turn`; tên generation `parse-intent`, `classify-category`, `answer-question`.
+- **Che dữ liệu:** hook `mask_otel_spans` chạy `redact_pii` trên mọi thuộc tính chuỗi (giải JSON nếu được) lúc export, trước khi rời process.
+- **Test che MST:** chỉ chạy khi `RUN_LANGFUSE_IT=1` (cần mạng); đọc lại observation qua API v2.
 
 ### 5.8 Supabase FileStore
 
@@ -201,7 +200,7 @@ Người dùng chọn sổ demo riêng.
 - **Clarify giữ câu gốc:** hỏi lại rồi trả lời "số liệu" → `parse_intent` nhận câu gốc kèm câu trả lời; test 2a về clarify sửa theo.
 - **Graph với `qa_agent` thật, LLM giả:** model giả trả tool call theo kịch bản, chạy qua `create_agent` thật và `ledger-mcp`/`regulation-mcp` thật (hoặc bản regulation dùng kho nhỏ trong test). Kiểm: câu trả lời đi ra `reply`; `tools_used` đúng; tool lỗi quay về cho model; vượt giới hạn ra `QA_LIMIT`; `qa_agent` không thấy tool ghi.
 - **Khung chat:** chạy hàm vòng lặp với dòng nhập giả: câu hỏi → trả lời; `/file` → chờ duyệt → `/approve` ghi sổ; lệnh sai khi đang chờ; `/huy`; lỗi một lượt không thoát vòng lặp.
-- **Langfuse:** unit test `mask` trên payload dạng span (dict lồng, chuỗi có MST cách quãng, `+84...`). Test tích hợp (skip khi Langfuse tắt): chạy một lượt ghi hóa đơn giả có MST `0312345678` và SĐT, `flush`, đọc trace qua API, khẳng định không còn dãy số đó ở bất kỳ observation nào.
+- **Langfuse:** unit test `mask_span_attributes` trên thuộc tính dạng span (JSON lồng, chuỗi có MST cách quãng, `+84...`). Test tích hợp (chỉ chạy khi `RUN_LANGFUSE_IT=1`): chạy một lượt ghi hóa đơn giả có MST `0312345678` và SĐT, `flush`, đọc trace qua API, khẳng định không còn dãy số đó ở bất kỳ observation nào.
 - Supabase: unit với client giả; script tay ở 5.8.
 - `seed_ledger`: trên DB tạm, ghi đúng số hóa đơn `ok`, chạy lại không tăng; từ chối `data/ledger.db`.
 - Toàn bộ suite xanh; test không gọi LLM thật, không cần mạng (trừ test Langfuse tự skip).
@@ -221,14 +220,14 @@ Sửa cả `.md` và `.docx` (sửa tại chỗ, giữ style), ghi Phụ lục B
 - Mục 9: tách dòng Phase 3 thành 3 và 3b (SQL tự do); thêm khung chat.
 - A.3: tham số `query_summary` là `date_from`/`date_to`, `group_by` có giá trị cho phép; `list_entries` khớp một phần vendor, bỏ số 0 đầu số hóa đơn, có `total`.
 - A.1/A.10: `truy_van_tu_do` trả "chưa hỗ trợ" đến Phase 3b; `list_categories` là tool đọc của `qa_agent`.
-- A.9: Langfuse self-host bằng Docker; score để Phase 4.
+- A.9: Langfuse Cloud, che MST bằng `mask_otel_spans` lúc export; score để Phase 4.
 - Mục 4.3 hoặc A.14: lưu ý dữ liệu sổ gửi LLM ngoài, phải che MST trước khi dùng hóa đơn thật.
 
 ## 10. Xong khi
 
 1. Trong khung chat `--demo`, với LLM thật, trả lời đúng (số tiền khớp đáp án SQL của `smoke_qa`): một câu tổng hợp có khoảng thời gian, một câu tra cứu theo nhà cung cấp, một câu quy định có trích văn bản và Điều/Khoản, một câu gộp số liệu và quy định.
 2. Trong cùng phiên chat ghi được một hóa đơn giả qua `/file` và duyệt bằng `/approve`.
-3. Trace các lượt trên hiện trên Langfuse local, không còn MST/SĐT; test che MST xanh khi Langfuse bật.
+3. Trace các lượt trên hiện trên Langfuse Cloud, không còn MST/SĐT; test che MST xanh khi chạy với `RUN_LANGFUSE_IT=1`.
 4. `scripts.smoke_supabase` chạy được với bucket thật.
 5. `scripts.smoke_qa` chạy hết bộ câu mẫu; số câu gọi đủ tool mong đợi được ghi lại (chưa đặt ngưỡng).
 6. Toàn bộ pytest xanh; proposal md + docx đã cập nhật.
