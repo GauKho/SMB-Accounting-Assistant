@@ -72,3 +72,12 @@ CREATE TABLE IF NOT EXISTS audit_log (
     idem_key TEXT,
     reasons TEXT
 );
+
+-- View bao cao cho nhanh truy van tu do (Phase 3b). Khong co cot MST.
+CREATE VIEW IF NOT EXISTS v_entries AS
+    SELECT id, entry_date, category, vendor, subtotal, vat_amount, total_amount FROM entries;
+
+CREATE VIEW IF NOT EXISTS v_invoice_items AS
+    SELECT e.id AS entry_id, e.entry_date, e.category, e.vendor,
+           ii.description, ii.quantity, ii.unit_price, ii.amount, ii.vat_rate
+    FROM invoice_items ii JOIN entries e ON e.invoice_id = ii.invoice_id;

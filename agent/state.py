@@ -50,6 +50,15 @@ class AgentState(BaseModel):
     result: dict | None = None  # add_entry / update_entry output
     outcome: str | None = None  # what reply() renders, e.g. "written", "error:BAD_CATEGORY"
     reply: str | None = None
+    sql: str | None = None  # truy_van_tu_do: last SELECT gen_sql wrote
+    sql_explain: str | None = None
+    sql_attempts: int = 0
+    report: dict | None = None  # run_report output, or {"error_code", "error"}
+
+
+class SqlDraft(BaseModel):
+    sql: str = Field(description="One SELECT on the report views")
+    explain: str = Field(description="Short Vietnamese description of what the query computes")
 
 
 class ToolFailure(Exception):
@@ -75,3 +84,9 @@ class Brain(Protocol):
     async def parse_intent(self, text: str) -> ParsedCommand: ...
 
     async def classify(self, invoice: Invoice, categories: list[str]) -> CategoryPick: ...
+
+    async def gen_sql(self, question: str, periods: list[DateRange], schema: str, dialect: str,
+                      previous: tuple[str, str] | None) -> SqlDraft: ...
+
+    async def answer_report(self, question: str, explain: str, table: str,
+                            mode: Literal["answer", "comment"]) -> str: ...

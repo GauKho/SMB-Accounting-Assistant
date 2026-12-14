@@ -50,10 +50,15 @@ def test_smoke_file_shape():
     rows = load_questions(SMOKE)
     assert len(rows) >= 10
     for r in rows:
-        assert r["question"] and set(r["expected_tools"]) <= READ_TOOL_NAMES
+        assert r["question"] and set(r["expected_tools"]) <= READ_TOOL_NAMES | {"run_report"}
     kinds = {r["kind"] for r in rows}
-    assert kinds >= {"tong_hop_thoi_gian", "tong_hop_danh_muc", "tra_cuu_ncc", "quy_dinh", "gop", "ngoai_pham_vi", "tu_do"}
-    assert all(r["expected_tools"] == [] for r in rows if r["kind"] in ("ngoai_pham_vi", "tu_do"))
+    free = {"tu_do_so_sanh", "tu_do_mat_hang", "tu_do_ti_le", "tu_do_nhieu_dieu_kien"}
+    assert kinds >= {"tong_hop_thoi_gian", "tong_hop_danh_muc", "tra_cuu_ncc", "quy_dinh", "gop", "ngoai_pham_vi",
+                     "nhieu_nhat"} | free
+    assert all(r["expected_tools"] == [] for r in rows if r["kind"] == "ngoai_pham_vi")
+    assert all(r["expected_tools"] == ["run_report"] and r.get("expected_sql") for r in rows if r["kind"] in free)
+    assert sum(r["kind"] in free for r in rows) >= 5
+    assert all(r["expected_tools"] == ["query_summary"] and r.get("expected_sql") for r in rows if r["kind"] == "nhieu_nhat")
 
 
 def test_smoke_expected_sql_runs(invoices, tmp_path):
@@ -69,6 +74,28 @@ def test_smoke_expected_sql_runs(invoices, tmp_path):
 def test_fill_params_last_month_across_year():
     _, params = fill_params("SELECT :last_month_start, :last_month_end, :month_start", date(2027, 1, 5))
     assert params == {"last_month_start": "2026-12-01", "last_month_end": "2026-12-31", "month_start": "2027-01-01"}
+
+
+def test_fill_params_quarters():
+    names = "SELECT :year_start, :quarter_start, :quarter_end, :last_quarter_start, :last_quarter_end"
+    _, params = fill_params(names, date(2026, 12, 14))
+    assert params == {"year_start": "2026-01-01", "quarter_start": "2026-10-01", "quarter_end": "2026-12-31",
+                      "last_quarter_start": "2026-07-01", "last_quarter_end": "2026-09-30"}
+    _, params = fill_params("SELECT :last_quarter_start, :last_quarter_end", date(2027, 2, 1))
+    assert params == {"last_quarter_start": "2026-10-01", "last_quarter_end": "2026-12-31"}
+
+
+def test_prompts_mention_rules():
+    prompts = Path("agent/prompts")
+    qa = (prompts / "qa_agent.md").read_text(encoding="utf-8")
+    assert "group_by" in qa and "không dùng markdown" in qa.lower()
+    intent = (prompts / "parse_intent.md").read_text(encoding="utf-8")
+    tong_hop = next(line for line in intent.splitlines() if line.startswith("- truy_van_tong_hop"))
+    tu_do = next(line for line in intent.splitlines() if line.startswith("- truy_van_tu_do"))
+    assert "nhiều nhất" in tong_hop and "nhiều nhất" not in tu_do and "tỉ lệ" in tu_do
+    # smoke 15/12: real LLM sent "mặt hàng nào nhiều nhất" and "% tổng chi" to truy_van_tong_hop
+    assert "Mặt hàng (tên hàng trên hóa đơn) hoặc phần trăm luôn là truy_van_tu_do" in intent
+    assert "Nêu con số" in (prompts / "answer_report_answer.md").read_text(encoding="utf-8")
 
 
 class _RateLimit(Exception):

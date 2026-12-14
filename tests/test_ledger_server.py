@@ -581,3 +581,29 @@ async def test_query_summary_tool_contract(tmp_path):
             await tools["query_summary"].ainvoke({"group_by": "tuan"})
     finally:
         await stack.aclose()
+
+
+async def test_run_report_tool_contract(tmp_path):
+    """run_report over stdio: SELECT on v_entries works; DELETE is rejected and the ledger is unchanged."""
+    tools, stack = await _get_tools(tmp_path)
+    try:
+        success, _ = await _call_tool(tools, "add_entry", {
+            "invoice": _valid_invoice(), "category": "dien_nuoc",
+            "idempotency_key": "key-1", "actor": "actor", "reasons": []
+        })
+        assert success
+        result = _parse_tool_result(await tools["run_report"].ainvoke({"sql": "SELECT COUNT(*) AS n FROM v_entries"}))
+        assert result["rows"] == [[1]] and result["columns"] == ["n"]
+        with pytest.raises(Exception, match="SQL_REJECTED"):
+            await tools["run_report"].ainvoke({"sql": "DELETE FROM entries"})
+        entries = _parse_tool_result(await tools["list_entries"].ainvoke({}))
+        assert len(entries if isinstance(entries, list) else [entries]) == 1
+        schema = await tools["report_schema"].ainvoke({})
+        assert "v_entries" in str(schema)
+    finally:
+        await stack.aclose()
+
+
+async def test_qa_tools_exclude_run_report():
+    from agent.mcp_client import READ_TOOL_NAMES
+    assert "run_report" not in READ_TOOL_NAMES and "report_schema" not in READ_TOOL_NAMES

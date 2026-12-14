@@ -31,6 +31,7 @@ class Settings(BaseSettings):
 
     # SQLite
     database_path: Path = Path("data/ledger.db")
+    report_dialect: str = "sqlite"  # loai SQL cho nhanh truy van tu do; hien chi chay sqlite
     checkpoint_path: Path = Path("data/checkpoints.db")
 
     # RAG

@@ -4,7 +4,7 @@
     .\\.venv\\Scripts\\python -m scripts.smoke_qa [--questions eval/qa_smoke.jsonl]
 
 Each line: {"id", "kind", "question", "expected_tools": [...], "expected_sql": "...?"}. In expected_sql the
-names :month_start :month_end :last_month_start :last_month_end :today are filled from today's date.
+names in PARAMS (:month_start, :last_quarter_end, :today...) are filled from today's date.
 """
 
 from __future__ import annotations
@@ -24,7 +24,8 @@ os.environ.setdefault("LOG_STDERR_LEVEL", "WARNING")
 
 from agent.qa import _NUMBER_RE, _digits  # noqa: E402
 
-PARAMS = ("month_start", "month_end", "last_month_start", "last_month_end", "today")
+PARAMS = ("month_start", "month_end", "last_month_start", "last_month_end", "today", "year_start",
+          "quarter_start", "quarter_end", "last_quarter_start", "last_quarter_end")
 
 
 def load_questions(path: Path) -> list[dict]:
@@ -34,12 +35,20 @@ def load_questions(path: Path) -> list[dict]:
 def fill_params(sql: str, today: date) -> tuple[str, dict]:
     month_start = today.replace(day=1)
     last_end = month_start - timedelta(days=1)
+    quarter_start = today.replace(month=(today.month - 1) // 3 * 3 + 1, day=1)
+    q_end_month = quarter_start.month + 2
+    last_q_end = quarter_start - timedelta(days=1)
     values = {
         "month_start": month_start,
         "month_end": today.replace(day=calendar.monthrange(today.year, today.month)[1]),
         "last_month_start": last_end.replace(day=1),
         "last_month_end": last_end,
         "today": today,
+        "year_start": today.replace(month=1, day=1),
+        "quarter_start": quarter_start,
+        "quarter_end": quarter_start.replace(month=q_end_month, day=calendar.monthrange(today.year, q_end_month)[1]),
+        "last_quarter_start": last_q_end.replace(month=last_q_end.month - 2, day=1),
+        "last_quarter_end": last_q_end,
     }
     used = set(re.findall(r":(\w+)", sql))
     return sql, {k: v.isoformat() for k, v in values.items() if k in used}

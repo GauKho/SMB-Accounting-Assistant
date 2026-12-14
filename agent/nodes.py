@@ -13,6 +13,8 @@ from datetime import date, datetime, timedelta, timezone
 from langchain_core.runnables import RunnableConfig
 from langgraph.types import interrupt
 
+from agent.report_answer import (ANSWER_MAX_ROWS, comment_has_numbers, is_empty, numbers_match_table,
+                                 render_table)
 from agent.state import AgentState, Brain, ToolCaller, ToolFailure, TransientToolError, RETRYABLE
 from config import Settings
 from core.accounting_rules import patch_allowed
@@ -34,8 +36,11 @@ def parse_money_edit(value) -> int:
     if amount is None or amount < 0:
         raise ValueError(str(value))
     return amount
-UNSUPPORTED_INTENTS = frozenset({"truy_van_tu_do"})  # free SQL questions: Phase 3b
 QA_INTENTS = frozenset({"truy_van_tong_hop", "hoi_quy_dinh"})
+REPORT_INTENT = "truy_van_tu_do"  # free questions: gen_sql -> run_report (Phase 3b)
+ANSWER_INTENTS = QA_INTENTS | {REPORT_INTENT}  # an LLM node writes the reply
+SQL_CODES = frozenset({"SQL_PARSE", "SQL_REJECTED", "SQL_ERROR", "SQL_TIMEOUT"})  # fed back to gen_sql
+MAX_SQL = 3
 
 
 VN_TZ = timezone(timedelta(hours=7))  # Vietnam has no DST; ZoneInfo needs tzdata, absent on Windows
@@ -44,6 +49,15 @@ VN_TZ = timezone(timedelta(hours=7))  # Vietnam has no DST; ZoneInfo needs tzdat
 def _today_vn() -> date:
     return datetime.now(VN_TZ).date()
 FIND_FILTERS = ("invoice_number", "invoice_symbol", "seller_tax_id", "vendor")
+
+
+def _flat(value) -> list[str]:
+    """LLM sometimes nests period_texts ([["tháng này"]]) or sends one string."""
+    if value is None:
+        return []
+    if isinstance(value, (list, tuple)):
+        return [x for v in value for x in _flat(v)]
+    return [str(value)]
 
 
 def _vnd(amount: int | None) -> str:
@@ -57,6 +71,7 @@ class Nodes:
         self.s = settings
         self.qa = qa
         self.today = today or _today_vn
+        self._report_schema: str | None = None  # report_schema() once per graph
 
     async def _tool(self, name: str, args: dict):
         try:
@@ -72,8 +87,8 @@ class Nodes:
         log_event("stage", node="parse_intent")
         cmd = await self.brain.parse_intent(s.text or "")
         periods, unknown = [], None
-        for phrase in cmd.slots.get("period_texts") or []:
-            r = normalize_period(str(phrase), self.today())
+        for phrase in _flat(cmd.slots.get("period_texts")):
+            r = normalize_period(phrase, self.today())
             if r is None:
                 unknown = unknown or str(phrase)
             else:
@@ -82,12 +97,14 @@ class Nodes:
 
     def route_intent(self, s: AgentState) -> str:
         c = s.command
-        if c.intent == "ngoai_pham_vi" or c.intent in UNSUPPORTED_INTENTS:
+        if c.intent == "ngoai_pham_vi":
             return "reply"
         if c.confidence < self.s.intent_min_conf or c.ambiguous:
             return "cancel" if s.clarify_count >= self.s.max_clarify else "clarify"
-        if c.intent in QA_INTENTS:
-            return "reply" if s.unknown_period else "qa_agent"
+        if c.intent in ANSWER_INTENTS:
+            if s.unknown_period:
+                return "reply"
+            return "gen_sql" if c.intent == REPORT_INTENT else "qa_agent"
         return {"ghi_chung_tu": "extract", "sua_ban_ghi": "find_entry", "huy_thao_tac": "cancel"}[c.intent]
 
     async def clarify(self, s: AgentState) -> dict:
@@ -108,6 +125,58 @@ class Nodes:
             return {"outcome": "error:QA_UNAVAILABLE"}
         res = await self.qa.answer(s.text or "", s.periods, config)
         return {"reply": res.reply, "tools_used": res.tools_used, "outcome": res.outcome or "answered"}
+
+    # ------------------------------------------------------------ free question (SQL branch)
+
+    async def gen_sql(self, s: AgentState) -> dict:
+        log_event("stage", node="gen_sql", attempt=s.sql_attempts + 1)
+        if self._report_schema is None:
+            self._report_schema = str(await self._tool("report_schema", {}))
+        failed = s.report if s.report and "error_code" in s.report else None
+        previous = (s.sql, failed["error"]) if failed and s.sql else None
+        draft = await self.brain.gen_sql(s.text or "", s.periods, self._report_schema, self.s.report_dialect, previous)
+        log_event("gen_sql", sql=draft.sql, explain=draft.explain)
+        return {"sql": draft.sql, "sql_explain": draft.explain, "sql_attempts": s.sql_attempts + 1, "report": None}
+
+    async def run_sql(self, s: AgentState) -> dict:
+        log_event("stage", node="run_sql", attempt=s.sql_attempts)
+        try:
+            report = await self._tool("run_report", {"sql": s.sql})
+        except ToolFailure as e:
+            if e.code not in SQL_CODES:
+                return {"outcome": f"error:{e.code}", "tools_used": ["run_report"]}
+            log_event("sql_failed", code=e.code, attempt=s.sql_attempts)
+            return {"report": {"error_code": e.code, "error": str(e)}, "tools_used": ["run_report"]}
+        return {"report": report, "tools_used": ["run_report"]}
+
+    def after_sql(self, s: AgentState) -> str:
+        if s.outcome:
+            return "reply"
+        if s.report and "error_code" in s.report:
+            return "gen_sql" if s.sql_attempts < MAX_SQL else "reply"
+        return "answer_report"
+
+    async def answer_report(self, s: AgentState) -> dict:
+        """1-3 rows: LLM answers in words, numbers copied from the table; more: wordless comment + table."""
+        log_event("stage", node="answer_report")
+        cols, rows, question = s.report["columns"], s.report["rows"], s.text or ""
+        footer = f"Truy vấn: {s.sql_explain}"
+        if is_empty(rows):
+            return {"reply": f"Không có dữ liệu khớp câu hỏi.\n{footer}", "outcome": "no_data"}
+        table = render_table(cols, rows, s.report.get("truncated", False))
+        mode = "answer" if len(rows) <= ANSWER_MAX_ROWS else "comment"
+        try:
+            text = (await self.brain.answer_report(question, s.sql_explain or "", table, mode)).strip()
+        except Exception as e:  # LLM down or out of quota: the table alone still answers
+            log_event("answer_report_failed", error=type(e).__name__)
+            return {"reply": f"{table}\n{footer}", "outcome": "warn:ANSWER_LLM_ERROR"}
+        if mode == "answer":
+            if text and numbers_match_table(text, cols, rows, question):
+                return {"reply": f"{text}\n{footer}", "outcome": "answered"}
+            return {"reply": f"{table}\n{footer}", "outcome": "warn:ANSWER_DROPPED"}
+        if text and not comment_has_numbers(text, question):
+            return {"reply": f"{text}\n{table}\n{footer}", "outcome": "answered"}
+        return {"reply": f"{table}\n{footer}", "outcome": "warn:COMMENT_DROPPED"}
 
     async def cancel(self, s: AgentState) -> dict:
         log_event("stage", node="cancel")
@@ -287,17 +356,17 @@ class Nodes:
     async def reply(self, s: AgentState) -> dict:
         outcome = self._outcome(s)
         log_event("stage", node="reply", outcome=outcome)
-        if s.command and s.command.intent in QA_INTENTS and s.reply and not s.unknown_period:
-            return {"reply": s.reply, "outcome": outcome}  # qa_agent wrote the answer
+        if s.command and s.command.intent in ANSWER_INTENTS and s.reply and not s.unknown_period:
+            return {"reply": s.reply, "outcome": outcome}  # qa_agent / answer_report wrote the answer
         return {"reply": self._render(s), "outcome": outcome}
 
     def _outcome(self, s: AgentState) -> str:
         if s.outcome:
             return s.outcome
-        if s.command and s.command.intent in QA_INTENTS and s.unknown_period:
+        if s.command and s.command.intent in ANSWER_INTENTS and s.unknown_period:
             return "need_period"
-        if s.command and (s.command.intent in UNSUPPORTED_INTENTS):
-            return "unsupported"
+        if s.command and s.command.intent == REPORT_INTENT and s.report and "error_code" in s.report:
+            return "error:SQL_FAILED"
         if s.command and s.command.intent == "ngoai_pham_vi":
             return "out_of_scope"
         if s.review and s.review.get("action") == "reject":
@@ -333,8 +402,8 @@ class Nodes:
         if o == "need_period":
             return (f"Tôi chưa hiểu khoảng thời gian '{s.unknown_period}'. Bạn nói rõ, ví dụ 'tháng 11/2026' "
                     "hoặc 'từ 01/11 đến 15/11'.")
-        if o == "unsupported":
-            return "Câu hỏi so sánh/xếp hạng chưa hỗ trợ (Phase 3b)."
+        if o == "error:SQL_FAILED":
+            return f"Chưa trả lời được câu này bằng truy vấn tự do (đã thử {MAX_SQL} lần). Thử hỏi gọn hơn."
         if o == "out_of_scope":
             return "Tôi hỗ trợ ghi hóa đơn, sửa danh mục bút toán, hỏi số liệu trong sổ và hỏi quy định hóa đơn."
         if o.startswith("error:"):
@@ -352,6 +421,11 @@ class Nodes:
                 "BAD_ACTION": "hành động không hợp lệ ở bước này",
                 "BAD_EDIT_FIELD": f"không sửa được trường {', '.join(s.reasons)}",
                 "BAD_EDIT_VALUE": f"không đọc được số tiền ở trường {', '.join(s.reasons)}",
+                "SQL_PARSE": "câu truy vấn sai cú pháp",
+                "SQL_REJECTED": "câu truy vấn không được phép (chỉ đọc báo cáo)",
+                "SQL_ERROR": "câu truy vấn bị lỗi khi chạy",
+                "SQL_TIMEOUT": "truy vấn chạy quá lâu",
+                "REPORT_DB_UNSUPPORTED": "loại cơ sở dữ liệu báo cáo chưa được hỗ trợ",
             }
             return f"Không thực hiện được: {messages.get(code, code)}."
         return "Xong."

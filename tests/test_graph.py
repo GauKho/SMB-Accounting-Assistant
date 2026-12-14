@@ -19,6 +19,7 @@ from core.db import connect, ensure_schema
 from core.einvoice import parse_einvoice_xml
 from core.errors import DomainError
 from core.ledger import Ledger
+from core import report_db
 from core.periods import DateRange
 from core.schemas import Invoice
 from tests.fake_brain import FakeBrain
@@ -36,6 +37,7 @@ class FakeTools:
         conn = connect(db_path)
         ensure_schema(conn)
         self.ledger = Ledger(conn, today=lambda: TODAY, settings=settings)
+        self.report_settings = settings.model_copy(update={"database_path": Path(db_path)})
         self.files: dict[str, bytes] = {}
         self.calls: list[tuple[str, dict]] = []
 
@@ -61,6 +63,10 @@ class FakeTools:
                 return [c.model_dump() for c in validate(inv, today=TODAY, settings=self.settings)]
             if name == "list_categories":
                 return self.ledger.categories()
+            if name == "run_report":
+                return report_db.run_report(self.report_settings, args["sql"])
+            if name == "report_schema":
+                return report_db.report_schema(self.report_settings)
             if name == "list_entries":
                 return self.ledger.list_entries(**args)
             if name == "add_entry":
@@ -276,12 +282,6 @@ async def test_update_amount_patch_refused(env):
     assert out["outcome"] == "error:INVALID_PATCH" and tools.count("update_entry") == 0
 
 
-async def test_unsupported_intent_replies_template(env):
-    app, tools, _ = env([ParsedCommand(intent="truy_van_tu_do", confidence=0.9)])
-    out, _ = await _start(app, None, text="so sánh chi quý 3 và quý 2")
-    assert "chưa hỗ trợ" in out["reply"] and tools.calls == []
-
-
 async def test_reject_rule_replies_without_review(env):
     app, tools, _ = env([GHI])
     uri = tools.add_file("valid.xml")
@@ -342,12 +342,6 @@ async def test_unknown_period_asks_without_llm_answer(tmp_path):
     assert out["outcome"] == "need_period"
 
 
-async def test_free_query_is_unsupported_until_3b(tmp_path):
-    app, _, _ = _q_app(tmp_path, [ParsedCommand(intent="truy_van_tu_do", confidence=0.95)])
-    out, _ = await _ask(app, "so sánh quý 3 với quý 2")
-    assert out["reply"] == "Câu hỏi so sánh/xếp hạng chưa hỗ trợ (Phase 3b)."
-
-
 async def test_clarify_answer_keeps_original_text(tmp_path):
     vague = ParsedCommand(intent="hoi_quy_dinh", confidence=0.3)
     clear = ParsedCommand(intent="truy_van_tong_hop", confidence=0.95)
@@ -380,3 +374,13 @@ async def test_today_vn_works_without_tz_database():
 
     now_utc = datetime.now(timezone.utc)
     assert _today_vn() in {(now_utc + timedelta(hours=7)).date(), (now_utc + timedelta(hours=7, seconds=5)).date()}
+
+
+async def test_nested_period_texts_are_flattened(tmp_path):
+    """Real LLM (smoke q16) sent period_texts as [["tháng này"], ["tháng trước"]]."""
+    cmd = ParsedCommand(intent="truy_van_tong_hop", slots={"period_texts": [["tháng này"], ["tháng trước"]]},
+                        confidence=0.95)
+    app, _, _ = _q_app(tmp_path, [cmd])
+    out, _ = await _ask(app, "tháng này so với tháng trước")
+    assert out["unknown_period"] is None
+    assert [p.text for p in out["periods"]] == ["tháng này", "tháng trước"]

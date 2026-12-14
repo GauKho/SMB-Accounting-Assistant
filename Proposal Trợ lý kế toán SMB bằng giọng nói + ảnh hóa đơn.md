@@ -80,10 +80,10 @@ Câu hỏi thông thường đi qua tool có tham số của `ledger-mcp`, và s
 
 | Loại câu hỏi | Ví dụ | Cách xử lý |
 | --- | --- | --- |
-| Tổng hợp | "Tháng này chi bao nhiêu cho văn phòng phẩm?" | `query_summary(date_from, date_to, category, group_by)`, SQL có tham số ở server |
+| Tổng hợp | "Tháng này chi bao nhiêu cho văn phòng phẩm?", "Danh mục nào chi nhiều nhất năm nay?" | `query_summary(date_from, date_to, category, group_by)`, SQL có tham số ở server; nhiều nhất/ít nhất theo một chiều lấy dòng đầu của `group_by` |
 | Tra cứu | "Hoá đơn của công ty X tháng trước" | `list_entries(vendor, date_from, date_to, limit)`, trả `entries` và `total` |
 | Quy định | "Hóa đơn thiếu MST người mua có hợp lệ không?" | `search_rules(query)` trả đoạn văn kèm số Điều/Khoản để trích dẫn |
-| Hỏi tự do | "So sánh chi quý 3 và quý 2 theo danh mục" | Nhánh SQL: `gen_sql` viết một câu `SELECT` trên view báo cáo; `ledger.run_report` kiểm tra bằng sqlglot, ép `LIMIT`, chạy trên kết nối chỉ đọc chỉ thấy view báo cáo; lỗi thì đưa lại cho `gen_sql` sửa, tối đa 3 lần (A.10) |
+| Hỏi tự do | "So sánh chi quý 3 và quý 2 theo danh mục" | Nhánh SQL: `gen_sql` viết một câu `SELECT` trên view báo cáo; `ledger.run_report` kiểm tra bằng sqlglot, ép `LIMIT`, chạy trên kết nối chỉ đọc chỉ thấy view báo cáo; lỗi thì đưa lại cho `gen_sql` sửa, tối đa 3 lần (A.10); `answer_report` trả lời theo số dòng kết quả: 1–3 dòng là câu chữ có số chép từ bảng, code kiểm khớp từng ô; nhiều hơn là nhận xét bằng lời không có số, rồi bảng do code in (A.11) |
 
 **Thời gian tiếng Việt.** Cụm như "tháng trước", "quý 3", "đầu tuần" được chuẩn hóa thành khoảng ngày bằng hàm tất định (biết ngày hiện tại và múi giờ), không để LLM tự tính ngày.
 
@@ -157,7 +157,7 @@ Cần kiểm tra license từng dataset trước khi công bố repo; không dù
 | Hạng mục | Chốt | Ghi chú |
 | --- | --- | --- |
 | Môi trường | Windows, Python 3.11, một venv; không Docker, không WSL | `langchain` 1.5 và `langgraph` 1.3 cần Python từ 3.11 |
-| Phiên bản | `requirements.txt` cố định bằng `==`: `langchain==1.5.3`, `langchain-core==1.9.2`, `langgraph==1.3.0`, `langchain-mcp-adapters==0.3.2`, `mcp==1.30.0`, `langgraph-checkpoint-sqlite==3.1.3`, `langchain-community==0.4.2`, `faiss-cpu==1.16.1`, `pydantic-settings==2.16.4`; `supabase==2.34.1` chỉ khi `FILE_STORE=supabase` | Bản trên PyPI ngày 09/12/2026 |
+| Phiên bản | `requirements.txt` cố định bằng `==`: `langchain==1.5.3`, `langchain-core==1.9.2`, `langgraph==1.3.0`, `langchain-mcp-adapters==0.3.2`, `mcp==1.30.0`, `langgraph-checkpoint-sqlite==3.1.3`, `langchain-community==0.4.2`, `faiss-cpu==1.16.1`, `pydantic-settings==2.16.4`, `sqlglot==30.40.0` (kiểm câu SQL nhánh hỏi tự do); `supabase==2.34.1` chỉ khi `FILE_STORE=supabase` | Bản trên PyPI ngày 09/12/2026 |
 | MCP server | `FastMCP` của `mcp==1.30.0` | `langchain-mcp-adapters` 0.3.2 cần `mcp<2`, nên chưa dùng `MCPServer` của mcp 2.x |
 | Transport MCP | stdio; backend khởi chạy 4 server lúc khởi động và giữ phiên mở (A.3) | Không mở cổng mạng; mỗi server nạp model một lần |
 | Cơ sở dữ liệu | SQLite: `data/ledger.db` (sổ cái), `data/checkpoints.db` (checkpoint), `data/rag/` (FAISS và record manager) | Mỗi file chỉ một tiến trình ghi; không phải cài máy chủ CSDL (A.14) |
@@ -368,7 +368,7 @@ Sáu phase, mỗi phase kết thúc bằng một thứ chạy được và một
 | 2a. Luồng ghi sổ từ hóa đơn điện tử | Tuần 2 | `invoice-mcp` (XML, PDF có lớp chữ), `ledger-mcp` có contract test; StateGraph, `check_duplicate`, `gate`, `human_review`, `db/schema.sql`, `AsyncSqliteSaver`, `FileStore` bản local; tám luật A.4; lệnh gõ chữ từ CLI; log `stage` | Từ CLI: ghi được hóa đơn XML/PDF; ca nghi ngờ dừng ở bước duyệt và chạy tiếp được sau approve, edit, reject; ghi lại cùng hóa đơn không bị trùng |
 | 2b. Giọng nói và ảnh | Sau 2a, khi có kết quả đo ở phase 1 | `speech-mcp` cho lệnh nói; đọc ảnh và PDF scan bằng VLM trong `invoice-mcp`; chỉ thay đầu vào, không đổi sổ và graph | Lệnh nói và ảnh hóa đơn đi qua cùng luồng 2a; WER và độ chính xác trường đạt mức đã chốt ở phase 1 |
 | 3. Truy vấn và trace | Đầu tuần 3 | `qa_agent` tự chọn tool đọc (A.1), `query_summary`, `list_entries`, hỏi quy định qua agent; khung chat `agent.chat` chạy agent và MCP server thật trên sổ demo; thử `FILE_STORE=supabase`; Langfuse Cloud và test che MST/SĐT | Trả lời được câu tổng hợp, tra cứu và quy định; trace không còn MST |
-| 3b. Câu hỏi tự do | Sau phase 3 | Nhánh `gen_sql` với `run_report`, view báo cáo và `set_authorizer` cho câu so sánh, xếp hạng (`truy_van_tu_do`); trước đó agent trả lời chưa hỗ trợ | Trả lời được câu so sánh giữa các kỳ và xếp hạng bằng SQL chỉ đọc |
+| 3b. Câu hỏi tự do | Sau phase 3 | Nhánh `gen_sql` với `run_report`, view báo cáo và `set_authorizer` cho câu so sánh, xếp hạng (`truy_van_tu_do`); đã làm 15/12/2026; câu nhiều nhất/ít nhất theo một chiều đi `query_summary` | Trả lời được câu so sánh giữa các kỳ và xếp hạng bằng SQL chỉ đọc |
 | 4. Dữ liệu và đánh giá | Cuối tuần 3 | 200 hóa đơn GTGT giả (ảnh, PDF có bảng, XML), 300 câu lệnh, 100 mẫu đầu-cuối, 50 câu hỏi tự do, tập câu hỏi quy định; `eval/run_eval.py`; ablation ở mục 7.2 | Có bảng kết quả theo mục 7; đã kiểm lại ngưỡng 0,7 |
 | 5. Demo và đóng gói | Tuần 4 | `api.py` và `demo_ui.py` (A.7); README hướng dẫn cài trên Windows (venv, `.env`; Supabase nếu dùng), sơ đồ kiến trúc, bảng kết quả, failure cases; video demo 1–2 phút | Máy khác làm theo README chạy được bằng hai lệnh; repo công khai, có video |
 
@@ -779,7 +779,8 @@ Mọi tool có hợp đồng cố định về vào, ra và lỗi; bảng này l
 | `ledger.query_summary` | `date_from?`, `date_to?`, `category?`, `group_by` (none, category, month, vendor) | `rows`, `date_from`, `date_to` | `BAD_RANGE`, `BAD_GROUP_BY`, `BAD_CATEGORY` | Không ghi |
 | `ledger.list_entries` | `vendor?`, `seller_tax_id?`, `invoice_symbol?`, `invoice_number?`, `date_from?`, `date_to?`, `limit` 1–50; vendor khớp một phần, không phân biệt hoa thường và dấu; số hóa đơn bỏ số 0 đầu | `entries` (kèm `version`), `total` | `BAD_RANGE` | Không ghi · có từ 2a (`check_duplicate`, `find_entry`) |
 | `ledger.list_categories` | — | tên các danh mục | — | Không ghi · có từ 2a (`classify`) |
-| ledger.run\_report | sql (một câu SELECT trên view báo cáo), tenant\_id (do graph điền) | columns, rows (≤ 200), truncated | SQL\_PARSE, SQL\_REJECTED, SQL\_ERROR, SQL\_TIMEOUT (quay lại gen\_sql, không qua RetryPolicy) | Không ghi · kết nối `mode=ro` + `set_authorizer` |
+| ledger.run\_report | sql (một câu SELECT trên view báo cáo; loại SQL theo REPORT\_DIALECT, hiện chỉ sqlite) | columns, rows (≤ 200), truncated | SQL\_PARSE, SQL\_REJECTED, SQL\_ERROR, SQL\_TIMEOUT (quay lại gen\_sql, không qua RetryPolicy), REPORT\_DB\_UNSUPPORTED | Không ghi · kết nối `mode=ro` + `set_authorizer` |
+| ledger.report\_schema | — | tên view, cột, kiểu và nghĩa cột (tiền là đồng) | — | Không ghi · `gen_sql` đọc một lần, cache |
 | `regulation.search_rules` | `query`, `top_k` = 5 | `[{source, van_ban, dieu, khoan, chunk_id, text, score, sua_doi, sua_doi_boi, bai_bo}]` | `NO_RESULT` | Không ghi |
 
 Mọi tool báo lỗi bằng `raise ToolError("MÃ_LỖI: mô tả")`, cách SDK dành cho lỗi mà model cần đọc: client nhận kết quả với `is_error=True` và không có exception ở phía gọi. Mã lỗi nằm ở đầu thông điệp, còn `retryable` suy ra từ một danh sách mã tạm thời dùng chung (`ASR_TIMEOUT`, `MODEL_TIMEOUT`, `DB_ERROR`), để node phân biệt thử lại có giới hạn với dừng và báo người dùng. Lỗi không lường trước chỉ trả thông điệp chung `Error executing tool <tên>`, nên không dùng để mang lỗi nghiệp vụ. Tiền là số nguyên đồng, ngày là chuỗi ISO, tham số đường dẫn chỉ nhận URI trong thư mục cho phép.
@@ -1274,8 +1275,8 @@ Bạn phân loại lệnh của chủ cửa hàng nhỏ gửi cho trợ lý kế
 Intent:
 - ghi_chung_tu: ghi hóa đơn/chứng từ mới, thường kèm ảnh.
 - sua_ban_ghi: sửa bản ghi đã có; nội dung sửa đưa vào patch.
-- truy_van_tong_hop: một con số hoặc một danh sách trong một khoảng thời gian, có thể theo danh mục hoặc nhà cung cấp.
-- truy_van_tu_do: so sánh giữa các kỳ, xếp hạng, tỉ lệ, hoặc nhiều điều kiện cùng lúc.
+- truy_van_tong_hop: một con số hoặc một danh sách trong một khoảng thời gian, có thể theo danh mục hoặc nhà cung cấp; cả câu nhiều nhất/ít nhất theo một chiều (danh mục, tháng, nhà cung cấp).
+- truy_van_tu_do: so sánh giữa các kỳ, tỉ lệ, theo mặt hàng trên hóa đơn, hoặc nhiều điều kiện cùng lúc.
 - hoi_quy_dinh: hỏi quy định hóa đơn/thuế, không cần số liệu trong sổ.
 - huy_thao_tac: hủy việc đang chờ.
 - ngoai_pham_vi: không liên quan sổ chi phí hay hóa đơn của cửa hàng.
@@ -1358,7 +1359,7 @@ async def gen_sql(s: AgentState) -> dict:
     return {'sql': draft.sql, 'sql_explain': draft.explain, 'sql_attempts': s.sql_attempts + 1}
 
 async def run_sql(s: AgentState) -> dict:
-    r = await call('ledger.run_report', sql=s.sql, tenant_id=tenant_of(s.user_id))   # tenant do code điền, LLM không chạm
+    r = await call('ledger.run_report', sql=s.sql)        # MVP một cửa hàng: không có tenant_id
     return {'report': r}                                   # lỗi SQL_* không thử lại bằng RetryPolicy, trả về để gen_sql sửa
 
 def after_sql(s: AgentState) -> str:
@@ -1454,9 +1455,9 @@ def only_views(action, arg1, arg2, db_name, source):       # sqlite3 gọi hàm 
     return sqlite3.SQLITE_DENY
 
 @mcp.tool()
-def run_report(sql: str, tenant_id: str) -> dict:
-    """Chạy một câu SELECT trên view báo cáo. Chỉ đọc; tenant_id do graph điền, không do LLM."""
-    safe_sql = check_report_sql(sql)                           # tenant_id: MVP một cửa hàng, giữ cho sau MVP
+def run_report(sql: str) -> dict:
+    """Chạy một câu SELECT trên view báo cáo (cột tiếng Anh, không có cột MST). Chỉ đọc."""
+    safe_sql = check_report_sql(sql, settings.report_dialect)  # dialect: REPORT_DIALECT, hiện chỉ sqlite
     deadline = time.monotonic() + 3
     conn = connect(settings.database_path, readonly=True)    # mode=ro (A.14)
     conn.set_authorizer(only_views)
@@ -1492,7 +1493,7 @@ Hóa đơn điện tử theo NĐ 254 có bản gốc là file XML; PDF chỉ là
 | `execute_sql` | `run_sql` → `ledger.run_report` | Repo chạy mọi câu SQL bằng session đầy đủ quyền. Proposal kiểm tra bằng sqlglot, ép LIMIT, kết nối `mode=ro`, `set_authorizer`, timeout |
 | `execute_sql_router` + `regenerate_query` | `after_sql` → `gen_sql` | Repo viết lại câu hỏi mà không đưa lỗi SQL vào; proposal đưa SQL cũ và thông báo lỗi để model sửa đúng chỗ |
 | `check_attempts_router` + `end_max_iterations` | `sql_attempts` + `MAX_SQL` | Giữ nguyên ý; bộ đếm nằm trong state chung (A.10) |
-| `generate_human_readable_answer` | `compose_reply` | Template hiện bảng kết quả kèm `sql_explain`; số liệu không qua LLM |
+| `generate_human_readable_answer` | `answer_report` | Repo để LLM viết lại cả bảng; proposal trả lời theo số dòng kết quả: 1–3 dòng là câu chữ có số chép từ bảng, code kiểm khớp từng ô; nhiều hơn là nhận xét bằng lời không có số, rồi bảng do code in; số sai thì bỏ câu chữ và in bảng; luôn kèm `sql_explain` |
 | `get_database_schema` (toàn bộ DB) | `report_schema()` bên dưới | Chỉ mô tả view cho phép, kèm comment cột |
 | `drawing_chart` | Tùy chọn ở giao diện Streamlit | Vẽ khi kết quả có đúng hai cột nhãn và số |
 
@@ -1571,7 +1572,7 @@ CREATE VIEW IF NOT EXISTS v_invoice_items AS     -- comment của cột giữ tr
 ```python
 COLUMN_NOTES = {'thanh_tien': 'thành tiền trước thuế, đơn vị đồng', 'tong_tien': 'tổng thanh toán, đơn vị đồng'}
 
-def report_schema(conn) -> str:                       # phục vụ qua resource ledger://report_schema
+def report_schema(conn) -> str:                       # phục vụ qua tool report_schema() của ledger-mcp
     lines = []
     for v in sorted(ALLOWED_VIEWS):
         lines.append(f'View: {v}')
@@ -1901,3 +1902,4 @@ Ghi thay đổi so với bản đã chốt, kèm lý do. Thay đổi phát sinh 
 | 14/12/2026 | `query_summary` nhận `date_from`, `date_to`, `group_by` (none, category, month, vendor); `list_entries` trả `entries` và `total`, vendor khớp một phần không phân biệt hoa thường và dấu, số hóa đơn bỏ số 0 đầu (cả khi kiểm trùng) (4.1, A.3) | Agent cần biết còn bao nhiêu bút toán; người dùng gõ tên và số hóa đơn không đầy đủ |
 | 14/12/2026 | Khoảng thời gian chuẩn hóa bằng code (`core/periods.py`); `list_categories` là tool đọc của `qa_agent`; câu trả lời được code kiểm: số không có trong kết quả tool hoặc thiếu Điều/Khoản thì thêm cảnh báo (A.1, A.10) | LLM không tự tính ngày; giảm số bịa |
 | 14/12/2026 | Trace bằng Langfuse Cloud, che MST/SĐT bằng hook `mask_otel_spans` lúc export; score từ bước duyệt để phase 4 (A.9) | Langfuse 5.x bỏ tham số `mask`; tự host cần Docker |
+| 15/12/2026 | Phase 3b: nhánh `gen_sql` → `run_report` (sqlglot, `mode=ro`, `set_authorizer`, ngắt 3 giây) trên view `v_entries`, `v_invoice_items` (cột tiếng Anh, không MST); `report_schema` là tool; bỏ `tenant_id`; `REPORT_DIALECT` chừa cho DB khác; `answer_report` trả lời theo số dòng; câu nhiều nhất/ít nhất theo một chiều đi `query_summary`; thêm `sqlglot` (4.1, 6, 9, A.3, A.10, A.11) | Số trong câu trả lời luôn kiểm được với bảng; câu ngắn đọc tự nhiên và sau này đọc bằng giọng nói; câu xếp hạng đơn giản không cần SQL tự do |
