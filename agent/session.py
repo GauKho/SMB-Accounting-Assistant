@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import time
 import uuid
 from contextlib import AsyncExitStack
@@ -20,6 +21,24 @@ from core.file_store import make_file_store
 from observability import setup_tracing
 
 ALLOWED_SUFFIXES = {".xml", ".pdf"}
+
+
+def ignore_close_errors() -> None:
+    """Hide the Windows ProactorEventLoop noise printed when a peer already closed an HTTP socket
+    ("Exception in callback _ProactorBasePipeTransport._call_connection_lost"): OSError raised by
+    shutdown() during cleanup. Every other loop error is still reported."""
+    loop = asyncio.get_running_loop()
+    previous = loop.get_exception_handler()
+
+    def handler(loop, context):
+        if isinstance(context.get("exception"), OSError) and "_call_connection_lost" in context.get("message", ""):
+            return
+        if previous is not None:
+            previous(loop, context)
+        else:
+            loop.default_exception_handler(context)
+
+    loop.set_exception_handler(handler)
 
 
 class UsageError(Exception):

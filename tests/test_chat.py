@@ -113,3 +113,27 @@ async def test_chat_demo_without_db_tells_seed_command(tmp_path, monkeypatch):
     code = await run_chat(["--demo"], read_line=lambda: "/thoat", write=out.append,
                           settings=Settings(_env_file=None))
     assert code == 2 and out == ["Chưa có sổ demo. Chạy: .\\.venv\\Scripts\\python -m scripts.seed_ledger"]
+
+
+async def test_close_error_filter_hides_only_proactor_close_noise(caplog):
+    import asyncio
+
+    from agent.session import ignore_close_errors
+
+    loop = asyncio.get_running_loop()
+    old = loop.get_exception_handler()
+    ignore_close_errors()
+    try:
+        with caplog.at_level("ERROR", logger="asyncio"):
+            loop.call_exception_handler({
+                "message": "Exception in callback _ProactorBasePipeTransport._call_connection_lost(None)",
+                "exception": ConnectionResetError(10054, "An existing connection was forcibly closed")})
+            assert caplog.records == []
+            loop.call_exception_handler({"message": "Task exception was never retrieved",
+                                         "exception": ConnectionResetError(10054, "reset")})
+            loop.call_exception_handler({
+                "message": "Exception in callback _ProactorBasePipeTransport._call_connection_lost(None)",
+                "exception": ValueError("other bug")})
+        assert len(caplog.records) == 2
+    finally:
+        loop.set_exception_handler(old)

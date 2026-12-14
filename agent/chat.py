@@ -17,7 +17,8 @@ from typing import Callable
 
 os.environ.setdefault("LOG_STDERR_LEVEL", "WARNING")  # the console shows replies; logs go to LOG_DIR
 
-from agent.session import AgentSession, TurnResult, UsageError, describe_pending, parse_edits  # noqa: E402
+from agent.session import (AgentSession, TurnResult, UsageError, describe_pending,  # noqa: E402
+                           ignore_close_errors, parse_edits)
 from config import Settings  # noqa: E402
 
 HELP = ("Gõ câu hỏi, hoặc /file <đường dẫn> [câu lệnh] để ghi hóa đơn. "
@@ -122,6 +123,7 @@ async def chat_loop(session: AgentSession, read_line: Callable[[], str], write: 
 
 async def run_chat(argv: list[str], *, read_line: Callable[[], str], write: Callable[[str], None],
                    settings: Settings | None = None, brain=None, qa=None) -> int:
+    ignore_close_errors()
     p = argparse.ArgumentParser(prog="agent.chat", description="Khung chat với trợ lý kế toán.")
     p.add_argument("--demo", action="store_true", help="dùng sổ demo data/ledger_demo.db")
     args = p.parse_args(argv)

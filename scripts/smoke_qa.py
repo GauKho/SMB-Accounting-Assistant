@@ -50,9 +50,10 @@ def _vnd(n: int) -> str:
 
 
 async def run(questions: list[dict], db: Path) -> None:
-    from agent.session import AgentSession
+    from agent.session import AgentSession, ignore_close_errors
     from config import Settings
 
+    ignore_close_errors()
     s = Settings()
     s.database_path, s.checkpoint_path = db, Path("data/checkpoints_demo.db")
     tools_ok = sql_ok = sql_n = 0
