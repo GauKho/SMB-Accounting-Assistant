@@ -194,28 +194,28 @@ def test_list_entries_filters_and_limit(tmp_path):
     ledger.add_entry(a, "dien_nuoc", "k-a", "actor", [])
     ledger.add_entry(b, "van_chuyen", "k-b", "actor", [])
 
-    all_entries = ledger.list_entries()
+    all_entries = ledger.list_entries()["entries"]
     assert len(all_entries) == 2
     expected_keys = {
         "id", "invoice_id", "entry_date", "category", "subtotal", "vat_amount",
         "total_amount", "total_mismatch", "note", "version", "vendor",
-        "invoice_symbol", "invoice_number", "seller_tax_id",
+        "invoice_symbol", "invoice_number",
     }
     assert set(all_entries[0]) == expected_keys
 
-    by_tax = ledger.list_entries(seller_tax_id="0101234567")
+    by_tax = ledger.list_entries(seller_tax_id="0101234567")["entries"]
     assert len(by_tax) == 2
-    by_symbol = ledger.list_entries(invoice_symbol="S1")
+    by_symbol = ledger.list_entries(invoice_symbol="S1")["entries"]
     assert len(by_symbol) == 1 and by_symbol[0]["invoice_number"] == "N001"
-    by_number = ledger.list_entries(invoice_number="N002")
+    by_number = ledger.list_entries(invoice_number="N002")["entries"]
     assert len(by_number) == 1 and by_number[0]["vendor"] == "Cong ty B"
-    by_vendor = ledger.list_entries(vendor="Cong ty A")
+    by_vendor = ledger.list_entries(vendor="Cong ty A")["entries"]
     assert len(by_vendor) == 1 and by_vendor[0]["invoice_symbol"] == "S1"
-    by_date = ledger.list_entries(date_from="2026-06-11")
+    by_date = ledger.list_entries(date_from="2026-06-11")["entries"]
     assert len(by_date) == 1 and by_date[0]["entry_date"] == "2026-06-15"
-    by_date_to = ledger.list_entries(date_to="2026-06-10")
+    by_date_to = ledger.list_entries(date_to="2026-06-10")["entries"]
     assert len(by_date_to) == 1 and by_date_to[0]["entry_date"] == "2026-06-10"
-    limited = ledger.list_entries(limit=1)
+    limited = ledger.list_entries(limit=1)["entries"]
     assert len(limited) == 1
 
     with pytest.raises(DomainError) as exc:
@@ -247,3 +247,95 @@ def test_add_entry_rejects_malformed_seller_tax_id(tmp_path):
         ledger.add_entry(inv, "dien_nuoc", "key-bad-mst", "actor", [])
     assert exc.value.code == "INVALID_INVOICE"
     assert ledger.conn.execute("SELECT COUNT(*) FROM entries").fetchone()[0] == 0
+
+
+
+def _three_entries(tmp_path):
+    """2 van_chuyen in Nov 2026 (ABC 1.100.000 + XYZ 2.200.000 incl. VAT) and 1 dien_nuoc in Dec 2026."""
+    ledger = _ledger(tmp_path)
+    rows = [("Công ty TNHH Vận Tải ABC", "0000123", "2026-11-05", "van_chuyen", 1_000_000),
+            ("Cty XYZ", "0000124", "2026-11-20", "van_chuyen", 2_000_000),
+            ("Điện lực HN", "0000125", "2026-12-02", "dien_nuoc", 500_000)]
+    for vendor, number, day, cat, amount in rows:
+        inv = _valid_invoice(number).model_copy(update={
+            "seller_name": vendor, "invoice_date": day, "subtotal": amount, "vat_amount": amount // 10,
+            "total_amount": amount + amount // 10, "lines": [], "vat_rate": 0.1})
+        ledger.add_entry(inv, cat, f"k-{number}", "actor", [])
+    return ledger
+
+
+def test_query_summary_none_totals_all(tmp_path):
+    out = _three_entries(tmp_path).query_summary()
+    assert out["rows"] == [{"key": None, "count": 3, "subtotal": 3_500_000, "vat_amount": 350_000, "total_amount": 3_850_000}]
+
+
+def test_query_summary_group_by_category_month_vendor(tmp_path):
+    ledger = _three_entries(tmp_path)
+    by_cat = {r["key"]: r["total_amount"] for r in ledger.query_summary(group_by="category")["rows"]}
+    assert by_cat == {"van_chuyen": 3_300_000, "dien_nuoc": 550_000}
+    by_month = {r["key"]: r["count"] for r in ledger.query_summary(group_by="month")["rows"]}
+    assert by_month == {"2026-11": 2, "2026-12": 1}
+    by_vendor = {r["key"]: r["total_amount"] for r in ledger.query_summary(group_by="vendor")["rows"]}
+    assert by_vendor["Cty XYZ"] == 2_200_000 and len(by_vendor) == 3
+
+
+def test_query_summary_filters_dates_and_category(tmp_path):
+    out = _three_entries(tmp_path).query_summary(date_from="2026-11-01", date_to="2026-11-30", category="van_chuyen")
+    assert out["rows"][0]["count"] == 2 and out["date_from"] == "2026-11-01" and out["date_to"] == "2026-11-30"
+
+
+def test_query_summary_empty_ledger_returns_no_rows(tmp_path):
+    assert _ledger(tmp_path).query_summary(group_by="category")["rows"] == []
+
+
+@pytest.mark.parametrize("kwargs,code", [
+    ({"date_from": "2026-12-01", "date_to": "2026-11-01"}, "BAD_RANGE"),
+    ({"date_from": "2026-13-01"}, "BAD_RANGE"),
+    ({"group_by": "tuan"}, "BAD_GROUP_BY"),
+    ({"category": "khong_co"}, "BAD_CATEGORY"),
+])
+def test_query_summary_errors(tmp_path, kwargs, code):
+    with pytest.raises(DomainError) as exc:
+        _ledger(tmp_path).query_summary(**kwargs)
+    assert exc.value.code == code
+
+
+def test_list_entries_vendor_partial_case_insensitive(tmp_path):
+    assert len(_three_entries(tmp_path).list_entries(vendor="abc")["entries"]) == 1
+
+
+def test_list_entries_vendor_wildcards_are_literal(tmp_path):
+    ledger = _three_entries(tmp_path)
+    assert ledger.list_entries(vendor="%")["entries"] == []
+    assert ledger.list_entries(vendor="_")["entries"] == []
+
+
+def test_list_entries_invoice_number_ignores_leading_zeros(tmp_path):
+    ledger = _three_entries(tmp_path)
+    assert len(ledger.list_entries(invoice_number="123")["entries"]) == 1
+    assert len(ledger.list_entries(invoice_number="0123")["entries"]) == 1
+
+
+@pytest.mark.parametrize("limit", [0, -1])
+def test_list_entries_negative_or_zero_limit_rejected(tmp_path, limit):
+    with pytest.raises(DomainError) as exc:
+        _ledger(tmp_path).list_entries(limit=limit)
+    assert exc.value.code == "BAD_RANGE"
+
+
+def test_list_entries_total_counts_before_limit(tmp_path):
+    out = _three_entries(tmp_path).list_entries(limit=1)
+    assert len(out["entries"]) == 1 and out["total"] == 3
+
+
+def test_add_entry_duplicate_ignores_leading_zeros(tmp_path):
+    ledger = _three_entries(tmp_path)
+    inv = _valid_invoice("123").model_copy(update={"seller_name": "Công ty TNHH Vận Tải ABC"})
+    with pytest.raises(DomainError) as exc:
+        ledger.add_entry(inv, "van_chuyen", "k-new", "actor", [])
+    assert exc.value.code == "DUPLICATE_INVOICE"
+
+
+@pytest.mark.parametrize("vendor", ["điện lực", "ĐIỆN LỰC", "dien luc"])
+def test_list_entries_vendor_matches_vietnamese_case_and_accents(tmp_path, vendor):
+    assert len(_three_entries(tmp_path).list_entries(vendor=vendor)["entries"]) == 1

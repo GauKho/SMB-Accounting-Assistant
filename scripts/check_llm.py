@@ -97,6 +97,25 @@ def check_tool_calling(llm: ChatOpenAI) -> tuple[bool, str, str | None]:
     return True, f"tool-calling check PASS (tool={name}, args={args})", model_name
 
 
+def mul(a: int, b: int) -> int:
+    """Multiply two integers."""
+    return a * b
+
+
+def check_multi_step_tools(llm) -> tuple[bool, str]:
+    """Check 3 (Phase 3 qa_agent): the model must chain two tool calls in a create_agent loop."""
+    from langchain.agents import create_agent
+    from langchain_core.messages import ToolMessage
+
+    agent = create_agent(llm, [add, mul], system_prompt="Always use the tools for arithmetic; never compute yourself.")
+    out = agent.invoke({"messages": [{"role": "user", "content": "Compute (2+3)*4 using the add tool, then the mul tool."}]})
+    used = [m.name for m in out["messages"] if isinstance(m, ToolMessage)]
+    final = out["messages"][-1].content
+    if "add" in used and "mul" in used and "20" in str(final):
+        return True, f"multi-step tool check PASS (tools={used})"
+    return False, f"multi-step tool check FAILED (tools={used}, final={str(final)[:80]!r})"
+
+
 def check_structured_output(llm: ChatOpenAI) -> tuple[bool, str]:
     """Check 2: model must return validated structured output."""
     # Use function_calling because tool-calling is already a Phase 0 gate and
@@ -153,6 +172,12 @@ def main() -> None:
         sys.exit(1)
     print(structured_msg)
 
+    try:
+        multi_ok, multi_msg = check_multi_step_tools(llm)
+    except Exception as exc:
+        multi_ok, multi_msg = False, f"multi-step tool check: FAIL ({exc})"
+    print(multi_msg)
+
     if model_name:
         print(f"model_name={model_name}")
     else:
@@ -160,7 +185,7 @@ def main() -> None:
         print("ERROR: endpoint did not return model name in response metadata", file=sys.stderr)
         sys.exit(1)
 
-    if tool_ok and structured_ok:
+    if tool_ok and structured_ok and multi_ok:
         print("LLM endpoint check: PASS")
         sys.exit(0)
 

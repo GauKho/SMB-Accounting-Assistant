@@ -318,13 +318,13 @@ async def test_list_entries_basic(tmp_path):
         })
         assert success
         raw = await tools["list_entries"].ainvoke({})
-        result = _parse_tool_result(raw)
+        result = _parse_tool_result(raw)["entries"]
         assert len(result) >= 1
         entry = result[0]
         expected_keys = {
             "id", "invoice_id", "entry_date", "category", "subtotal", "vat_amount",
             "total_amount", "total_mismatch", "note", "version", "vendor",
-            "invoice_symbol", "invoice_number", "seller_tax_id",
+            "invoice_symbol", "invoice_number",
         }
         assert set(entry) == expected_keys, f"Got keys {set(entry)}, expected {expected_keys}"
     finally:
@@ -352,10 +352,10 @@ async def test_list_entries_filter_by_seller_tax_id(tmp_path):
         })
         assert success
         raw = await tools["list_entries"].ainvoke({"seller_tax_id": "0101234567"})
-        result = _parse_tool_result(raw)
+        result = _parse_tool_result(raw)["entries"]
         assert len(result) == 2, f"Expected 2 entries, got {len(result)}"
         for entry in result:
-            assert entry.get("seller_tax_id") == "0101234567"
+            assert "seller_tax_id" not in entry  # filter only; MST never returned (goes to the LLM)
     finally:
         await stack.aclose()
 
@@ -370,7 +370,7 @@ async def test_list_entries_filter_by_invoice_symbol(tmp_path):
         })
         assert success
         raw = await tools["list_entries"].ainvoke({"invoice_symbol": "1C26TAA"})
-        result = _parse_tool_result(raw)
+        result = _parse_tool_result(raw)["entries"]
         assert len(result) >= 1
         for entry in result:
             assert entry.get("invoice_symbol") == "1C26TAA"
@@ -388,7 +388,7 @@ async def test_list_entries_filter_by_date_range(tmp_path):
         })
         assert success
         raw = await tools["list_entries"].ainvoke({"date_from": "2026-06-01", "date_to": "2026-06-30"})
-        result = _parse_tool_result(raw)
+        result = _parse_tool_result(raw)["entries"]
         assert len(result) >= 1
         for entry in result:
             assert entry.get("entry_date") >= "2026-06-01"
@@ -563,3 +563,21 @@ async def test_server_env_paths_resolve_against_agent_cwd(tmp_path, monkeypatch)
     settings = Settings(_env_file=None)
     assert Path(server_env("ledger", settings)["DATABASE_PATH"]) == tmp_path / "data" / "ledger.db"
     assert Path(server_env("invoice", settings)["FILES_DIR"]) == tmp_path / "data" / "files"
+
+
+
+async def test_query_summary_tool_contract(tmp_path):
+    """query_summary over stdio: totals by category, BAD_GROUP_BY comes back as an error."""
+    tools, stack = await _get_tools(tmp_path)
+    try:
+        success, _ = await _call_tool(tools, "add_entry", {
+            "invoice": _valid_invoice(), "category": "dien_nuoc",
+            "idempotency_key": "key-1", "actor": "actor", "reasons": []
+        })
+        assert success
+        result = _parse_tool_result(await tools["query_summary"].ainvoke({"group_by": "category"}))
+        assert result["rows"][0]["key"] == "dien_nuoc" and result["rows"][0]["count"] == 1
+        with pytest.raises(Exception, match="BAD_GROUP_BY"):
+            await tools["query_summary"].ainvoke({"group_by": "tuan"})
+    finally:
+        await stack.aclose()

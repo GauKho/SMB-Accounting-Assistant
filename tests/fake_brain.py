@@ -11,8 +11,10 @@ class FakeBrain:
         self.commands = list(commands)
         self.pick = CategoryPick(name=category, confidence=conf)
         self.classify_calls = 0
+        self.texts: list[str] = []
 
     async def parse_intent(self, text: str) -> ParsedCommand:
+        self.texts.append(text)
         return self.commands.pop(0)
 
     async def classify(self, invoice, categories):

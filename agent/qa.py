@@ -1,0 +1,149 @@
+"""qa_agent (spec 5.4): a ReAct agent over read-only tools, plus code checks on its answer."""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+from typing import Protocol
+
+import httpx
+import openai
+from langchain.agents import create_agent
+from langchain.agents.middleware import ModelCallLimitMiddleware
+from langchain.agents.middleware.model_call_limit import ModelCallLimitExceededError
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from pydantic import BaseModel
+
+from core.periods import DateRange
+
+PROMPT = (Path(__file__).parent / "prompts" / "qa_agent.md").read_text(encoding="utf-8")
+MAX_MODEL_CALLS = 6
+
+# Amounts: 1.250.000 / 1,250,000 / 1250000. Numbers glued to "/" (254/2026) are document numbers.
+_SCALED_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*(triệu|tỷ|nghìn)", re.IGNORECASE)
+_SCALE = {"nghìn": 1_000, "triệu": 1_000_000, "tỷ": 1_000_000_000}
+SOURCE_KEYS = frozenset({"subtotal", "vat_amount", "total_amount", "count", "total"})  # ids, MST, invoice no. are not
+_NUMBER_RE = re.compile(r"(?<![\d/])\d{1,3}(?:[.,]\d{3})+(?![\d/])|(?<![\d/.,])\d{4,}(?![\d/])")
+
+
+def default_model(settings):
+    """The real chat model for qa_agent; its generations show up as "answer-question" in traces."""
+    from langchain_openai import ChatOpenAI
+
+    return ChatOpenAI(base_url=settings.llm_base_url, api_key=settings.llm_api_key, model=settings.llm_model,
+                      temperature=0, name="answer-question")
+
+
+class QAResult(BaseModel):
+    reply: str
+    tools_used: list[str] = []
+    outcome: str | None = None  # None, warn:UNSOURCED_NUMBER, warn:NO_CITATION, error:QA_LIMIT, error:LLM_UNAVAILABLE
+
+
+class QA(Protocol):
+    async def answer(self, question: str, periods: list[DateRange], config: dict | None = None) -> QAResult: ...
+
+
+def _digits(token: str) -> str:
+    return re.sub(r"[.,]", "", token)
+
+
+def _collect(data, out: set) -> None:
+    if isinstance(data, dict):
+        for k, v in data.items():
+            if k in SOURCE_KEYS and isinstance(v, (int, float)) and not isinstance(v, bool):
+                out.add(str(int(v)))
+            else:
+                _collect(v, out)
+    elif isinstance(data, list):
+        for v in data:
+            _collect(v, out)
+
+
+def _rule_hits(tool_outputs: list[str]) -> list[dict]:
+    hits = []
+    for out in tool_outputs:
+        try:
+            data = json.loads(out)
+        except ValueError:
+            continue
+        for item in data if isinstance(data, list) else [data]:
+            if isinstance(item, dict) and item.get("van_ban") and item.get("dieu"):
+                hits.append(item)
+    return hits
+
+
+def check_reply(reply: str, tool_outputs: list[str], rules_called: bool) -> tuple[str, str | None]:
+    """Append a warning (never rewrite) when an amount is not in any tool result, or rules are not cited."""
+    sourced = set()
+    for out in tool_outputs:
+        try:
+            _collect(json.loads(out), sourced)
+        except ValueError:
+            sourced |= {_digits(t) for t in _NUMBER_RE.findall(out)}
+    warnings, outcome = [], None
+    for num, unit in _SCALED_RE.findall(reply):
+        value = round(float(num.replace(",", ".")) * _SCALE[unit.lower()])
+        if not any(abs(value - int(s)) <= _SCALE[unit.lower()] // 100 for s in sourced):  # "1,25 triệu" ~ 1.250.000
+            warnings.append(f"⚠ Số liệu {num} {unit} không có trong kết quả tra sổ, hãy kiểm lại.")
+            outcome = outcome or "warn:UNSOURCED_NUMBER"
+    for token in _NUMBER_RE.findall(reply):
+        digits = _digits(token)
+        if len(digits) == 4 and 1900 <= int(digits) <= 2100 and token == digits:
+            continue  # a year
+        if digits not in sourced:
+            warnings.append(f"⚠ Số liệu {token} không có trong kết quả tra sổ, hãy kiểm lại.")
+            outcome = outcome or "warn:UNSOURCED_NUMBER"
+    hits = _rule_hits(tool_outputs) if rules_called else []
+    if hits:
+        folded = reply.lower()
+
+        def cited(h: dict) -> bool:
+            doc = re.search(r"\d+/\d{4}", h["van_ban"])
+            return h["dieu"].lower() in folded and (doc is None or doc.group() in folded)
+
+        if not any(cited(h) for h in hits):
+            warnings.append("⚠ Câu trả lời chưa trích Điều/Khoản.")
+            outcome = outcome or "warn:NO_CITATION"
+    return (reply + "\n" + "\n".join(warnings) if warnings else reply), outcome
+
+
+def _text(content) -> str:
+    if isinstance(content, str):
+        return content
+    return "".join(b.get("text", "") if isinstance(b, dict) else str(b) for b in content)
+
+
+def _message(question: str, periods: list[DateRange]) -> str:
+    lines = [f"- {p.text}: {p.date_from} đến {p.date_to}" for p in periods] or ["(không có: tính trên toàn bộ sổ)"]
+    return "<periods>\n" + "\n".join(lines) + "\n</periods>\n<question>\n" + question + "\n</question>"
+
+
+class AgentQA:
+    """Real qa_agent. tools: read-only tools only (qa_tools + search_rules)."""
+
+    def __init__(self, model, tools: list, max_model_calls: int = MAX_MODEL_CALLS):
+        self.max_model_calls = max_model_calls
+        self.tool_names = [t.name for t in tools]
+        self.agent = create_agent(model, tools, system_prompt=PROMPT, middleware=[
+            ModelCallLimitMiddleware(run_limit=max_model_calls, exit_behavior="error")])
+
+    async def answer(self, question: str, periods: list[DateRange], config: dict | None = None) -> QAResult:
+        try:
+            out = await self.agent.ainvoke({"messages": [HumanMessage(_message(question, periods))]}, config=config)
+        except ModelCallLimitExceededError:
+            return QAResult(reply=f"Chưa trả lời được câu này (agent dừng sau {self.max_model_calls} bước). Thử hỏi gọn hơn.",
+                            outcome="error:QA_LIMIT")
+        except (openai.APIError, httpx.HTTPError, TimeoutError, ConnectionError):
+            return QAResult(reply="Chưa trả lời được câu này (LLM không phản hồi). Thử hỏi gọn hơn.",
+                            outcome="error:LLM_UNAVAILABLE")
+        msgs = out["messages"]
+        tool_msgs = [m for m in msgs if isinstance(m, ToolMessage)]
+        used = list(dict.fromkeys(m.name for m in tool_msgs))
+        final = next((m for m in reversed(msgs) if isinstance(m, AIMessage)), None)
+        reply, outcome = check_reply(_text(final.content) if final else "", [_text(m.content) for m in tool_msgs],
+                                     rules_called="search_rules" in used)
+        if not used:
+            reply, outcome = reply + "\n⚠ Trả lời không dựa trên tra sổ hay quy định, hãy kiểm lại.", outcome or "warn:NO_TOOL"
+        return QAResult(reply=reply, tools_used=used, outcome=outcome)

@@ -54,6 +54,10 @@ def server_env(name: str, settings: Settings) -> dict[str, str]:
     env: dict[str, str] = {}
     if name == "invoice":
         env["FILES_DIR"] = str(Path(settings.files_dir).resolve())  # relative = agent's cwd
+        env["FILE_STORE"] = settings.file_store
+        if settings.file_store == "supabase":  # the key goes only to the server that reads files
+            env.update(SUPABASE_URL=settings.supabase_url, SUPABASE_KEY=settings.supabase_key,
+                       SUPABASE_BUCKET=settings.supabase_bucket)
     elif name == "ledger":
         env["DATABASE_PATH"] = str(Path(settings.database_path).resolve())
     for key in _THRESHOLD_KEYS:
@@ -96,6 +100,14 @@ async def open_tools(
         for tool in loaded:
             tools[tool.name] = tool
     return tools
+
+
+READ_TOOL_NAMES = frozenset({"query_summary", "list_entries", "list_categories", "search_rules"})
+
+
+def qa_tools(tools: dict[str, BaseTool]) -> list[BaseTool]:
+    """Read-only tools for qa_agent; a tool error becomes a ToolMessage the model reads, not an exception."""
+    return [t.model_copy(update={"handle_tool_error": True}) for name, t in tools.items() if name in READ_TOOL_NAMES]
 
 
 async def call_tool(tool: BaseTool, args: dict) -> Any:

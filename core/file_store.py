@@ -40,3 +40,42 @@ class LocalFileStore:
         if FILENAME_RE.match(name) is None:
             raise DomainError("FILE_NOT_ALLOWED", f"Ten file khong duoc phep: {name!r}")
         return (self.root / name).read_bytes()
+
+
+class SupabaseFileStore:
+    """Same content-addressed names in a private Supabase Storage bucket; URI `supabase:<sha256><suffix>`."""
+
+    def __init__(self, client, bucket: str):
+        self.client, self.bucket = client, bucket
+
+    def save(self, data: bytes, suffix: str) -> str:
+        if suffix not in ALLOWED_SUFFIXES:
+            raise ValueError(f"Duoi file khong ho tro: {suffix!r}")
+        name = f"{hashlib.sha256(data).hexdigest()}{suffix}"
+        try:
+            self.client.storage.from_(self.bucket).upload(name, data)
+        except Exception as exc:
+            text = str(exc)
+            if not ("Duplicate" in text or "409" in text or "already exists" in text):  # same bytes already stored
+                raise DomainError("FILE_STORE_ERROR", f"Supabase upload loi: {type(exc).__name__}") from None
+        return f"supabase:{name}"
+
+    def read(self, uri: str) -> bytes:
+        if not isinstance(uri, str) or not uri.startswith("supabase:"):
+            raise DomainError("FILE_NOT_ALLOWED", f"URI khong ho tro: {uri!r}")
+        name = uri[len("supabase:"):]
+        if FILENAME_RE.match(name) is None:
+            raise DomainError("FILE_NOT_ALLOWED", f"Ten file khong duoc phep: {name!r}")
+        try:
+            return self.client.storage.from_(self.bucket).download(name)
+        except Exception as exc:
+            raise DomainError("FILE_STORE_ERROR", f"Supabase download loi: {type(exc).__name__}") from None
+
+
+def make_file_store(settings) -> LocalFileStore | SupabaseFileStore:
+    if settings.file_store == "supabase":
+        import supabase
+
+        return SupabaseFileStore(supabase.create_client(settings.supabase_url, settings.supabase_key),
+                                 settings.supabase_bucket)
+    return LocalFileStore(settings.files_dir)

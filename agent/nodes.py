@@ -8,13 +8,17 @@ from __future__ import annotations
 
 import hashlib
 import json
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 
+from langchain_core.runnables import RunnableConfig
 from langgraph.types import interrupt
 
 from agent.state import AgentState, Brain, ToolCaller, ToolFailure, TransientToolError, RETRYABLE
 from config import Settings
 from core.accounting_rules import patch_allowed
 from core.einvoice import parse_vnd
+from core.periods import normalize_period
 from core.schemas import HEADER_FIELDS, KEY_FIELDS, CategoryPick, CheckResult, Invoice
 from logs import log_event
 
@@ -31,7 +35,12 @@ def parse_money_edit(value) -> int:
     if amount is None or amount < 0:
         raise ValueError(str(value))
     return amount
-UNSUPPORTED_INTENTS = frozenset({"truy_van_tong_hop", "truy_van_tu_do", "hoi_quy_dinh"})
+UNSUPPORTED_INTENTS = frozenset({"truy_van_tu_do"})  # free SQL questions: Phase 3b
+QA_INTENTS = frozenset({"truy_van_tong_hop", "hoi_quy_dinh"})
+
+
+def _today_vn() -> date:
+    return datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).date()
 FIND_FILTERS = ("invoice_number", "invoice_symbol", "seller_tax_id", "vendor")
 
 
@@ -40,10 +49,12 @@ def _vnd(amount: int | None) -> str:
 
 
 class Nodes:
-    def __init__(self, call: ToolCaller, brain: Brain, settings: Settings):
+    def __init__(self, call: ToolCaller, brain: Brain, settings: Settings, qa=None, today=None):
         self.call = call
         self.brain = brain
         self.s = settings
+        self.qa = qa
+        self.today = today or _today_vn
 
     async def _tool(self, name: str, args: dict):
         try:
@@ -57,7 +68,15 @@ class Nodes:
 
     async def parse_intent(self, s: AgentState) -> dict:
         log_event("stage", node="parse_intent")
-        return {"command": await self.brain.parse_intent(s.text or "")}
+        cmd = await self.brain.parse_intent(s.text or "")
+        periods, unknown = [], None
+        for phrase in cmd.slots.get("period_texts") or []:
+            r = normalize_period(str(phrase), self.today())
+            if r is None:
+                unknown = unknown or str(phrase)
+            else:
+                periods.append(r)
+        return {"command": cmd, "periods": periods, "unknown_period": unknown}
 
     def route_intent(self, s: AgentState) -> str:
         c = s.command
@@ -65,16 +84,28 @@ class Nodes:
             return "reply"
         if c.confidence < self.s.intent_min_conf or c.ambiguous:
             return "cancel" if s.clarify_count >= self.s.max_clarify else "clarify"
+        if c.intent in QA_INTENTS:
+            return "reply" if s.unknown_period else "qa_agent"
         return {"ghi_chung_tu": "extract", "sua_ban_ghi": "find_entry", "huy_thao_tac": "cancel"}[c.intent]
 
     async def clarify(self, s: AgentState) -> dict:
         log_event("stage", node="clarify")
-        if s.command and s.command.intent == "sua_ban_ghi" and not s.command.ambiguous:
+        if s.command and s.command.intent in QA_INTENTS:
+            question = "Bạn muốn hỏi số liệu trong sổ hay hỏi quy định?"
+        elif s.command and s.command.intent == "sua_ban_ghi" and not s.command.ambiguous:
             question = "Không tìm thấy đúng một bút toán. Bạn cho biết số hóa đơn hoặc MST người bán?"
         else:
             question = "Tôi chưa hiểu rõ yêu cầu. Bạn muốn ghi hóa đơn, sửa bút toán hay hủy?"
         answer = interrupt({"type": "clarify", "question": question})  # no side effect before this
-        return {"text": answer["text"], "clarify_count": s.clarify_count + 1, "entry": None}
+        text = f"{s.text}\n(Người dùng nói thêm: {answer['text']})" if s.text else answer["text"]  # keep the question
+        return {"text": text, "clarify_count": s.clarify_count + 1, "entry": None}
+
+    async def qa_agent(self, s: AgentState, config: RunnableConfig) -> dict:
+        log_event("stage", node="qa_agent")
+        if self.qa is None:
+            return {"outcome": "error:QA_UNAVAILABLE"}
+        res = await self.qa.answer(s.text or "", s.periods, config)
+        return {"reply": res.reply, "tools_used": res.tools_used, "outcome": res.outcome or "answered"}
 
     async def cancel(self, s: AgentState) -> dict:
         log_event("stage", node="cancel")
@@ -101,7 +132,7 @@ class Nodes:
         keys = {k: getattr(inv, k) for k in KEY_FIELDS}
         if not all(keys.values()):  # REQUIRED_FIELDS rule will ask the user to fill them
             return {}
-        rows = await self._tool("list_entries", keys)
+        rows = (await self._tool("list_entries", keys))["entries"]
         if rows:
             return {"duplicate_of": rows[0]["id"], "outcome": "duplicate"}
         return {}
@@ -208,7 +239,7 @@ class Nodes:
         if not patch or not patch_allowed(patch):
             return {"outcome": "error:INVALID_PATCH"}
         filters = {k: str(s.command.slots[k]) for k in FIND_FILTERS if s.command.slots.get(k)}
-        rows = await self._tool("list_entries", {**filters, "limit": 2}) if filters else []
+        rows = (await self._tool("list_entries", {**filters, "limit": 2}))["entries"] if filters else []
         if len(rows) == 1:
             return {"entry": rows[0], "category": CategoryPick(name=rows[0]["category"], confidence=1.0)}
         return {"entry": None}
@@ -252,12 +283,17 @@ class Nodes:
     # ------------------------------------------------------------ reply (template, no LLM)
 
     async def reply(self, s: AgentState) -> dict:
-        log_event("stage", node="reply", outcome=self._outcome(s))
-        return {"reply": self._render(s)}
+        outcome = self._outcome(s)
+        log_event("stage", node="reply", outcome=outcome)
+        if s.command and s.command.intent in QA_INTENTS and s.reply and not s.unknown_period:
+            return {"reply": s.reply, "outcome": outcome}  # qa_agent wrote the answer
+        return {"reply": self._render(s), "outcome": outcome}
 
     def _outcome(self, s: AgentState) -> str:
         if s.outcome:
             return s.outcome
+        if s.command and s.command.intent in QA_INTENTS and s.unknown_period:
+            return "need_period"
         if s.command and (s.command.intent in UNSUPPORTED_INTENTS):
             return "unsupported"
         if s.command and s.command.intent == "ngoai_pham_vi":
@@ -292,8 +328,13 @@ class Nodes:
             return "Đã hủy; không ghi gì."
         if o == "need_file":
             return "Cần gửi kèm file hóa đơn (XML hoặc PDF)."
-        if o in ("unsupported", "out_of_scope"):
-            return "Phiên bản này mới hỗ trợ ghi hóa đơn và sửa danh mục bút toán."
+        if o == "need_period":
+            return (f"Tôi chưa hiểu khoảng thời gian '{s.unknown_period}'. Bạn nói rõ, ví dụ 'tháng 11/2026' "
+                    "hoặc 'từ 01/11 đến 15/11'.")
+        if o == "unsupported":
+            return "Câu hỏi so sánh/xếp hạng chưa hỗ trợ (Phase 3b)."
+        if o == "out_of_scope":
+            return "Tôi hỗ trợ ghi hóa đơn, sửa danh mục bút toán, hỏi số liệu trong sổ và hỏi quy định hóa đơn."
         if o.startswith("error:"):
             code = o.split(":", 1)[1]
             messages = {

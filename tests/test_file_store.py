@@ -62,3 +62,88 @@ def test_save_rejects_other_suffix(tmp_path):
     with pytest.raises(ValueError):
         LocalFileStore(tmp_path).save(b"x", ".exe")
     assert list(tmp_path.iterdir()) == []
+
+
+# ---------------------------------------------------------------- Supabase (fake client, no network)
+
+from config import Settings  # noqa: E402
+from core.file_store import SupabaseFileStore, make_file_store  # noqa: E402
+
+
+class _FakeBucket:
+    def __init__(self, files: dict, fail: Exception | None = None):
+        self.files, self.fail = files, fail
+
+    def upload(self, path, data, file_options=None):
+        if self.fail:
+            raise self.fail
+        if path in self.files:
+            raise Exception("The resource already exists (Duplicate, 409)")
+        self.files[path] = data
+
+    def download(self, path):
+        if self.fail:
+            raise self.fail
+        return self.files[path]
+
+
+class _FakeClient:
+    def __init__(self, fail: Exception | None = None):
+        self.files: dict = {}
+        self.fail = fail
+        self.storage = self
+
+    def from_(self, bucket):
+        assert bucket == "invoices"
+        return _FakeBucket(self.files, self.fail)
+
+
+def test_supabase_save_read_roundtrip():
+    store = SupabaseFileStore(_FakeClient(), "invoices")
+    uri = store.save(b"<xml/>", ".xml")
+    assert uri.startswith("supabase:") and uri.endswith(".xml") and store.read(uri) == b"<xml/>"
+
+
+def test_supabase_save_same_content_twice_ok():
+    store = SupabaseFileStore(_FakeClient(), "invoices")
+    assert store.save(b"a", ".pdf") == store.save(b"a", ".pdf")
+
+
+def test_supabase_rejects_other_suffix():
+    with pytest.raises(ValueError):
+        SupabaseFileStore(_FakeClient(), "invoices").save(b"a", ".exe")
+
+
+@pytest.mark.parametrize("uri", ["supabase:../x.xml", "local:" + "a" * 64 + ".xml", "supabase:abc.xml"])
+def test_supabase_read_rejects_bad_uri(uri):
+    with pytest.raises(DomainError) as exc:
+        SupabaseFileStore(_FakeClient(), "invoices").read(uri)
+    assert exc.value.code == "FILE_NOT_ALLOWED"
+
+
+def test_supabase_client_error_is_file_store_error():
+    store = SupabaseFileStore(_FakeClient(fail=ConnectionError("down")), "invoices")
+    with pytest.raises(DomainError) as exc:
+        store.save(b"a", ".xml")
+    assert exc.value.code == "FILE_STORE_ERROR"
+    with pytest.raises(DomainError) as exc:
+        store.read("supabase:" + "a" * 64 + ".xml")
+    assert exc.value.code == "FILE_STORE_ERROR"
+
+
+def test_make_file_store_picks_by_setting(tmp_path, monkeypatch):
+    assert isinstance(make_file_store(Settings(_env_file=None, files_dir=tmp_path)), LocalFileStore)
+    monkeypatch.setattr("supabase.create_client", lambda url, key: _FakeClient())
+    s = Settings(_env_file=None, file_store="supabase", supabase_url="https://x.supabase.co", supabase_key="k")
+    assert isinstance(make_file_store(s), SupabaseFileStore)
+
+
+def test_server_env_passes_supabase_only_when_selected():
+    from agent.mcp_client import server_env
+
+    local = Settings(_env_file=None)
+    sb = Settings(_env_file=None, file_store="supabase", supabase_url="https://x.supabase.co", supabase_key="k")
+    assert "SUPABASE_KEY" not in server_env("invoice", local)
+    env = server_env("invoice", sb)
+    assert env["SUPABASE_KEY"] == "k" and env["FILE_STORE"] == "supabase" and env["SUPABASE_BUCKET"] == "invoices"
+    assert not any(k.startswith("SUPABASE") for k in server_env("ledger", sb))

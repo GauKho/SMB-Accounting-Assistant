@@ -61,8 +61,9 @@ def list_entries(
     date_from: str | None = None,
     date_to: str | None = None,
     limit: int = 20,
-) -> list[dict]:
-    """List entries with optional filters."""
+) -> dict:
+    """List ledger entries. vendor matches part of the seller name (any case); invoice_number ignores
+    leading zeros; dates are YYYY-MM-DD; limit 1..50. Returns {"entries": [...], "total": matches before limit}."""
     ledger = _get_ledger()
     return ledger.list_entries(
         vendor=vendor,
@@ -73,6 +74,20 @@ def list_entries(
         date_to=date_to,
         limit=limit,
     )
+
+
+@mcp.tool()
+@tool_log("query_summary")
+def query_summary(
+    date_from: str | None = None,
+    date_to: str | None = None,
+    category: str | None = None,
+    group_by: str = "none",
+) -> dict:
+    """Spending totals in integer VND. Dates YYYY-MM-DD (inclusive); category = one name from
+    list_categories; group_by one of: none, category, month, vendor.
+    Returns {"rows": [{"key", "count", "subtotal", "vat_amount", "total_amount"}], "date_from", "date_to"}."""
+    return _get_ledger().query_summary(date_from=date_from, date_to=date_to, category=category, group_by=group_by)
 
 
 @mcp.tool()

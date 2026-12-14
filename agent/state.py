@@ -6,6 +6,7 @@ from typing import Any, Awaitable, Literal, Protocol
 
 from pydantic import BaseModel, Field
 
+from core.periods import DateRange
 from core.schemas import CategoryPick, CheckResult, Invoice
 
 Intent = Literal[
@@ -33,6 +34,9 @@ class AgentState(BaseModel):
     text: str | None = None
     file_uri: str | None = None
     command: ParsedCommand | None = None
+    periods: list[DateRange] = Field(default_factory=list)  # computed by code from slots.period_texts
+    unknown_period: str | None = None  # a phrase normalize_period could not read
+    tools_used: list[str] = Field(default_factory=list)  # read tools qa_agent called
     invoice: Invoice | None = None
     category: CategoryPick | None = None
     checks: list[CheckResult] = Field(default_factory=list)

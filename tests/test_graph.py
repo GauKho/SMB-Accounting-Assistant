@@ -19,6 +19,7 @@ from core.db import connect, ensure_schema
 from core.einvoice import parse_einvoice_xml
 from core.errors import DomainError
 from core.ledger import Ledger
+from core.periods import DateRange
 from core.schemas import Invoice
 from tests.fake_brain import FakeBrain
 
@@ -276,9 +277,9 @@ async def test_update_amount_patch_refused(env):
 
 
 async def test_unsupported_intent_replies_template(env):
-    app, tools, _ = env([ParsedCommand(intent="truy_van_tong_hop", confidence=0.9)])
-    out, _ = await _start(app, None, text="tháng này chi bao nhiêu")
-    assert "mới hỗ trợ" in out["reply"] and tools.calls == []
+    app, tools, _ = env([ParsedCommand(intent="truy_van_tu_do", confidence=0.9)])
+    out, _ = await _start(app, None, text="so sánh chi quý 3 và quý 2")
+    assert "chưa hỗ trợ" in out["reply"] and tools.calls == []
 
 
 async def test_reject_rule_replies_without_review(env):
@@ -305,3 +306,67 @@ async def test_bad_resume_action_writes_nothing(env):
     out, cfg = await _start(app, tools.add_file("valid.xml"))
     out = await app.ainvoke(Command(resume={"action": "delete_everything"}), cfg)
     assert out["outcome"] == "error:BAD_ACTION" and _entries(tools) == []
+
+
+
+# ---------------------------------------------------------------- Phase 3: questions
+
+Q_TODAY = date(2026, 12, 14)
+
+
+def _q_app(tmp_path, commands, saver=None):
+    s = _settings()
+    tools = FakeTools(tmp_path / "ledger.db", s)
+    brain = FakeBrain(commands)
+    app = build_graph(tools, brain, s, saver or InMemorySaver(), today=lambda: Q_TODAY)
+    return app, tools, brain
+
+
+async def _ask(app, text, tid="q1"):
+    cfg = {"configurable": {"thread_id": tid}}
+    return await app.ainvoke({"thread_id": tid, "text": text}, cfg), cfg
+
+
+async def test_question_periods_are_normalized_by_code(tmp_path):
+    cmd = ParsedCommand(intent="truy_van_tong_hop", slots={"period_texts": ["tháng trước"]}, confidence=0.95)
+    app, _, _ = _q_app(tmp_path, [cmd])
+    out, _ = await _ask(app, "tháng trước chi bao nhiêu?")
+    assert out["periods"] == [DateRange(text="tháng trước", date_from="2026-11-01", date_to="2026-11-30")]
+
+
+async def test_unknown_period_asks_without_llm_answer(tmp_path):
+    cmd = ParsedCommand(intent="truy_van_tong_hop", slots={"period_texts": ["dạo này"]}, confidence=0.95)
+    app, _, _ = _q_app(tmp_path, [cmd])
+    out, _ = await _ask(app, "dạo này chi bao nhiêu?")
+    assert out["reply"].startswith("Tôi chưa hiểu khoảng thời gian 'dạo này'")
+    assert out["outcome"] == "need_period"
+
+
+async def test_free_query_is_unsupported_until_3b(tmp_path):
+    app, _, _ = _q_app(tmp_path, [ParsedCommand(intent="truy_van_tu_do", confidence=0.95)])
+    out, _ = await _ask(app, "so sánh quý 3 với quý 2")
+    assert out["reply"] == "Câu hỏi so sánh/xếp hạng chưa hỗ trợ (Phase 3b)."
+
+
+async def test_clarify_answer_keeps_original_text(tmp_path):
+    vague = ParsedCommand(intent="hoi_quy_dinh", confidence=0.3)
+    clear = ParsedCommand(intent="truy_van_tong_hop", confidence=0.95)
+    app, _, brain = _q_app(tmp_path, [vague, clear])
+    out, cfg = await _ask(app, "chi bao nhiêu?")
+    assert _pending(out)["question"] == "Bạn muốn hỏi số liệu trong sổ hay hỏi quy định?"
+    await app.ainvoke(Command(resume={"text": "số liệu"}), cfg)
+    assert brain.texts[1] == "chi bao nhiêu?\n(Người dùng nói thêm: số liệu)"
+
+
+async def test_checkpoint_with_periods_resumes(tmp_path):
+    from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
+
+    vague = ParsedCommand(intent="truy_van_tong_hop", slots={"period_texts": ["quý 3"]}, confidence=0.3)
+    async with AsyncSqliteSaver.from_conn_string(str(tmp_path / "cp.db")) as saver:
+        app, _, _ = _q_app(tmp_path, [vague], saver=saver)
+        out, cfg = await _ask(app, "quý 3 chi bao nhiêu?")
+        assert _pending(out)["type"] == "clarify"
+    async with AsyncSqliteSaver.from_conn_string(str(tmp_path / "cp.db")) as saver:
+        app, _, _ = _q_app(tmp_path, [], saver=saver)
+        snap = await app.aget_state(cfg)
+        assert snap.values["periods"][0] == DateRange(text="quý 3", date_from="2026-07-01", date_to="2026-09-30")

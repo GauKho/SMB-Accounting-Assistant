@@ -2,7 +2,7 @@
 
 Run: python -m servers.invoice
 
-Doc gia file tu LocalFileStore qua URI `local:<sha256><suffix>`, xac dinh
+Doc file tu FileStore (FILE_STORE=local|supabase) qua URI `local:|supabase:<sha256><suffix>`, xac dinh
 dinh dang boi magic bytes (khong tin duoi file), tra hoa don da trinh tuat
 va ket qua 8 luat kiem tra ke toan.
 """
@@ -22,7 +22,7 @@ from config import Settings
 from core.accounting_rules import validate as validate_rules
 from core.einvoice import parse_einvoice_xml, parse_pdf_text, sniff
 from core.errors import DomainError
-from core.file_store import LocalFileStore
+from core.file_store import make_file_store
 from core.schemas import Invoice
 from logs import tool_log
 
@@ -33,14 +33,14 @@ settings = Settings(_env_file=None)
 
 @mcp.tool()
 def extract_invoice(file_uri: str) -> dict:
-    """Trich xuat hoa don tu file trong LocalFileStore (URI `local:<sha256><suffix>`).
+    """Trich xuat hoa don tu file trong FileStore (URI `local:` hoac `supabase:<sha256><suffix>`).
 
     Chi chap nhan URI do FileStore cap (ten file dang `<64 hex><.suffix>`).
     File qua `max_file_mb` -> FILE_TOO_LARGE. sniff = `other` hoac PDF khong
     co lop chu -> UNREADABLE. Tra `{'invoice': ..., 'meta': {'source', 'n_items'}}`.
     """
     with tool_log("extract_invoice", file_uri=file_uri):
-        store = LocalFileStore(settings.files_dir)
+        store = make_file_store(settings)
         try:
             data = store.read(file_uri)
         except FileNotFoundError as exc:
