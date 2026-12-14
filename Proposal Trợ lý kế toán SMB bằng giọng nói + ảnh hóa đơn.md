@@ -80,8 +80,8 @@ Câu hỏi thông thường đi qua tool có tham số của `ledger-mcp`, và s
 
 | Loại câu hỏi | Ví dụ | Cách xử lý |
 | --- | --- | --- |
-| Tổng hợp | "Tháng này chi bao nhiêu cho văn phòng phẩm?" | `query_summary(from, to, category, group_by)`, SQL có tham số ở server |
-| Tra cứu | "Hoá đơn của công ty X tháng trước" | `list_entries(vendor, from, to, limit)` |
+| Tổng hợp | "Tháng này chi bao nhiêu cho văn phòng phẩm?" | `query_summary(date_from, date_to, category, group_by)`, SQL có tham số ở server |
+| Tra cứu | "Hoá đơn của công ty X tháng trước" | `list_entries(vendor, date_from, date_to, limit)`, trả `entries` và `total` |
 | Quy định | "Hóa đơn thiếu MST người mua có hợp lệ không?" | `search_rules(query)` trả đoạn văn kèm số Điều/Khoản để trích dẫn |
 | Hỏi tự do | "So sánh chi quý 3 và quý 2 theo danh mục" | Nhánh SQL: `gen_sql` viết một câu `SELECT` trên view báo cáo; `ledger.run_report` kiểm tra bằng sqlglot, ép `LIMIT`, chạy trên kết nối chỉ đọc chỉ thấy view báo cáo; lỗi thì đưa lại cho `gen_sql` sửa, tối đa 3 lần (A.10) |
 
@@ -102,7 +102,7 @@ Ba file SQLite, tách theo tiến trình được ghi (sổ cái, checkpoint, kh
 | Ảnh hóa đơn, file audio | `FILE_STORE=local` (thư mục `data/files/`) hoặc `supabase` (Supabase Storage), tên file = sha256 (A.14) | Ứng dụng | Tool chỉ nhận URI trong thư mục cho phép; audio xóa sau N ngày (cấu hình) |
 | Chunk quy định + embedding | FAISS trong `data/rag/<model>/`, mỗi model embedding một thư mục; record manager (SQLite) lưu hash từng chunk | Script ingest (A.12) | Chỉ embedding chunk mới hoặc đã đổi; `regulation-mcp` chỉ đọc |
 | Trạng thái agent (cho HITL) | `AsyncSqliteSaver` trong `data/checkpoints.db`; `InMemorySaver` khi dev | Agent | Cần để tiếp tục sau khi người dùng duyệt |
-| Trace | Langfuse Cloud, chỉ với dữ liệu giả; tắt được, khi đó còn log JSON (A.13) | Agent | Hàm mask che MST, số điện thoại ngay trong process trước khi gửi trace; có test kiểm tra (A.9) |
+| Trace | Langfuse Cloud, chỉ với dữ liệu giả; tắt được, khi đó còn log JSON (A.13) | Agent | Hook `mask_otel_spans` che MST, số điện thoại lúc export, trước khi trace rời máy; có test kiểm tra (A.9) |
 
 **Chống ghi trùng.** Ràng buộc `UNIQUE (seller_tax_id, invoice_symbol, invoice_number)`; `add_entry` nhận thêm `idempotency_key` = sha256 của file hóa đơn, nên khi agent thử lại sau lỗi mạng, hoặc người dùng gửi lại cùng file ở lượt khác, sổ không bị ghi hai lần.
 
@@ -120,7 +120,7 @@ Nguyên tắc: mọi thứ tool trả về là dữ liệu, không phải lệnh
 | Giả mạo client hoặc server MCP | Tiến trình lạ gọi thẳng `ledger-mcp` | Mọi server chạy stdio: chỉ backend khởi chạy và nói chuyện với chúng qua pipe, không mở cổng mạng nên không có điểm vào từ ngoài; mỗi server chỉ nhận biến môi trường của nó (A.3) |
 | Truy cập file ngoài phạm vi | `extract_invoice("../../etc/passwd")` | Chỉ nhận URI do `FileStore` cấp, tên file phải đúng dạng sha256 (A.14); giới hạn kích thước ảnh, số trang PDF và độ dài audio; XML đọc bằng defusedxml để chặn XXE |
 | SQL injection | Tham số `vendor` chứa SQL | Tool thường dùng truy vấn có tham số; run\_report chỉ nhận một câu SELECT trên view cho phép, chạy trên kết nối `mode=ro` có `set_authorizer` chỉ cho đọc view, ngắt sau 3 giây (A.10) |
-| Lộ dữ liệu tài chính | Trace hoặc lời gọi LLM gửi ra ngoài chứa MST, số tiền | Chỉ dùng hóa đơn giả khi LLM hoặc VLM không chạy trên máy; che dữ liệu trong log/trace; repo công khai chỉ có dữ liệu giả |
+| Lộ dữ liệu tài chính | Trace hoặc lời gọi LLM gửi ra ngoài chứa MST, số tiền | Chỉ dùng hóa đơn giả khi LLM hoặc VLM không chạy trên máy; `qa_agent` gửi kết quả tool đọc sổ (số tiền, tên người bán) cho LLM nên sổ thật chỉ hỏi được khi LLM chạy trên máy, còn lại dùng sổ demo; che dữ liệu trong log/trace; repo công khai chỉ có dữ liệu giả |
 | MCP server bên thứ ba | Cài server lạ từ Internet | Chỉ dùng server tự viết, khóa phiên bản dependency |
 | Agent lặp vô hạn, tốn tài nguyên | Gọi tool liên tục khi lỗi | Giới hạn số bước mỗi lượt, timeout mỗi tool, phân biệt lỗi tạm thời (thử lại) với lỗi logic (dừng); bộ đếm clarify\_count, edit\_rounds, sql\_attempts chặn vòng hỏi lại, vòng sửa và vòng sửa SQL (A.10) |
 
@@ -367,7 +367,8 @@ Sáu phase, mỗi phase kết thúc bằng một thứ chạy được và một
 | 1. Thành phần rời và RAG | Tuần 1 | Tải MC-OCR, VIVOS, FOSD; đo WER của PhoWhisper-small; chạy pipeline A và VLM B trên 50 ảnh, chốt phương án; schema Pydantic. `ingest.py` nạp NĐ 123 và NĐ 70 (A.12); `regulation-mcp` với `search_rules` (A.10) | Notebook so sánh ASR/OCR; 20 câu hỏi quy định cho `rag_top5` hợp lý; nạp lại cùng văn bản thì `num_skipped` bằng số chunk |
 | 2a. Luồng ghi sổ từ hóa đơn điện tử | Tuần 2 | `invoice-mcp` (XML, PDF có lớp chữ), `ledger-mcp` có contract test; StateGraph, `check_duplicate`, `gate`, `human_review`, `db/schema.sql`, `AsyncSqliteSaver`, `FileStore` bản local; tám luật A.4; lệnh gõ chữ từ CLI; log `stage` | Từ CLI: ghi được hóa đơn XML/PDF; ca nghi ngờ dừng ở bước duyệt và chạy tiếp được sau approve, edit, reject; ghi lại cùng hóa đơn không bị trùng |
 | 2b. Giọng nói và ảnh | Sau 2a, khi có kết quả đo ở phase 1 | `speech-mcp` cho lệnh nói; đọc ảnh và PDF scan bằng VLM trong `invoice-mcp`; chỉ thay đầu vào, không đổi sổ và graph | Lệnh nói và ảnh hóa đơn đi qua cùng luồng 2a; WER và độ chính xác trường đạt mức đã chốt ở phase 1 |
-| 3. Truy vấn và trace | Đầu tuần 3 | `qa_agent` (A.1), `query_summary`, `list_entries`, hỏi quy định qua agent; nhánh `gen_sql` với `run_report`, view báo cáo và `set_authorizer`; thử `FILE_STORE=supabase`; Langfuse và test che MST/SĐT | Trả lời được câu tổng hợp, tra cứu và quy định; trace không còn MST |
+| 3. Truy vấn và trace | Đầu tuần 3 | `qa_agent` tự chọn tool đọc (A.1), `query_summary`, `list_entries`, hỏi quy định qua agent; khung chat `agent.chat` chạy agent và MCP server thật trên sổ demo; thử `FILE_STORE=supabase`; Langfuse Cloud và test che MST/SĐT | Trả lời được câu tổng hợp, tra cứu và quy định; trace không còn MST |
+| 3b. Câu hỏi tự do | Sau phase 3 | Nhánh `gen_sql` với `run_report`, view báo cáo và `set_authorizer` cho câu so sánh, xếp hạng (`truy_van_tu_do`); trước đó agent trả lời chưa hỗ trợ | Trả lời được câu so sánh giữa các kỳ và xếp hạng bằng SQL chỉ đọc |
 | 4. Dữ liệu và đánh giá | Cuối tuần 3 | 200 hóa đơn GTGT giả (ảnh, PDF có bảng, XML), 300 câu lệnh, 100 mẫu đầu-cuối, 50 câu hỏi tự do, tập câu hỏi quy định; `eval/run_eval.py`; ablation ở mục 7.2 | Có bảng kết quả theo mục 7; đã kiểm lại ngưỡng 0,7 |
 | 5. Demo và đóng gói | Tuần 4 | `api.py` và `demo_ui.py` (A.7); README hướng dẫn cài trên Windows (venv, `.env`; Supabase nếu dùng), sơ đồ kiến trúc, bảng kết quả, failure cases; video demo 1–2 phút | Máy khác làm theo README chạy được bằng hai lệnh; repo công khai, có video |
 
@@ -687,7 +688,7 @@ g.add_node('reply',        compose_reply)                     # template, không
 
 ROUTES = {'ghi_chung_tu': 'extract', 'sua_ban_ghi': 'find_entry',
           'truy_van_tong_hop': 'qa_agent', 'hoi_quy_dinh': 'qa_agent',
-          'truy_van_tu_do': 'gen_sql', 'huy_thao_tac': 'cancel',
+          'truy_van_tu_do': 'reply', 'huy_thao_tac': 'cancel',  # 'gen_sql' từ phase 3b
           'ngoai_pham_vi': 'reply'}                           # relevance: từ chối bằng template, không gọi tool
 
 def route(s: AgentState) -> str:
@@ -775,8 +776,8 @@ Mọi tool có hợp đồng cố định về vào, ra và lỗi; bảng này l
 | `invoice.validate_invoice` | `Invoice` | `checks: list[CheckResult]` | — (hàm thuần) | Không ghi · idempotent |
 | `ledger.add_entry` | `invoice`, `category`, `idempotency_key`, `actor`, `reasons?` | `entry_id`, `created` (`false` khi gọi lại cùng key) | `DUPLICATE_INVOICE`, `BAD_CATEGORY`, `INVALID_INVOICE`, `DB_ERROR` (tạm thời) | **Ghi** · idempotent theo key |
 | `ledger.update_entry` | `entry_id`, `patch` (chỉ `category`, `note`), `expected_version`, `idempotency_key`, `actor` | `entry_id`, `version` | `VERSION_CONFLICT`, `NOT_FOUND`, `INVALID_PATCH`, `BAD_CATEGORY` | **Ghi** · idempotent theo key |
-| `ledger.query_summary` | `from`, `to`, `category?`, `group_by` | `rows` | `BAD_RANGE` | Không ghi |
-| `ledger.list_entries` | `vendor?`, `seller_tax_id?`, `invoice_symbol?`, `invoice_number?`, `date_from?`, `date_to?`, `limit` ≤ 50 | `entries` (kèm `version`) | `BAD_RANGE` | Không ghi · có từ 2a (`check_duplicate`, `find_entry`) |
+| `ledger.query_summary` | `date_from?`, `date_to?`, `category?`, `group_by` (none, category, month, vendor) | `rows`, `date_from`, `date_to` | `BAD_RANGE`, `BAD_GROUP_BY`, `BAD_CATEGORY` | Không ghi |
+| `ledger.list_entries` | `vendor?`, `seller_tax_id?`, `invoice_symbol?`, `invoice_number?`, `date_from?`, `date_to?`, `limit` 1–50; vendor khớp một phần, không phân biệt hoa thường và dấu; số hóa đơn bỏ số 0 đầu | `entries` (kèm `version`), `total` | `BAD_RANGE` | Không ghi · có từ 2a (`check_duplicate`, `find_entry`) |
 | `ledger.list_categories` | — | tên các danh mục | — | Không ghi · có từ 2a (`classify`) |
 | ledger.run\_report | sql (một câu SELECT trên view báo cáo), tenant\_id (do graph điền) | columns, rows (≤ 200), truncated | SQL\_PARSE, SQL\_REJECTED, SQL\_ERROR, SQL\_TIMEOUT (quay lại gen\_sql, không qua RetryPolicy) | Không ghi · kết nối `mode=ro` + `set_authorizer` |
 | `regulation.search_rules` | `query`, `top_k` = 5 | `[{source, van_ban, dieu, khoan, chunk_id, text, score, sua_doi, sua_doi_boi, bai_bo}]` | `NO_RESULT` | Không ghi |
@@ -802,7 +803,7 @@ CONNECTIONS = {name: {'transport': 'stdio', 'command': sys.executable, 'args': [
                       'cwd': REPO_ROOT,                       # chạy dạng module để server import được core/ (9.1)
                       'env': get_default_environment() | {'SERVICE_NAME': f'{name}-mcp'} | extra}
                for name, extra in SERVER_ENV.items()}
-READ_TOOL_NAMES = {'query_summary', 'list_entries', 'search_rules'}
+READ_TOOL_NAMES = {'query_summary', 'list_entries', 'list_categories', 'search_rules'}
 RETRYABLE = {'ASR_TIMEOUT', 'MODEL_TIMEOUT', 'DB_ERROR'}          # lỗi tạm thời, dùng chung với server
 
 class TransientToolError(Exception):                              # RetryPolicy của node bắt lỗi này (A.1)
@@ -1120,7 +1121,7 @@ def redact_pii(data, key=None):
         return [redact_pii(v) for v in data]
     return data                                        # số tiền là int nên không bị regex che
 
-Langfuse(mask=lambda *, data, **kw: redact_pii(data))
+Langfuse(mask_otel_spans=mask_spans)                 # che lúc export: span gửi đi đã qua redact_pii (langfuse 5.x)
 langfuse = get_client()
 ```
 
@@ -1896,3 +1897,7 @@ Ghi thay đổi so với bản đã chốt, kèm lý do. Thay đổi phát sinh 
 | 13/12/2026 | Bộ đọc XML nhận cả `NDHDon` và dạng `HHDVu` phẳng; bộ đọc PDF đọc người mua, nhãn tiếng Việt/song ngữ; luật VAT tính theo thuế suất từng dòng, làm tròn theo nhóm (A.4, A.11) | Hai luật VAT trước đây chỉ đọc thuế suất ở đầu hóa đơn, mà không bộ đọc nào điền trường này, nên luôn đạt |
 | 13/12/2026 | Script `scripts/gen_invoices.py` sinh hóa đơn GTGT giả (XML + PDF + `labels.jsonl`, MST đầu "99") có cài lỗi theo từng luật (mục 5) | Đo bộ đọc và luật trên dữ liệu có nhãn mà không dùng hóa đơn thật |
 | 13/12/2026 | Bộ câu hỏi `eval/regulation_questions.nd254.jsonl` (20 câu trong phạm vi, 3 câu ngoài) có `expected_dieu`; `check_rag` in tỉ lệ trúng (mục 6) | Bộ cũ hỏi theo NĐ 123/NĐ 70; lần đo đầu 20/20 trúng top 5, 3/3 trả "không tìm thấy" (câu được chỉnh sau khi xem kết quả nên con số lạc quan) |
+| 14/12/2026 | Tách phase 3 thành 3 (`qa_agent`, khung chat `agent.chat`, sổ demo) và 3b (`gen_sql`, `run_report`); `truy_van_tu_do` trả lời chưa hỗ trợ đến 3b (mục 9, A.1) | Làm trọn hỏi đáp trên sổ trước; người dùng tự hỏi agent thật qua khung chat |
+| 14/12/2026 | `query_summary` nhận `date_from`, `date_to`, `group_by` (none, category, month, vendor); `list_entries` trả `entries` và `total`, vendor khớp một phần không phân biệt hoa thường và dấu, số hóa đơn bỏ số 0 đầu (cả khi kiểm trùng) (4.1, A.3) | Agent cần biết còn bao nhiêu bút toán; người dùng gõ tên và số hóa đơn không đầy đủ |
+| 14/12/2026 | Khoảng thời gian chuẩn hóa bằng code (`core/periods.py`); `list_categories` là tool đọc của `qa_agent`; câu trả lời được code kiểm: số không có trong kết quả tool hoặc thiếu Điều/Khoản thì thêm cảnh báo (A.1, A.10) | LLM không tự tính ngày; giảm số bịa |
+| 14/12/2026 | Trace bằng Langfuse Cloud, che MST/SĐT bằng hook `mask_otel_spans` lúc export; score từ bước duyệt để phase 4 (A.9) | Langfuse 5.x bỏ tham số `mask`; tự host cần Docker |
