@@ -370,3 +370,13 @@ async def test_checkpoint_with_periods_resumes(tmp_path):
         app, _, _ = _q_app(tmp_path, [], saver=saver)
         snap = await app.aget_state(cfg)
         assert snap.values["periods"][0] == DateRange(text="quý 3", date_from="2026-07-01", date_to="2026-09-30")
+
+
+async def test_today_vn_works_without_tz_database():
+    """Windows has no IANA tz database (no tzdata package): today must still resolve, in UTC+7."""
+    from datetime import datetime, timedelta, timezone
+
+    from agent.nodes import _today_vn
+
+    now_utc = datetime.now(timezone.utc)
+    assert _today_vn() in {(now_utc + timedelta(hours=7)).date(), (now_utc + timedelta(hours=7, seconds=5)).date()}

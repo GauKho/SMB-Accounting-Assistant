@@ -8,8 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import date, datetime
-from zoneinfo import ZoneInfo
+from datetime import date, datetime, timedelta, timezone
 
 from langchain_core.runnables import RunnableConfig
 from langgraph.types import interrupt
@@ -39,8 +38,11 @@ UNSUPPORTED_INTENTS = frozenset({"truy_van_tu_do"})  # free SQL questions: Phase
 QA_INTENTS = frozenset({"truy_van_tong_hop", "hoi_quy_dinh"})
 
 
+VN_TZ = timezone(timedelta(hours=7))  # Vietnam has no DST; ZoneInfo needs tzdata, absent on Windows
+
+
 def _today_vn() -> date:
-    return datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).date()
+    return datetime.now(VN_TZ).date()
 FIND_FILTERS = ("invoice_number", "invoice_symbol", "seller_tax_id", "vendor")
 
 
