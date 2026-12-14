@@ -27,3 +27,4 @@ numpy==2.4.6
 # CUDA build used by bge-m3 / bge-reranker (RTX 4050); PyPI alone would install the CPU build
 --extra-index-url https://download.pytorch.org/whl/cu124
 torch==2.6.0+cu124
+langfuse==5.3.0

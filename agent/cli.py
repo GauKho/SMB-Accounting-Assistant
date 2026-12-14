@@ -26,6 +26,7 @@ from agent.nodes import EDITABLE_FIELDS, MONEY_FIELDS, _vnd, parse_money_edit
 from agent.state import Brain
 from config import Settings
 from core.file_store import LocalFileStore
+from observability import setup_tracing
 
 ALLOWED_SUFFIXES = {".xml", ".pdf"}
 
@@ -136,6 +137,23 @@ async def run(argv: list[str], *, brain: Brain | None = None, settings: Settings
 
             brain = OpenAIBrain(s, await call_tool(tools["list_categories"], {}))
         app = build_graph(tools, brain, s, saver)
+        tracer = setup_tracing(s)
+
+        async def invoke(payload, thread_id: str, trace_name: str):
+            """One graph run = one Langfuse trace; resumes share the thread's session."""
+            cfg = {"configurable": {"thread_id": thread_id}}
+            if tracer is None:
+                return await app.ainvoke(payload, cfg), None
+            from langfuse import propagate_attributes
+            from langfuse.langchain import CallbackHandler
+
+            handler = CallbackHandler()
+            with propagate_attributes(trace_name=trace_name, session_id=thread_id, user_id=args.user,
+                                      tags=["agent.cli"]):
+                out = await app.ainvoke(payload, {**cfg, "callbacks": [handler], "run_name": trace_name})
+            trace_id = handler.last_trace_id
+            tracer.flush()  # short-lived CLI process: send before exit
+            return out, tracer.get_trace_url(trace_id=trace_id) if trace_id else None
 
         if args.thread:
             cfg = {"configurable": {"thread_id": args.thread}}
@@ -149,7 +167,7 @@ async def run(argv: list[str], *, brain: Brain | None = None, settings: Settings
                 value = _resume_value(args, pending)
             except UsageError as e:
                 return 2, str(e)
-            out = await app.ainvoke(Command(resume=value), cfg)
+            out, trace_url = await invoke(Command(resume=value), args.thread, "ledger-resume")
             thread_id = args.thread
         else:
             file_uri = None
@@ -157,14 +175,15 @@ async def run(argv: list[str], *, brain: Brain | None = None, settings: Settings
                 store = LocalFileStore(s.files_dir)
                 file_uri = store.save(args.file.read_bytes(), args.file.suffix.lower())
             thread_id = str(uuid.uuid4())
-            cfg = {"configurable": {"thread_id": thread_id}}
-            out = await app.ainvoke(
-                {"thread_id": thread_id, "user_id": args.user, "text": args.text, "file_uri": file_uri}, cfg)
+            out, trace_url = await invoke(
+                {"thread_id": thread_id, "user_id": args.user, "text": args.text, "file_uri": file_uri},
+                thread_id, "ledger-turn")
 
+        trace = f"\ntrace: {trace_url}" if trace_url else ""
         if out.get("__interrupt__"):
-            return 0, _render_pending(thread_id, out["__interrupt__"][0].value)
+            return 0, _render_pending(thread_id, out["__interrupt__"][0].value) + trace
         code = 1 if (out.get("outcome") or "").startswith("error:") else 0
-        return code, f"thread: {thread_id}\n{out['reply']}"
+        return code, f"thread: {thread_id}\n{out['reply']}{trace}"
 
 
 def main() -> None:

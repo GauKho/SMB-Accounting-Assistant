@@ -54,6 +54,11 @@ class Settings(BaseSettings):
     # MST (10/13 so) hoac so dinh danh 12 so cua cua hang; trong = BUYER_INFO chi xet co/khong
     shop_tax_id: str = ""
 
+    # Langfuse Cloud tracing; empty keys = tracing off
+    langfuse_public_key: str = ""
+    langfuse_secret_key: str = ""
+    langfuse_base_url: str = "https://us.cloud.langfuse.com"
+
     # Logging
     log_dir: Path = Path("logs")
 

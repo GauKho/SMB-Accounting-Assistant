@@ -27,10 +27,12 @@ def classify_payload(invoice: Invoice) -> dict:
 
 class OpenAIBrain:
     def __init__(self, settings: Settings, categories: list[str]):
-        llm = ChatOpenAI(base_url=settings.llm_base_url, api_key=settings.llm_api_key,
-                         model=settings.llm_model, temperature=0)
-        self._intent = llm.with_structured_output(ParsedCommand, method="function_calling")
-        self._category = llm.with_structured_output(CategoryPick, method="function_calling")
+        def llm(name: str) -> ChatOpenAI:  # name = generation name in traces
+            return ChatOpenAI(base_url=settings.llm_base_url, api_key=settings.llm_api_key,
+                              model=settings.llm_model, temperature=0, name=name)
+
+        self._intent = llm("parse-intent").with_structured_output(ParsedCommand, method="function_calling")
+        self._category = llm("classify-category").with_structured_output(CategoryPick, method="function_calling")
         self._categories = ", ".join(categories)
 
     async def parse_intent(self, text: str) -> ParsedCommand:
