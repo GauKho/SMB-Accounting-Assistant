@@ -17,7 +17,7 @@ from typing import Callable
 
 os.environ.setdefault("LOG_STDERR_LEVEL", "WARNING")  # the console shows replies; logs go to LOG_DIR
 
-from agent.session import (AgentSession, TurnResult, UsageError, describe_pending,  # noqa: E402
+from agent.session import (AgentSession, TurnResult, UsageError, describe_pending, server_dead,  # noqa: E402
                            QUOTA_MESSAGE, ignore_close_errors, is_quota_error, parse_edits)
 from config import Settings  # noqa: E402
 
@@ -38,16 +38,6 @@ def _split_file(rest: str) -> tuple[Path, str]:
     if not path:
         raise UsageError("Dùng: /file <đường dẫn> [câu lệnh]")
     return Path(path), text.strip() or "ghi hóa đơn này"
-
-
-def _server_dead(exc: BaseException) -> bool:
-    """A closed stdio connection to an MCP server (the child process died)."""
-    for e in getattr(exc, "exceptions", None) or [exc]:
-        if type(e).__name__ in ("ClosedResourceError", "BrokenResourceError") or "Connection closed" in str(e):
-            return True
-        if e.__cause__ is not None and _server_dead(e.__cause__):
-            return True
-    return False
 
 
 def _render(r: TurnResult) -> list[str]:
@@ -110,7 +100,7 @@ async def chat_loop(session: AgentSession, read_line: Callable[[], str], write: 
         except KeyboardInterrupt:
             return 0
         except Exception as e:  # one bad turn must not end the chat
-            if _server_dead(e):
+            if server_dead(e):
                 write("Server đã dừng, mở lại khung chat.")
                 return 1
             write(QUOTA_MESSAGE if is_quota_error(e) else
