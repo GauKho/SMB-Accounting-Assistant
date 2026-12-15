@@ -27,6 +27,7 @@ Scope and design source: the project proposal [`Proposal Trợ lý kế toán SM
 - [Quick start](#quick-start)
 - [Installation](#installation)
 - [Configuration](#configuration)
+- [Web page](#web-page)
 - [Working session](#working-session)
 - [MCP server tools](#mcp-server-tools)
 - [Invoice flow](#invoice-flow)
@@ -70,6 +71,8 @@ Try in the chat (the agent speaks Vietnamese):
 > Hóa đơn điện tử phải lập khi nào?                                        # when must an e-invoice be issued?
 > /thoat                                                                   # quit
 ```
+
+Prefer a browser page? See [Web page](#web-page).
 
 The first start opens the three MCP servers (about 30 s; `invoice-mcp` preloads the image-reading libraries). The first invoice photo takes about 15 s more to load the model.
 
@@ -115,12 +118,48 @@ Python 3.11, one virtualenv `.venv`. Every version is pinned with `==` in [`requ
 
 ## Web page
 
+A browser page for the same agent: chat, invoice upload, review card with buttons, and a ledger tab. It needs the setup from [Quick start](#quick-start) steps 1–2 (`.env` with the LLM, models, indexed regulations); for the demo ledger also step 3 (`gen_invoices`, `seed_ledger`).
+
+**1. Start the backend** (terminal 1, keep it open):
+
 ```powershell
-.\.venv\Scripts\python api.py [--demo]        # backend at http://127.0.0.1:8000 (loads MCP servers and models)
-.\.venv\Scripts\streamlit run demo_ui.py      # opens http://127.0.0.1:8501
+.\.venv\Scripts\python api.py --demo     # demo ledger data/ledger_demo.db
+.\.venv\Scripts\python api.py            # or the real ledger data/ledger.db
 ```
 
-Tab **Chat**: type a question, or attach an invoice (`.xml`, `.pdf`, `.jpg`, `.png`) and send; when a turn needs review, edit fields, pick a category, then approve / save edit / reject. Under each reply: tools called, time, trace link. Tab **Ledger** (Sổ): the 50 latest entries. Both servers listen on `127.0.0.1` only: the page has no login.
+Wait until it prints `Uvicorn running on http://127.0.0.1:8000` (about 30–60 s: it starts the three MCP servers and loads the regulation models). Check: open http://127.0.0.1:8000/health → `{"ok":true,...}`.
+
+**2. Start the page** (terminal 2):
+
+```powershell
+.\.venv\Scripts\streamlit run demo_ui.py
+```
+
+Open http://127.0.0.1:8501. The title shows `· sổ demo` when the backend runs on the demo ledger.
+
+**3. Use it**
+
+| To | Do |
+|---|---|
+| Ask about the ledger or regulations | Type in the box at the bottom, press Enter: `Tháng này chi bao nhiêu theo danh mục?`, `Hóa đơn điện tử phải lập khi nào?` |
+| Record an invoice | Tab **Chat** → **Upload** a `.xml`, `.pdf`, `.jpg` or `.png` (≤ 10 MB, e.g. `data/synth_invoices/xml/INV-0003.xml`) → button **Gửi <file>** (sends "ghi hóa đơn này"), or type your own instruction and press Enter |
+| Review a paused invoice | A yellow box lists why it needs review (`TOTAL_MATCH`, `over_limit`, `source:image`...). Fix fields in the form (amounts as `33.000.000`), pick a category, then **Lưu bản sửa** (save edit, checks again), **Duyệt** (approve and write) or **Từ chối** (reject). **Bỏ lượt** drops the paused turn |
+| Answer a follow-up question | When the agent asks back (e.g. which entry), type the answer in the box |
+| See the ledger | Tab **Sổ**: 50 latest entries, newest first; **Làm mới** reloads |
+
+Under each reply: the tools the agent called, the time, and a Langfuse trace link when tracing is on. Chat history lives in the browser tab only (lost on reload); entries stay in the ledger.
+
+**Stop:** Ctrl+C in both terminals.
+
+Both servers listen on `127.0.0.1` only (`.streamlit/config.toml`, `api.py`), and the API refuses POSTs sent straight from a browser page: the page has no login, so do not expose it to a network. Another API address: set `API_URL` before `streamlit run`.
+
+| Page shows | Fix |
+|---|---|
+| `Chưa kết nối được api.py ở ...` | Backend not running or still loading: start step 1, wait for `Uvicorn running`, reload |
+| `LLM đã hết lượt gọi (429)` | LLM quota reached: wait, or change `OPENAI_*` in `.env` and restart `api.py` |
+| `Server MCP đã dừng` | An MCP server crashed: restart `api.py` |
+| `Lượt này không còn chờ gì` | That review was already answered (double click); send a new turn |
+| `[Errno 10048]` when starting `api.py` | Port 8000 in use: another `api.py` is still running |
 
 ## Working session
 

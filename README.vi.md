@@ -27,6 +27,7 @@ Phạm vi và nguồn gốc thiết kế: proposal [`Proposal Trợ lý kế to�
 - [Bắt đầu nhanh](#bắt-đầu-nhanh)
 - [Cài đặt](#cài-đặt)
 - [Cấu hình](#cấu-hình)
+- [Giao diện web](#giao-diện-web)
 - [Phiên làm việc](#phiên-làm-việc)
 - [Tool của các MCP server](#tool-của-các-mcp-server)
 - [Luồng ghi hóa đơn](#luồng-ghi-hóa-đơn)
@@ -70,6 +71,8 @@ Thử trong khung chat:
 > Hóa đơn điện tử phải lập khi nào?
 > /thoat
 ```
+
+Muốn dùng trên trình duyệt? Xem [Giao diện web](#giao-diện-web).
 
 Lần đầu agent mở ba MCP server (khoảng 30 giây, `invoice-mcp` nạp sẵn thư viện đọc ảnh). Ảnh hóa đơn đầu tiên mất thêm khoảng 15 giây để nạp model.
 
@@ -115,12 +118,48 @@ Python 3.11, một virtualenv `.venv`. Mọi phiên bản cố định bằng `=
 
 ## Giao diện web
 
+Trang trên trình duyệt cho cùng agent: chat, tải hóa đơn, thẻ duyệt có nút bấm, và tab xem sổ. Cần làm trước các bước 1–2 ở [Bắt đầu nhanh](#bắt-đầu-nhanh) (`.env` có LLM, tải model, nạp văn bản quy định); muốn dùng sổ demo thì làm thêm bước 3 (`gen_invoices`, `seed_ledger`).
+
+**1. Chạy backend** (cửa sổ terminal 1, để mở):
+
 ```powershell
-.\.venv\Scripts\python api.py [--demo]        # backend ở http://127.0.0.1:8000 (nạp MCP server và model)
-.\.venv\Scripts\streamlit run demo_ui.py      # mở http://127.0.0.1:8501
+.\.venv\Scripts\python api.py --demo     # sổ demo data/ledger_demo.db
+.\.venv\Scripts\python api.py            # hoặc sổ thật data/ledger.db
 ```
 
-Tab **Chat**: gõ câu hỏi, hoặc đính kèm hóa đơn (`.xml`, `.pdf`, `.jpg`, `.png`) rồi gửi; khi lượt cần duyệt thì sửa trường, chọn danh mục, rồi Duyệt / Lưu bản sửa / Từ chối. Dưới mỗi câu trả lời: tool đã gọi, thời gian, link trace. Tab **Sổ**: 50 bút toán mới nhất. Cả hai chỉ mở ở `127.0.0.1`, vì trang không có đăng nhập.
+Chờ đến khi in `Uvicorn running on http://127.0.0.1:8000` (khoảng 30–60 giây: khởi động ba MCP server và nạp model quy định). Kiểm tra: mở http://127.0.0.1:8000/health → `{"ok":true,...}`.
+
+**2. Chạy trang** (cửa sổ terminal 2):
+
+```powershell
+.\.venv\Scripts\streamlit run demo_ui.py
+```
+
+Mở http://127.0.0.1:8501. Tiêu đề có `· sổ demo` khi backend chạy trên sổ demo.
+
+**3. Sử dụng**
+
+| Muốn | Làm |
+|---|---|
+| Hỏi về sổ hoặc quy định | Gõ vào ô dưới cùng, Enter: `Tháng này chi bao nhiêu theo danh mục?`, `Hóa đơn điện tử phải lập khi nào?` |
+| Ghi một hóa đơn | Tab **Chat** → **Upload** file `.xml`, `.pdf`, `.jpg` hoặc `.png` (≤ 10 MB, ví dụ `data/synth_invoices/xml/INV-0003.xml`) → nút **Gửi <tên file>** (gửi câu "ghi hóa đơn này"), hoặc gõ câu lệnh riêng rồi Enter |
+| Duyệt hóa đơn đang chờ | Khung vàng ghi lý do cần duyệt (`TOTAL_MATCH`, `over_limit`, `source:image`...). Sửa trường trong form (tiền viết `33.000.000`), chọn danh mục, rồi **Lưu bản sửa** (kiểm lại), **Duyệt** (ghi sổ) hoặc **Từ chối**. **Bỏ lượt** để bỏ lượt đang chờ |
+| Trả lời câu hỏi lại | Khi agent hỏi lại (ví dụ bút toán nào), gõ câu trả lời vào ô |
+| Xem sổ | Tab **Sổ**: 50 bút toán mới nhất, mới nhất ở trên; **Làm mới** để tải lại |
+
+Dưới mỗi câu trả lời: các tool agent đã gọi, thời gian, và link trace Langfuse khi bật trace. Lịch sử chat chỉ nằm trong tab trình duyệt (mất khi tải lại trang); bút toán vẫn nằm trong sổ.
+
+**Dừng:** Ctrl+C ở cả hai terminal.
+
+Cả hai chỉ mở ở `127.0.0.1` (`.streamlit/config.toml`, `api.py`), và API từ chối POST gửi thẳng từ trang web trong trình duyệt: trang không có đăng nhập, đừng mở ra mạng. API ở địa chỉ khác: đặt `API_URL` trước khi `streamlit run`.
+
+| Trang báo | Cách xử lý |
+|---|---|
+| `Chưa kết nối được api.py ở ...` | Backend chưa chạy hoặc đang nạp: làm bước 1, chờ `Uvicorn running`, tải lại trang |
+| `LLM đã hết lượt gọi (429)` | Hết hạn mức LLM: chờ, hoặc đổi `OPENAI_*` trong `.env` rồi chạy lại `api.py` |
+| `Server MCP đã dừng` | Một MCP server bị dừng: chạy lại `api.py` |
+| `Lượt này không còn chờ gì` | Lượt duyệt đó đã được trả lời (bấm hai lần); gửi lượt mới |
+| `[Errno 10048]` khi chạy `api.py` | Cổng 8000 đang bận: còn một `api.py` khác đang chạy |
 
 ## Phiên làm việc
 
