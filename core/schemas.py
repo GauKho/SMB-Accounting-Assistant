@@ -37,7 +37,7 @@ class Invoice(BaseModel):
     total_amount: int | None = None
     lines: list[InvoiceLine] = Field(default_factory=list)
     field_conf: dict[str, float] = {}
-    source: Literal["xml", "pdf_text"] | None = None
+    source: Literal["xml", "pdf_text", "image", "pdf_scan"] | None = None
     source_uri: str | None = None
     sha256: str | None = None
     confidence: float = 0.0

@@ -13,25 +13,11 @@ import os
 import sys
 
 os.environ.setdefault("LOG_STDERR_LEVEL", "WARNING")  # the console shows replies; logs go to LOG_DIR
-import uuid
-from contextlib import AsyncExitStack
 from pathlib import Path
 
-from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
-from langgraph.types import Command
-
-from agent.graph import build_graph
-from agent.mcp_client import call_tool, open_tools
-from agent.nodes import EDITABLE_FIELDS, MONEY_FIELDS, _vnd, parse_money_edit
+from agent.session import AgentSession, UsageError, check_upload, describe_pending, parse_edits
 from agent.state import Brain
 from config import Settings
-from core.file_store import LocalFileStore
-
-ALLOWED_SUFFIXES = {".xml", ".pdf"}
-
-
-class UsageError(Exception):
-    pass
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -45,24 +31,6 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--edit", action="append", default=[], metavar="KEY=VALUE")
     p.add_argument("--user", default="cli")
     return p
-
-
-def _parse_edits(items: list[str]) -> dict:
-    fields = {}
-    for item in items:
-        key, sep, value = item.partition("=")
-        if not sep or not key.strip():
-            raise UsageError(f"--edit cần dạng KEY=VALUE: {item!r}")
-        fields[key.strip()] = value.strip()
-    bad = sorted(set(fields) - EDITABLE_FIELDS)
-    if bad:
-        raise UsageError(f"Không sửa được trường {', '.join(bad)}. Sửa được: {', '.join(sorted(EDITABLE_FIELDS))}")
-    for key in sorted(set(fields) & MONEY_FIELDS):
-        try:
-            parse_money_edit(fields[key])
-        except ValueError:
-            raise UsageError(f"--edit {key}: không đọc được số tiền {fields[key]!r} (viết như 33.000.000).") from None
-    return fields
 
 
 def _resume_value(args, pending: dict) -> dict:
@@ -79,34 +47,17 @@ def _resume_value(args, pending: dict) -> dict:
     action = "approve" if args.approve else "reject" if args.reject else "edit"
     if action not in pending["allowed"]:
         raise UsageError(f"Bước này chỉ cho: {', '.join(pending['allowed'])}.")
-    return {"action": action, "fields": _parse_edits(args.edit)} if action == "edit" else {"action": action}
+    return {"action": action, "fields": parse_edits(args.edit)} if action == "edit" else {"action": action}
 
 
 def _render_pending(thread_id: str, p: dict) -> str:
-    head = f"thread: {thread_id}"
+    lines = [f"thread: {thread_id}", *describe_pending(p)]
     if p["type"] == "clarify":
-        return f"{head}\n{p['question']}\nTrả lời: python -m agent.cli --thread {thread_id} --text \"...\""
-    lines = [head, "Cần duyệt trước khi ghi sổ:"]
-    proposal = p["proposal"]
-    if "patch" in proposal:
-        before = proposal["before"]
-        lines.append(f"  bút toán #{before['id']}: {before.get('vendor') or '?'}, "
-                     f"{before.get('invoice_symbol')}/{before.get('invoice_number')}, "
-                     f"tổng {_vnd(before.get('total_amount'))}, danh mục {before.get('category')}")
-        lines.append(f"  sửa thành: {proposal['patch']}")
+        lines.append(f"Trả lời: python -m agent.cli --thread {thread_id} --text \"...\"")
     else:
-        for key, value in proposal.items():
-            lines.append(f"  {key}: {_vnd(value) if isinstance(value, int) else value}")
-        if p.get("category"):
-            lines.append(f"  danh mục: {p['category']['name']} (độ tin cậy {p['category']['confidence']:.2f})")
-    lines.append(f"  lý do cần duyệt: {', '.join(p['reasons']) or '-'}")
-    flags = {"approve": "--approve", "reject": "--reject", "edit": "--edit KEY=VALUE"}
-    lines.append(f"Chạy: python -m agent.cli --thread {thread_id} " + " | ".join(flags[a] for a in p["allowed"]))
+        flags = {"approve": "--approve", "reject": "--reject", "edit": "--edit KEY=VALUE"}
+        lines.append(f"Chạy: python -m agent.cli --thread {thread_id} " + " | ".join(flags[a] for a in p["allowed"]))
     return "\n".join(lines)
-
-
-def _pending(snapshot) -> dict | None:
-    return snapshot.interrupts[0].value if snapshot.interrupts else None
 
 
 async def run(argv: list[str], *, brain: Brain | None = None, settings: Settings | None = None) -> tuple[int, str]:
@@ -118,53 +69,27 @@ async def run(argv: list[str], *, brain: Brain | None = None, settings: Settings
                 raise UsageError("Lượt mới cần --text (và --file khi ghi hóa đơn).")
             if args.approve or args.reject or args.edit:
                 raise UsageError("--approve/--reject/--edit chỉ dùng với --thread.")
-            if args.file and args.file.suffix.lower() not in ALLOWED_SUFFIXES:
-                raise UsageError("Chỉ nhận file .xml hoặc .pdf.")
-            if args.file and not args.file.is_file():
-                raise UsageError(f"Không thấy file {args.file}.")
-            if args.file and args.file.stat().st_size > s.max_file_mb * 1024 * 1024:
-                raise UsageError(f"File lớn hơn {s.max_file_mb} MB.")
+            if args.file:
+                check_upload(args.file, s)
     except UsageError as e:
         return 2, str(e)
 
-    s.checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
-    async with AsyncExitStack() as stack:
-        saver = await stack.enter_async_context(AsyncSqliteSaver.from_conn_string(str(s.checkpoint_path)))
-        tools = await open_tools(stack, ["invoice", "ledger"], s)
-        if brain is None:
-            from agent.brain import OpenAIBrain  # LLM client only when actually used
-
-            brain = OpenAIBrain(s, await call_tool(tools["list_categories"], {}))
-        app = build_graph(tools, brain, s, saver)
-
-        if args.thread:
-            cfg = {"configurable": {"thread_id": args.thread}}
-            snapshot = await app.aget_state(cfg)
-            if not snapshot.values:
-                return 2, f"Không có lượt {args.thread}."
-            pending = _pending(snapshot)
-            if pending is None:
-                return 2, f"Lượt {args.thread} không còn chờ gì; không thực hiện."
-            try:
-                value = _resume_value(args, pending)
-            except UsageError as e:
-                return 2, str(e)
-            out = await app.ainvoke(Command(resume=value), cfg)
-            thread_id = args.thread
-        else:
-            file_uri = None
-            if args.file:
-                store = LocalFileStore(s.files_dir)
-                file_uri = store.save(args.file.read_bytes(), args.file.suffix.lower())
-            thread_id = str(uuid.uuid4())
-            cfg = {"configurable": {"thread_id": thread_id}}
-            out = await app.ainvoke(
-                {"thread_id": thread_id, "user_id": args.user, "text": args.text, "file_uri": file_uri}, cfg)
-
-        if out.get("__interrupt__"):
-            return 0, _render_pending(thread_id, out["__interrupt__"][0].value)
-        code = 1 if (out.get("outcome") or "").startswith("error:") else 0
-        return code, f"thread: {thread_id}\n{out['reply']}"
+    async with AgentSession(s, servers=["invoice", "ledger"], brain=brain, tag="agent.cli") as session:
+        try:
+            if args.thread:
+                pending = await session.pending(args.thread)
+                if pending is None:
+                    return 2, f"Lượt {args.thread} không còn chờ gì; không thực hiện."
+                r = await session.resume(args.thread, _resume_value(args, pending), user=args.user)
+            else:
+                r = await session.start(args.text, args.file, user=args.user)
+        except UsageError as e:
+            return 2, str(e)
+    trace = f"\ntrace: {r.trace_url}" if r.trace_url else ""
+    if r.pending is not None:
+        return 0, _render_pending(r.thread_id, r.pending) + trace
+    code = 1 if (r.outcome or "").startswith("error:") else 0
+    return code, f"thread: {r.thread_id}\n{r.reply}{trace}"
 
 
 def main() -> None:

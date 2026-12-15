@@ -150,3 +150,17 @@ Manual review: inspect top-5 results for relevance on the 20-question set (inclu
 - Output JSONL path
 - Summary metrics (WER/CER or OCR OK/error counts)
 - Manual relevance/quality notes
+
+## 3) Kết quả Phase 2b: chọn VLM đọc ảnh hóa đơn (15/12/2026)
+
+10 hóa đơn giả (`scripts.gen_invoices --seed 7`) chụp giả lập (render 150 dpi, xoay ±2°, làm mờ, JPEG q70), RTX 4050 Laptop 6 GB.
+
+| Model | Cách chạy | s/ảnh | VRAM | MST | Ký hiệu | Số | Ngày | Trước thuế | Thuế | Tổng |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Qwen2-VL-2B (spike, prompt đầu) | bf16 GPU | 12.7 | 4.8 GB | 10 | 10 | 10 | 3 | 9 | 10 | 9 |
+| Qwen2.5-VL-3B | 4-bit GPU | 16 | 3 GB | kém hơn 2B | | | | | | |
+| Qwen2.5-VL-3B | bf16 + CPU offload | ~68 | | đúng nhưng quá chậm | | | | | | |
+| **Qwen2-VL-2B (đã chọn, prompt + parser cuối)** | bf16 GPU | **16.0** | 4.8 GB | **10** | **9** | **10** | **10** | **10** | **10** | **10** |
+
+Chạy lại: `$env:RUN_VLM_IT=1; .\.venv\Scripts\python -m pytest tests/test_vlm_it.py -s`.
+Ký hiệu sai mẫu (ví dụ chép nhầm tiêu đề "VAT INVOICE") được để trống cho người duyệt điền; ảnh luôn qua người duyệt.

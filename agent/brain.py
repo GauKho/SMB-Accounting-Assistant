@@ -6,8 +6,9 @@ from pathlib import Path
 
 from langchain_openai import ChatOpenAI
 
-from agent.state import ParsedCommand
+from agent.state import ParsedCommand, SqlDraft
 from config import Settings
+from core.periods import DateRange
 from core.schemas import CategoryPick, Invoice
 
 PROMPTS = Path(__file__).resolve().parent / "prompts"
@@ -27,10 +28,14 @@ def classify_payload(invoice: Invoice) -> dict:
 
 class OpenAIBrain:
     def __init__(self, settings: Settings, categories: list[str]):
-        llm = ChatOpenAI(base_url=settings.llm_base_url, api_key=settings.llm_api_key,
-                         model=settings.llm_model, temperature=0)
-        self._intent = llm.with_structured_output(ParsedCommand, method="function_calling")
-        self._category = llm.with_structured_output(CategoryPick, method="function_calling")
+        def llm(name: str) -> ChatOpenAI:  # name = generation name in traces
+            return ChatOpenAI(base_url=settings.llm_base_url, api_key=settings.llm_api_key,
+                              model=settings.llm_model, temperature=0, name=name)
+
+        self._intent = llm("parse-intent").with_structured_output(ParsedCommand, method="function_calling")
+        self._category = llm("classify-category").with_structured_output(CategoryPick, method="function_calling")
+        self._sql = llm("gen-sql").with_structured_output(SqlDraft, method="function_calling")
+        self._answer = llm("answer-report")
         self._categories = ", ".join(categories)
 
     async def parse_intent(self, text: str) -> ParsedCommand:
@@ -39,3 +44,16 @@ class OpenAIBrain:
     async def classify(self, invoice: Invoice, categories: list[str]) -> CategoryPick:
         prompt = _prompt("classify").format(categories=", ".join(categories), **classify_payload(invoice))
         return await self._category.ainvoke(prompt)
+
+    async def gen_sql(self, question: str, periods: list[DateRange], schema: str, dialect: str,
+                      previous: tuple[str, str] | None) -> SqlDraft:
+        ranges = "\n".join(f"- {p.text}: {p.date_from} đến {p.date_to}" for p in periods) or "- (câu hỏi không nêu)"
+        prev = (f"Lần trước bạn viết:\n{previous[0]}\nLỗi: {previous[1]}\nHãy sửa." if previous else "(chưa có)")
+        prompt = _prompt("gen_sql").format(dialect=dialect, schema=schema, periods=ranges, question=question,
+                                           previous=prev, categories=self._categories)
+        return await self._sql.ainvoke(prompt)
+
+    async def answer_report(self, question: str, explain: str, table: str, mode: str) -> str:
+        prompt = _prompt(f"answer_report_{mode}").format(question=question, explain=explain, table=table)
+        msg = await self._answer.ainvoke(prompt)
+        return str(msg.content).strip()

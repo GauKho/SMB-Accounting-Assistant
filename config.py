@@ -18,7 +18,9 @@ class Settings(BaseSettings):
 
     # ASR / OCR
     asr_model: str = "vinai/PhoWhisper-small"
-    ocr_mode: str = "pipeline"
+    vlm_model: str = "Qwen/Qwen2-VL-2B-Instruct"  # doc anh hoa don tren may (Phase 2b)
+    vlm_device: str = "cuda"
+    rag_device: str = ""  # "" = thu vien tu chon (nhu cu); "cpu" de nhuong VRAM cho VLM
 
     # File store
     file_store: str = "local"
@@ -31,6 +33,7 @@ class Settings(BaseSettings):
 
     # SQLite
     database_path: Path = Path("data/ledger.db")
+    report_dialect: str = "sqlite"  # loai SQL cho nhanh truy van tu do; hien chi chay sqlite
     checkpoint_path: Path = Path("data/checkpoints.db")
 
     # RAG
@@ -53,6 +56,11 @@ class Settings(BaseSettings):
     pdf_max_pages: int = 5
     # MST (10/13 so) hoac so dinh danh 12 so cua cua hang; trong = BUYER_INFO chi xet co/khong
     shop_tax_id: str = ""
+
+    # Langfuse Cloud tracing; empty keys = tracing off
+    langfuse_public_key: str = ""
+    langfuse_secret_key: str = ""
+    langfuse_base_url: str = "https://us.cloud.langfuse.com"
 
     # Logging
     log_dir: Path = Path("logs")

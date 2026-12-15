@@ -16,6 +16,7 @@ _SENSITIVE_KEY_PARTS = (
 _PHONE_RE = re.compile(r"\+84[\d\s\-]{7,15}\d")
 # Matches standalone 10- or 13-digit sequences
 _DIGIT_RE = re.compile(r"(?<!\d)(\d{13}|\d{12}|\d{10})(?!\d)")  # MST 10/13, so dinh danh 12
+_SPACED_ID_RE = re.compile(r"(?<!\d)\d{4} \d{3} \d{3}(?!\d)")  # MST/SDT in o vuong: 0312 345 678
 
 _MASK = "***"
 
@@ -29,6 +30,7 @@ def _is_sensitive_key(key: Any) -> bool:
 
 def _mask_string(value: str) -> str:
     masked = _PHONE_RE.sub(_MASK, value)
+    masked = _SPACED_ID_RE.sub(_MASK, masked)
     masked = _DIGIT_RE.sub(_MASK, masked)
     return masked
 
@@ -57,3 +59,43 @@ def redact_pii(data: Any, key: Any = None) -> Any:
         return _mask_string(data)
 
     return data
+
+
+def mask_span_attributes(attributes) -> dict:
+    """Patched copies of the string attributes that contain MST/phone digits; JSON values are masked as JSON."""
+    import json
+
+    patch = {}
+    for key, value in attributes.items():
+        if not isinstance(value, str):
+            continue
+        try:
+            masked = json.dumps(redact_pii(json.loads(value)), ensure_ascii=False)
+            changed = masked != json.dumps(json.loads(value), ensure_ascii=False)
+        except ValueError:
+            masked = _mask_string(value)
+            changed = masked != value
+        if changed:
+            patch[key] = masked
+    return patch
+
+
+def _mask_otel_spans(*, params):
+    from langfuse.types import MaskOtelSpansResult, OtelSpanPatch
+
+    patches = {}
+    for ident, span in params.spans.items():
+        changed = mask_span_attributes(span.attributes or {})
+        if changed:
+            patches[ident] = OtelSpanPatch(set_attributes=changed)
+    return MaskOtelSpansResult(span_patches=patches) if patches else None
+
+
+def setup_tracing(settings):
+    """Langfuse client for this process, or None when keys are missing (tracing off)."""
+    if not (settings.langfuse_public_key and settings.langfuse_secret_key):
+        return None
+    from langfuse import Langfuse  # only when tracing is on
+
+    return Langfuse(public_key=settings.langfuse_public_key, secret_key=settings.langfuse_secret_key,
+                    base_url=settings.langfuse_base_url, mask_otel_spans=_mask_otel_spans)

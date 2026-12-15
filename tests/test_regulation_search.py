@@ -240,3 +240,21 @@ def test_khoan_both_amended_and_point_repealed(tmp_path, monkeypatch):
     hit = by_id(reg.search_rules("hóa đơn giấy lưu trữ mười năm", top_k=5), "9_2020_ND-CP_1:2:1")
     assert [l["pham_vi"] for l in hit["sua_doi_boi"]] == ["khoản 1 (điểm a)"]
     assert hit["bai_bo"] == "điểm b bị bãi bỏ bởi Nghị định 10/2025/NĐ-CP, Điều 2, Khoản 1"
+
+
+@pytest.mark.parametrize("device,want", [("cpu", {"device": "cpu"}), ("", {})])
+def test_rag_device_passed_to_models(regulation, monkeypatch, device, want):
+    reg, _, _, _ = regulation
+    seen = []
+    monkeypatch.setattr(reg, "build_embeddings", lambda model_name, **kw: (seen.append(kw), FakeEmbeddings())[1])
+    monkeypatch.setattr(reg, "build_reranker", lambda model_name, **kw: (seen.append(kw), KeywordReranker())[1])
+    monkeypatch.setenv("RAG_DEVICE", device)
+    reg._cache.clear()
+    reg.search_rules("thời điểm lập hóa đơn", top_k=3)
+    assert seen == [want, want]
+
+
+def test_server_env_passes_rag_device():
+    from agent.mcp_client import server_env
+    from config import Settings
+    assert server_env("regulation", Settings(_env_file=None, rag_device="cpu"))["RAG_DEVICE"] == "cpu"

@@ -30,31 +30,36 @@ mcp = FastMCP("regulation")
 _cache: dict = {}
 
 
-def build_reranker(model_name: str):
+def build_reranker(model_name: str, device: str = ""):
     """Build the production cross-encoder. Separated for test monkeypatching."""
     try:
         from sentence_transformers import CrossEncoder
     except Exception as e:  # pragma: no cover - depends on env
         raise DomainError("MODEL_LOAD", "thiếu sentence-transformers để chạy reranker") from e
     try:
-        return CrossEncoder(model_name, local_files_only=True)
+        return CrossEncoder(model_name, local_files_only=True, **({"device": device} if device else {}))
     except Exception as e:  # pragma: no cover - depends on env/model
         raise DomainError("MODEL_LOAD", f"không tải được reranker '{model_name}': {e}") from e
 
 
-def _embeddings(model_name: str):
+def _device_kw(device: str) -> dict:
+    """Only pass device when set, so builders keep their one-argument form otherwise."""
+    return {"device": device} if device else {}
+
+
+def _embeddings(model_name: str, device: str = ""):
     if _cache.get("embed_model") != model_name:
         try:
-            _cache["embeddings"] = _as_embeddings(build_embeddings(model_name))
+            _cache["embeddings"] = _as_embeddings(build_embeddings(model_name, **_device_kw(device)))
         except Exception as e:
             raise DomainError("MODEL_LOAD", f"không tải được embedding '{model_name}': {e}") from e
         _cache["embed_model"] = model_name
     return _cache["embeddings"]
 
 
-def _reranker(model_name: str):
+def _reranker(model_name: str, device: str = ""):
     if _cache.get("rerank_model") != model_name:
-        _cache["reranker"] = build_reranker(model_name)
+        _cache["reranker"] = build_reranker(model_name, **_device_kw(device))
         _cache["rerank_model"] = model_name
     return _cache["reranker"]
 
@@ -78,7 +83,7 @@ def _corpus(settings: Settings) -> dict:
     # Project-owned local file only (written by ingest.py).
     store = FAISS.load_local(
         str(store_dir),
-        embeddings=_embeddings(settings.embed_model),
+        embeddings=_embeddings(settings.embed_model, settings.rag_device),
         allow_dangerous_deserialization=True,
     )
     docs = [store.docstore.search(doc_id) for doc_id in store.index_to_docstore_id.values()]
@@ -204,7 +209,7 @@ def _search(query: str, top_k: int) -> list[dict]:
     dense_hits = [{**_hit(d), "dense_rank": r} for r, d in enumerate(dense_docs, start=1)]
 
     candidates = rrf(bm25_hits, dense_hits)
-    rerank = _reranker(settings.rerank_model).predict([(query, c["text"]) for c in candidates])
+    rerank = _reranker(settings.rerank_model, settings.rag_device).predict([(query, c["text"]) for c in candidates])
     for cand, score in zip(candidates, rerank):
         cand["rerank"] = float(score)
     top = sorted(candidates, key=lambda c: -c["rerank"])[:top_k]
@@ -269,7 +274,7 @@ def _warm_up() -> None:
 
     settings = Settings()
     try:
-        _reranker(settings.rerank_model).predict([("hóa đơn", "hóa đơn điện tử")])
+        _reranker(settings.rerank_model, settings.rag_device).predict([("hóa đơn", "hóa đơn điện tử")])
     except DomainError as e:
         log_event("warmup_error", code=e.code, error=str(e))
     try:

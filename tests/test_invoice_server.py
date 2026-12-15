@@ -187,3 +187,102 @@ def test_server_source_has_no_print():
     repo = Path(__file__).resolve().parents[1]
     source = (repo / "servers" / "invoice.py").read_text(encoding="utf-8")
     assert "print(" not in source
+
+
+# ---------------------------------------------------------------- Phase 2b: images (in-process, fake VLM)
+
+import io as _io  # noqa: E402
+import subprocess  # noqa: E402
+import sys  # noqa: E402
+
+from PIL import Image  # noqa: E402
+
+from core.errors import DomainError  # noqa: E402
+
+VLM_JSON = json.dumps({"seller_name": "Cty Mẫu", "seller_tax_id": "9916613186", "invoice_symbol": "1C26TAB",
+                       "invoice_number": "29962627", "ngay_text": "Ngày 26 tháng 11 năm 2026", "subtotal": "2.289.000",
+                       "vat_amount": "147.930", "total_amount": "2.436.930", "lines": []}, ensure_ascii=False)
+
+
+class FakeReader:
+    def __init__(self, out=VLM_JSON):
+        self.out, self.images = out, []
+
+    def read(self, image, prompt):
+        self.images.append(image)
+        if isinstance(self.out, Exception):
+            raise self.out
+        return self.out
+
+
+def _img_bytes(fmt="JPEG") -> bytes:
+    buf = _io.BytesIO()
+    Image.new("RGB", (60, 80), "white").save(buf, format=fmt)
+    return buf.getvalue()
+
+
+def _extract(data, reader):
+    from servers.invoice import extract_from_bytes
+    return extract_from_bytes(data, Settings(_env_file=None), reader)
+
+
+def test_image_goes_to_vlm():
+    reader = FakeReader()
+    out = _extract(_img_bytes(), reader)
+    assert out["meta"]["source"] == "image" and out["invoice"]["total_amount"] == 2436930
+    assert len(reader.images) == 1 and reader.images[0].mode == "RGB"
+
+
+def test_scanned_pdf_renders_page_one():
+    reader = FakeReader()
+    buf = _io.BytesIO()
+    Image.new("RGB", (600, 800), "white").save(buf, format="PDF")
+    out = _extract(buf.getvalue(), reader)
+    assert out["meta"]["source"] == "pdf_scan" and len(reader.images) == 1
+
+
+def test_text_pdf_and_xml_never_call_vlm():
+    reader = FakeReader()
+    for name, source in (("valid.pdf", "pdf_text"), ("valid.xml", "xml")):
+        assert _extract((FIX / name).read_bytes(), reader)["meta"]["source"] == source
+    assert reader.images == []
+
+
+def test_vlm_unavailable_keeps_server_usable():
+    reader = FakeReader(DomainError("VLM_UNAVAILABLE", "khong co CUDA"))
+    with pytest.raises(DomainError) as e:
+        _extract(_img_bytes("PNG"), reader)
+    assert e.value.code == "VLM_UNAVAILABLE"
+    assert _extract((FIX / "valid.xml").read_bytes(), reader)["meta"]["source"] == "xml"
+
+
+def test_fake_jpg_is_unreadable():
+    reader = FakeReader()
+    with pytest.raises(DomainError) as e:
+        _extract(b"MZ\x90\x00" + b"x" * 100, reader)
+    assert e.value.code == "UNREADABLE" and reader.images == []
+
+
+def test_import_does_not_load_torch():
+    code = "import servers.invoice, sys; print('torch' in sys.modules, 'transformers' in sys.modules)"
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
+                         cwd=Path(__file__).resolve().parents[1])
+    assert out.stdout.strip() == "False False", out.stderr[-500:]
+
+
+def test_server_env_passes_vlm_settings():
+    from agent.mcp_client import server_env
+    env = server_env("invoice", Settings(_env_file=None))
+    assert env["VLM_MODEL"] == "Qwen/Qwen2-VL-2B-Instruct" and env["VLM_DEVICE"] == "cuda"
+
+
+def test_scanned_pdf_with_huge_page_is_too_large():
+    import pypdfium2 as pdfium
+    doc = pdfium.PdfDocument.new()
+    doc.new_page(14400, 14400)
+    buf = _io.BytesIO()
+    doc.save(buf)
+    reader = FakeReader()
+    with pytest.raises(DomainError) as e:
+        _extract(buf.getvalue(), reader)
+    assert e.value.code == "FILE_TOO_LARGE" and reader.images == []

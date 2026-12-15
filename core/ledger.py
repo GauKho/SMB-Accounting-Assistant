@@ -15,6 +15,7 @@ from typing import Callable
 
 from core.accounting_rules import PATCH_FIELDS, TAX_ID_RE, patch_allowed, totals_mismatch, validate
 from core.errors import DomainError
+from core.periods import fold_text
 from core.schemas import Invoice, KEY_FIELDS
 
 ACTION_ADD = "add"
@@ -39,6 +40,7 @@ def _iso(value) -> str:
 class Ledger:
     def __init__(self, conn: sqlite3.Connection, *, today: Callable[[], date], settings):
         self.conn = conn
+        conn.create_function("vn_fold", 1, lambda v: fold_text(v) if isinstance(v, str) else v, deterministic=True)
         # Tu quan ly giao dich de co the lenh len BEGIN IMMEDIATE ro rang.
         self.conn.isolation_level = None
         self.today = today
@@ -89,7 +91,7 @@ class Ledger:
                    FROM entries e JOIN invoices i ON e.invoice_id = i.id
                    WHERE i.seller_tax_id = ?
                      AND i.invoice_symbol = ?
-                     AND i.invoice_number = ?""",
+                     AND ltrim(i.invoice_number, '0') = ltrim(?, '0')""",
                 (invoice.seller_tax_id, invoice.invoice_symbol, invoice.invoice_number),
             ).fetchone()
             if dup is not None:
@@ -261,43 +263,82 @@ class Ledger:
         date_from: str | None = None,
         date_to: str | None = None,
         limit: int = 20,
-    ) -> list[dict]:
-        if limit is not None and int(limit) > 50:
-            raise DomainError("BAD_RANGE", f"limit vuot qua 50: {limit}")
-        if date_from is not None and date_to is not None and _iso(date_from) > _iso(date_to):
-            raise DomainError("BAD_RANGE", "date_from phai nho hon hoac bang date_to")
-
+    ) -> dict:
+        """{"entries": [...], "total": matches before LIMIT}. Vendor: part of the name, any case;
+        invoice number: leading zeros ignored ("123" == "0000123")."""
+        if limit is None or not 1 <= int(limit) <= 50:
+            raise DomainError("BAD_RANGE", f"limit phai tu 1 den 50: {limit}")
+        where, params = self._filters(date_from, date_to)
+        if vendor is not None:
+            escaped = fold_text(vendor).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            where += " AND vn_fold(e.vendor) LIKE :vendor ESCAPE '\\'"
+            params["vendor"] = f"%{escaped}%"
+        if seller_tax_id is not None:
+            where += " AND i.seller_tax_id = :seller_tax_id"
+            params["seller_tax_id"] = seller_tax_id
+        if invoice_symbol is not None:
+            where += " AND i.invoice_symbol = :invoice_symbol"
+            params["invoice_symbol"] = invoice_symbol
+        if invoice_number is not None:
+            where += " AND ltrim(i.invoice_number, '0') = ltrim(:invoice_number, '0')"
+            params["invoice_number"] = invoice_number
+        joined = "FROM entries e JOIN invoices i ON e.invoice_id = i.id WHERE 1=1" + where
+        total = self.conn.execute(f"SELECT COUNT(*) {joined}", params).fetchone()[0]
         entry_cols = (
             "e.id, e.invoice_id, e.entry_date, e.category, e.subtotal, e.vat_amount, "
             "e.total_amount, e.total_mismatch, e.note, e.version, e.vendor"
         )
-        sql = f"""SELECT {entry_cols}, i.invoice_symbol, i.invoice_number, i.seller_tax_id
-                  FROM entries e JOIN invoices i ON e.invoice_id = i.id
-                  WHERE 1=1"""
-        params: dict = {}
-        if vendor is not None:
-            sql += " AND e.vendor = :vendor"
-            params["vendor"] = vendor
-        if seller_tax_id is not None:
-            sql += " AND i.seller_tax_id = :seller_tax_id"
-            params["seller_tax_id"] = seller_tax_id
-        if invoice_symbol is not None:
-            sql += " AND i.invoice_symbol = :invoice_symbol"
-            params["invoice_symbol"] = invoice_symbol
-        if invoice_number is not None:
-            sql += " AND i.invoice_number = :invoice_number"
-            params["invoice_number"] = invoice_number
+        rows = self.conn.execute(
+            f"SELECT {entry_cols}, i.invoice_symbol, i.invoice_number {joined} ORDER BY e.id LIMIT :limit",
+            {**params, "limit": int(limit)},
+        ).fetchall()
+        return {"entries": [dict(r) for r in rows], "total": total}
+
+    GROUP_BY = {"none": "NULL", "category": "e.category", "month": "strftime('%Y-%m', e.entry_date)", "vendor": "e.vendor"}
+
+    def query_summary(
+        self,
+        *,
+        date_from: str | None = None,
+        date_to: str | None = None,
+        category: str | None = None,
+        group_by: str = "none",
+    ) -> dict:
+        """Totals (integer dong) per group; empty ledger or no match -> rows == []."""
+        if group_by not in self.GROUP_BY:
+            raise DomainError("BAD_GROUP_BY", f"group_by phai la mot trong {', '.join(self.GROUP_BY)}: {group_by!r}")
+        where, params = self._filters(date_from, date_to)
+        if category is not None:
+            if category not in self.categories():
+                raise DomainError("BAD_CATEGORY", f"Danh muc khong co: {category!r}")
+            where += " AND e.category = :category"
+            params["category"] = category
+        key = self.GROUP_BY[group_by]
+        rows = self.conn.execute(
+            f"""SELECT {key} AS key, COUNT(*) AS count, COALESCE(SUM(e.subtotal), 0) AS subtotal,
+                       COALESCE(SUM(e.vat_amount), 0) AS vat_amount, COALESCE(SUM(e.total_amount), 0) AS total_amount
+                FROM entries e WHERE 1=1{where} GROUP BY {key} HAVING COUNT(*) > 0 ORDER BY total_amount DESC""",
+            params,
+        ).fetchall()
+        return {"rows": [dict(r) for r in rows], "date_from": params.get("date_from"), "date_to": params.get("date_to")}
+
+    def _filters(self, date_from: str | None, date_to: str | None) -> tuple[str, dict]:
+        where, params = "", {}
+        for value in (date_from, date_to):
+            if value is not None:
+                try:
+                    date.fromisoformat(_iso(value))
+                except ValueError:
+                    raise DomainError("BAD_RANGE", f"ngay phai dang YYYY-MM-DD: {value!r}") from None
         if date_from is not None:
-            sql += " AND e.entry_date >= :date_from"
+            where += " AND e.entry_date >= :date_from"
             params["date_from"] = _iso(date_from)
         if date_to is not None:
-            sql += " AND e.entry_date <= :date_to"
+            where += " AND e.entry_date <= :date_to"
             params["date_to"] = _iso(date_to)
-        sql += " ORDER BY e.id LIMIT :limit"
-        params["limit"] = int(limit)
-
-        rows = self.conn.execute(sql, params).fetchall()
-        return [dict(r) for r in rows]
+        if date_from is not None and date_to is not None and params["date_from"] > params["date_to"]:
+            raise DomainError("BAD_RANGE", "date_from phai nho hon hoac bang date_to")
+        return where, params
 
     # ----------------------------------------------------------------- internals
 

@@ -181,3 +181,15 @@ def test_pdf_spaced_tax_ids_are_read_whole():
     inv = parse_pdf_text(data, max_pages=1)
     assert inv.seller_tax_id == "0101234567"
     assert inv.buyer_tax_id == "0765432109-001"
+
+
+def test_sniff_image():
+    from core.einvoice import sniff
+    assert sniff(b"\xff\xd8\xff\xe0anh") == "image"
+    assert sniff(b"\x89PNG\r\n\x1a\nanh") == "image"
+    assert sniff(b"MZ\x90\x00exe") == "other"
+
+
+def test_invoice_source_accepts_image_sources():
+    from core.schemas import Invoice
+    assert Invoice(source="pdf_scan").source == "pdf_scan" and Invoice(source="image").source == "image"

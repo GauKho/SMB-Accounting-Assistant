@@ -6,6 +6,7 @@ from typing import Any, Awaitable, Literal, Protocol
 
 from pydantic import BaseModel, Field
 
+from core.periods import DateRange
 from core.schemas import CategoryPick, CheckResult, Invoice
 
 Intent = Literal[
@@ -33,6 +34,9 @@ class AgentState(BaseModel):
     text: str | None = None
     file_uri: str | None = None
     command: ParsedCommand | None = None
+    periods: list[DateRange] = Field(default_factory=list)  # computed by code from slots.period_texts
+    unknown_period: str | None = None  # a phrase normalize_period could not read
+    tools_used: list[str] = Field(default_factory=list)  # read tools qa_agent called
     invoice: Invoice | None = None
     category: CategoryPick | None = None
     checks: list[CheckResult] = Field(default_factory=list)
@@ -46,6 +50,15 @@ class AgentState(BaseModel):
     result: dict | None = None  # add_entry / update_entry output
     outcome: str | None = None  # what reply() renders, e.g. "written", "error:BAD_CATEGORY"
     reply: str | None = None
+    sql: str | None = None  # truy_van_tu_do: last SELECT gen_sql wrote
+    sql_explain: str | None = None
+    sql_attempts: int = 0
+    report: dict | None = None  # run_report output, or {"error_code", "error"}
+
+
+class SqlDraft(BaseModel):
+    sql: str = Field(description="One SELECT on the report views")
+    explain: str = Field(description="Short Vietnamese description of what the query computes")
 
 
 class ToolFailure(Exception):
@@ -71,3 +84,9 @@ class Brain(Protocol):
     async def parse_intent(self, text: str) -> ParsedCommand: ...
 
     async def classify(self, invoice: Invoice, categories: list[str]) -> CategoryPick: ...
+
+    async def gen_sql(self, question: str, periods: list[DateRange], schema: str, dialect: str,
+                      previous: tuple[str, str] | None) -> SqlDraft: ...
+
+    async def answer_report(self, question: str, explain: str, table: str,
+                            mode: Literal["answer", "comment"]) -> str: ...

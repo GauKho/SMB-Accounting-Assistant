@@ -19,6 +19,8 @@ from core.db import connect, ensure_schema
 from core.einvoice import parse_einvoice_xml
 from core.errors import DomainError
 from core.ledger import Ledger
+from core import report_db
+from core.periods import DateRange
 from core.schemas import Invoice
 from tests.fake_brain import FakeBrain
 
@@ -35,12 +37,15 @@ class FakeTools:
         conn = connect(db_path)
         ensure_schema(conn)
         self.ledger = Ledger(conn, today=lambda: TODAY, settings=settings)
+        self.report_settings = settings.model_copy(update={"database_path": Path(db_path)})
         self.files: dict[str, bytes] = {}
         self.calls: list[tuple[str, dict]] = []
+        self.vlm_error: str | None = None
 
-    def add_file(self, name: str) -> str:
+    def add_file(self, name: str, suffix: str = ".xml") -> str:
+        """suffix ".jpg": same fake XML content, returned as if read from a photo (source="image")."""
         data = (FIX / name).read_bytes()
-        uri = f"local:{hashlib.sha256(data).hexdigest()}.xml"
+        uri = f"local:{hashlib.sha256(data).hexdigest()}{suffix}"
         self.files[uri] = data
         return uri
 
@@ -54,12 +59,21 @@ class FakeTools:
                 data = self.files[args["file_uri"]]
                 inv = parse_einvoice_xml(data)
                 inv.sha256 = hashlib.sha256(data).hexdigest()
-                return {"invoice": inv.model_dump(), "meta": {"source": "xml", "n_items": len(inv.lines)}}
+                if args["file_uri"].endswith(".jpg"):
+                    if self.vlm_error:
+                        raise DomainError(self.vlm_error, "fake")
+                    inv.source = "image"
+                    inv.field_conf = {f: 1.0 for f in inv.field_conf} or inv.field_conf
+                return {"invoice": inv.model_dump(), "meta": {"source": inv.source or "xml", "n_items": len(inv.lines)}}
             if name == "validate_invoice":
                 inv = Invoice.model_validate(args["invoice"])
                 return [c.model_dump() for c in validate(inv, today=TODAY, settings=self.settings)]
             if name == "list_categories":
                 return self.ledger.categories()
+            if name == "run_report":
+                return report_db.run_report(self.report_settings, args["sql"])
+            if name == "report_schema":
+                return report_db.report_schema(self.report_settings)
             if name == "list_entries":
                 return self.ledger.list_entries(**args)
             if name == "add_entry":
@@ -275,12 +289,6 @@ async def test_update_amount_patch_refused(env):
     assert out["outcome"] == "error:INVALID_PATCH" and tools.count("update_entry") == 0
 
 
-async def test_unsupported_intent_replies_template(env):
-    app, tools, _ = env([ParsedCommand(intent="truy_van_tong_hop", confidence=0.9)])
-    out, _ = await _start(app, None, text="tháng này chi bao nhiêu")
-    assert "mới hỗ trợ" in out["reply"] and tools.calls == []
-
-
 async def test_reject_rule_replies_without_review(env):
     app, tools, _ = env([GHI])
     uri = tools.add_file("valid.xml")
@@ -305,3 +313,114 @@ async def test_bad_resume_action_writes_nothing(env):
     out, cfg = await _start(app, tools.add_file("valid.xml"))
     out = await app.ainvoke(Command(resume={"action": "delete_everything"}), cfg)
     assert out["outcome"] == "error:BAD_ACTION" and _entries(tools) == []
+
+
+
+# ---------------------------------------------------------------- Phase 3: questions
+
+Q_TODAY = date(2026, 12, 14)
+
+
+def _q_app(tmp_path, commands, saver=None):
+    s = _settings()
+    tools = FakeTools(tmp_path / "ledger.db", s)
+    brain = FakeBrain(commands)
+    app = build_graph(tools, brain, s, saver or InMemorySaver(), today=lambda: Q_TODAY)
+    return app, tools, brain
+
+
+async def _ask(app, text, tid="q1"):
+    cfg = {"configurable": {"thread_id": tid}}
+    return await app.ainvoke({"thread_id": tid, "text": text}, cfg), cfg
+
+
+async def test_question_periods_are_normalized_by_code(tmp_path):
+    cmd = ParsedCommand(intent="truy_van_tong_hop", slots={"period_texts": ["tháng trước"]}, confidence=0.95)
+    app, _, _ = _q_app(tmp_path, [cmd])
+    out, _ = await _ask(app, "tháng trước chi bao nhiêu?")
+    assert out["periods"] == [DateRange(text="tháng trước", date_from="2026-11-01", date_to="2026-11-30")]
+
+
+async def test_unknown_period_asks_without_llm_answer(tmp_path):
+    cmd = ParsedCommand(intent="truy_van_tong_hop", slots={"period_texts": ["dạo này"]}, confidence=0.95)
+    app, _, _ = _q_app(tmp_path, [cmd])
+    out, _ = await _ask(app, "dạo này chi bao nhiêu?")
+    assert out["reply"].startswith("Tôi chưa hiểu khoảng thời gian 'dạo này'")
+    assert out["outcome"] == "need_period"
+
+
+async def test_clarify_answer_keeps_original_text(tmp_path):
+    vague = ParsedCommand(intent="hoi_quy_dinh", confidence=0.3)
+    clear = ParsedCommand(intent="truy_van_tong_hop", confidence=0.95)
+    app, _, brain = _q_app(tmp_path, [vague, clear])
+    out, cfg = await _ask(app, "chi bao nhiêu?")
+    assert _pending(out)["question"] == "Bạn muốn hỏi số liệu trong sổ hay hỏi quy định?"
+    await app.ainvoke(Command(resume={"text": "số liệu"}), cfg)
+    assert brain.texts[1] == "chi bao nhiêu?\n(Người dùng nói thêm: số liệu)"
+
+
+async def test_checkpoint_with_periods_resumes(tmp_path):
+    from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
+
+    vague = ParsedCommand(intent="truy_van_tong_hop", slots={"period_texts": ["quý 3"]}, confidence=0.3)
+    async with AsyncSqliteSaver.from_conn_string(str(tmp_path / "cp.db")) as saver:
+        app, _, _ = _q_app(tmp_path, [vague], saver=saver)
+        out, cfg = await _ask(app, "quý 3 chi bao nhiêu?")
+        assert _pending(out)["type"] == "clarify"
+    async with AsyncSqliteSaver.from_conn_string(str(tmp_path / "cp.db")) as saver:
+        app, _, _ = _q_app(tmp_path, [], saver=saver)
+        snap = await app.aget_state(cfg)
+        assert snap.values["periods"][0] == DateRange(text="quý 3", date_from="2026-07-01", date_to="2026-09-30")
+
+
+async def test_today_vn_works_without_tz_database():
+    """Windows has no IANA tz database (no tzdata package): today must still resolve, in UTC+7."""
+    from datetime import datetime, timedelta, timezone
+
+    from agent.nodes import _today_vn
+
+    now_utc = datetime.now(timezone.utc)
+    assert _today_vn() in {(now_utc + timedelta(hours=7)).date(), (now_utc + timedelta(hours=7, seconds=5)).date()}
+
+
+async def test_nested_period_texts_are_flattened(tmp_path):
+    """Real LLM (smoke q16) sent period_texts as [["tháng này"], ["tháng trước"]]."""
+    cmd = ParsedCommand(intent="truy_van_tong_hop", slots={"period_texts": [["tháng này"], ["tháng trước"]]},
+                        confidence=0.95)
+    app, _, _ = _q_app(tmp_path, [cmd])
+    out, _ = await _ask(app, "tháng này so với tháng trước")
+    assert out["unknown_period"] is None
+    assert [p.text for p in out["periods"]] == ["tháng này", "tháng trước"]
+
+
+
+# ---------------------------------------------------------------- Phase 2b: invoices read from photos
+
+
+async def test_image_invoice_always_reviewed(env):
+    app, tools, _ = env([GHI])
+    out, _ = await _start(app, tools.add_file("valid.xml", ".jpg"))
+    pending = _pending(out)
+    assert pending is not None and "source:image" in out["reasons"]
+    assert tools.count("add_entry") == 0
+
+
+async def test_same_invoice_from_xml_has_no_image_reason(env):
+    app, tools, _ = env([GHI])
+    out, _ = await _start(app, tools.add_file("valid.xml"))
+    assert "source:image" not in (out.get("reasons") or [])
+
+
+async def test_image_reject_rule_still_rejects(env):
+    app, tools, _ = env([GHI])
+    uri = tools.add_file("valid.xml", ".jpg")
+    tools.files[uri] = tools.files[uri].replace(b"<TgTTTBSo>33.000.000</TgTTTBSo>", b"<TgTTTBSo></TgTTTBSo>")
+    out, _ = await _start(app, uri)
+    assert out["outcome"] == "rejected_rule"
+
+
+async def test_vlm_unavailable_message(env):
+    app, tools, _ = env([GHI])
+    tools.vlm_error = "VLM_UNAVAILABLE"
+    out, _ = await _start(app, tools.add_file("valid.xml", ".jpg"))
+    assert out["outcome"] == "error:VLM_UNAVAILABLE" and "model đọc ảnh" in out["reply"]
