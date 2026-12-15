@@ -63,9 +63,11 @@ def list_entries(
     date_from: str | None = None,
     date_to: str | None = None,
     limit: int = 20,
+    newest_first: bool = False,
 ) -> dict:
     """List ledger entries. vendor matches part of the seller name (any case); invoice_number ignores
-    leading zeros; dates are YYYY-MM-DD; limit 1..50. Returns {"entries": [...], "total": matches before limit}."""
+    leading zeros; dates are YYYY-MM-DD; limit 1..50. newest_first=True lists the latest entries first.
+    Returns {"entries": [...], "total": matches before limit}."""
     ledger = _get_ledger()
     return ledger.list_entries(
         vendor=vendor,
@@ -75,6 +77,7 @@ def list_entries(
         date_from=date_from,
         date_to=date_to,
         limit=limit,
+        newest_first=newest_first,
     )
 
 
