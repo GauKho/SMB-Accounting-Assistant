@@ -350,3 +350,10 @@ def test_list_entries_newest_first_beyond_limit(tmp_path):
     assert [e["invoice_number"] for e in oldest["entries"]] == ["N000", "N001"]
     assert [e["invoice_number"] for e in newest["entries"]] == ["N002", "N001"]
     assert newest["total"] == 3
+
+
+@pytest.mark.parametrize("no_filter", ["none", "None", ""])
+def test_query_summary_category_none_means_all(tmp_path, no_filter):
+    # real LLM (smoke 14/12) sent category="none", copying group_by's "none", to mean "all categories"
+    ledger = _three_entries(tmp_path)
+    assert ledger.query_summary(category=no_filter) == ledger.query_summary()

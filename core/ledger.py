@@ -311,6 +311,8 @@ class Ledger:
         if group_by not in self.GROUP_BY:
             raise DomainError("BAD_GROUP_BY", f"group_by phai la mot trong {', '.join(self.GROUP_BY)}: {group_by!r}")
         where, params = self._filters(date_from, date_to)
+        if category is not None and category.strip().lower() in ("", "none"):
+            category = None  # LLMs copy group_by's "none" sentinel to mean "all categories"
         if category is not None:
             if category not in self.categories():
                 raise DomainError("BAD_CATEGORY", f"Danh muc khong co: {category!r}")

@@ -90,7 +90,7 @@ def query_summary(
     group_by: str = "none",
 ) -> dict:
     """Spending totals in integer VND. Dates YYYY-MM-DD (inclusive); category = one name from
-    list_categories; group_by one of: none, category, month, vendor.
+    list_categories, or omit it for all categories; group_by one of: none, category, month, vendor.
     Returns {"rows": [{"key", "count", "subtotal", "vat_amount", "total_amount"}], "date_from", "date_to"}."""
     return _get_ledger().query_summary(date_from=date_from, date_to=date_to, category=category, group_by=group_by)
 
