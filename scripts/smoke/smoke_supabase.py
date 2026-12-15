@@ -1,6 +1,6 @@
 """Manual check of the Supabase FileStore with one fake invoice (MST 99...): upload, read back, extract via invoice-mcp.
 
-    .\\.venv\\Scripts\\python -m scripts.smoke_supabase [--file data/synth_invoices/xml/INV-0003.xml]
+    .\\.venv\\Scripts\\python -m scripts.smoke.smoke_supabase [--file data/synth_invoices/xml/INV-0003.xml]
 
 Needs SUPABASE_URL, SUPABASE_KEY in .env and a private bucket (SUPABASE_BUCKET, default "invoices").
 """

@@ -228,6 +228,7 @@ Mỗi server là một tiến trình FastMCP stdio, agent mở cả ba lúc kh�
 
 - Log JSONL trong `LOG_DIR`: `agent.jsonl`, `invoice-mcp.jsonl`, `ledger-mcp.jsonl`, `regulation-mcp.jsonl`. Mỗi lượt có `turn_id`, `thread_id`; mỗi tool có `tool_start`/`tool_end` và thời gian.
 - Trace Langfuse khi đặt `LANGFUSE_*`. MST và số điện thoại được che trước khi gửi.
+- Các script trong `scripts/smoke/` gửi trace vào môi trường Langfuse `smoke`; trang web, chat và CLI gửi vào `default`. Chọn `default` ở bộ lọc Environment của Langfuse để chỉ xem trace dùng thật. `smoke_qa` dùng file checkpoint riêng `data/checkpoints_smoke.db`.
 - Không log nội dung model đọc từ ảnh (có MST, tên, số tiền); chỉ ghi độ dài và thời gian.
 
 ## Đánh giá
@@ -235,10 +236,10 @@ Mỗi server là một tiến trình FastMCP stdio, agent mở cả ba lúc kh�
 | Đo | Lệnh |
 |---|---|
 | Đọc ảnh hóa đơn bằng VLM (10 ảnh giả, ngưỡng MST/số/tiền ≥ 9/10, ngày ≥ 8/10, ≤ 20 s/ảnh) | `$env:RUN_VLM_IT=1; .\.venv\Scripts\python -m pytest tests/test_vlm_it.py -s` |
-| Hỏi sổ với LLM thật (đúng tool, số khớp SQL) | `python -m scripts.smoke_qa` |
+| Hỏi sổ với LLM thật (đúng tool, số khớp SQL) | `python -m scripts.smoke.smoke_qa` |
 | RAG quy định | `python -m scripts.check_rag --questions eval/regulation_questions.nd254.jsonl` |
 | WER giọng nói, so sánh OCR/VLM | `scripts/measure_wer.py`, `scripts/compare_ocr.py`, runbook [`notebooks/asr_ocr_compare.md`](notebooks/asr_ocr_compare.md) |
-| FileStore Supabase | `python -m scripts.smoke_supabase` (một hóa đơn giả MST 99…) |
+| FileStore Supabase | `python -m scripts.smoke.smoke_supabase` (một hóa đơn giả MST 99…) |
 
 Kết quả đọc ảnh (RTX 4050 6 GB, Qwen2-VL-2B bf16): MST, số, trước thuế, thuế, tổng, ngày 10/10; ký hiệu 9/10; 16 giây mỗi ảnh. Bảng so sánh model ở [`notebooks/asr_ocr_compare.md`](notebooks/asr_ocr_compare.md).
 
@@ -265,7 +266,8 @@ core/           logic thuần, không I/O mạng: đọc hóa đơn (einvoice.py
 servers/        ba MCP server: invoice.py (+ vlm_reader.py), ledger.py, regulation.py
 db/schema.sql   bảng sổ, danh mục, view báo cáo v_entries, v_invoice_items
 ingest.py       nạp văn bản quy định vào FAISS + BM25, có quan hệ sửa đổi
-scripts/        sinh hóa đơn giả, seed sổ demo, tải model, smoke test, đo
+scripts/        sinh hóa đơn giả, seed sổ demo, tải model, kiểm tra cài đặt, đo
+scripts/smoke/  smoke test chạy tay (LLM thật, MCP, Supabase), nằm ngoài luồng của ứng dụng
 eval/           bộ câu hỏi đánh giá
 tests/          pytest
 docs/superpowers/   spec và plan từng phase

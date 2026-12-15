@@ -1,7 +1,7 @@
 """Ask the real agent (real LLM, real MCP servers) the questions in eval/qa_smoke.jsonl over the demo ledger.
 
     .\\.venv\\Scripts\\python -m scripts.seed_ledger
-    .\\.venv\\Scripts\\python -m scripts.smoke_qa [--questions eval/qa_smoke.jsonl]
+    .\\.venv\\Scripts\\python -m scripts.smoke.smoke_qa [--questions eval/qa_smoke.jsonl]
 
 Each line: {"id", "kind", "question", "expected_tools": [...], "expected_sql": "...?"}. In expected_sql the
 names in PARAMS (:month_start, :last_quarter_end, :today...) are filled from today's date.
@@ -21,6 +21,8 @@ from datetime import date, timedelta
 from pathlib import Path
 
 os.environ.setdefault("LOG_STDERR_LEVEL", "WARNING")
+
+CHECKPOINT_PATH = Path("data/checkpoints_smoke.db")  # not the demo page's checkpoints_demo.db
 
 from agent.qa import _NUMBER_RE, _digits  # noqa: E402
 
@@ -96,7 +98,7 @@ async def run(questions: list[dict], db: Path) -> None:
 
     ignore_close_errors()
     s = Settings()
-    s.database_path, s.checkpoint_path = db, Path("data/checkpoints_demo.db")
+    s.database_path, s.checkpoint_path = db, CHECKPOINT_PATH
     async with AgentSession(s, servers=["invoice", "ledger", "regulation"], tag="smoke_qa") as session:
         c = await ask_all(session, questions, db, date.today())
     print(f"\nĐã hỏi {c['asked']}/{len(questions)} câu | Đúng tool: {c['tools_ok']}/{c['asked']} | "

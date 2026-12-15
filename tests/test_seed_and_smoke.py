@@ -12,7 +12,7 @@ import pytest
 from agent.mcp_client import READ_TOOL_NAMES
 from scripts.gen_invoices import FONT_DIR, generate
 from scripts.seed_ledger import seed
-from scripts.smoke_qa import fill_params, load_questions
+from scripts.smoke.smoke_qa import fill_params, load_questions
 
 SMOKE = Path(__file__).resolve().parents[1] / "eval" / "qa_smoke.jsonl"
 TODAY = date(2026, 12, 14)
@@ -118,7 +118,7 @@ class _FakeSession:
 
 @pytest.mark.asyncio
 async def test_ask_all_keeps_going_after_error_and_stops_on_quota(invoices, tmp_path):
-    from scripts.smoke_qa import ask_all
+    from scripts.smoke.smoke_qa import ask_all
 
     db = tmp_path / "ledger_demo.db"
     seed(db, invoices[0])
