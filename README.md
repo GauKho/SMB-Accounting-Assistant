@@ -113,6 +113,15 @@ Python 3.11, one virtualenv `.venv`. Every version is pinned with `==` in [`requ
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | (empty: tracing off) | Langfuse tracing |
 | `LOG_DIR` | `logs` | JSONL logs of the agent and each server |
 
+## Web page
+
+```powershell
+.\.venv\Scripts\python api.py [--demo]        # backend at http://127.0.0.1:8000 (loads MCP servers and models)
+.\.venv\Scripts\streamlit run demo_ui.py      # opens http://127.0.0.1:8501
+```
+
+Tab **Chat**: type a question, or attach an invoice (`.xml`, `.pdf`, `.jpg`, `.png`) and send; when a turn needs review, edit fields, pick a category, then approve / save edit / reject. Under each reply: tools called, time, trace link. Tab **Ledger** (Sổ): the 50 latest entries. Both servers listen on `127.0.0.1` only: the page has no login.
+
 ## Working session
 
 ```powershell
@@ -231,10 +240,11 @@ config.py, logs.py, observability.py   settings, JSONL logging, Langfuse tracing
 | 0 | Settings, logging, MCP smoke test, LLM check | done |
 | 1 | Regulation RAG (Decree 254/2026, Circular 91/2026, amendment links) | done |
 | 2a | Posting flow for XML / text-layer PDF, accounting rules, human review, local/Supabase FileStore | done |
-| 2b | Photos and scanned PDFs via a local VLM | photos done; speech (`speech-mcp`) not started |
+| 2b | Photos and scanned PDFs via a local VLM | photos done; speech (`speech-mcp`) postponed |
 | 3 | `qa_agent` for ledger and regulation questions, Langfuse tracing, chat | done |
 | 3b | Free-form questions via SQL (`gen_sql` → `run_report`) | done |
 | 4 | Full evaluation, ablations | not started |
+| 5 | Web page (`api.py`, `demo_ui.py`), install guide, video | web page done (5a); rest not started |
 
 ## Security and data
 
