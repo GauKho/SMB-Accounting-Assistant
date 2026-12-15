@@ -228,6 +228,7 @@ Each server is a FastMCP stdio process; the agent opens all three at start-up an
 
 - JSONL logs in `LOG_DIR`: `agent.jsonl`, `invoice-mcp.jsonl`, `ledger-mcp.jsonl`, `regulation-mcp.jsonl`. Each turn has `turn_id`, `thread_id`; each tool call has `tool_start`/`tool_end` and its duration.
 - Langfuse traces when `LANGFUSE_*` is set. Tax IDs and phone numbers are masked before sending.
+- Scripts in `scripts/smoke/` trace to Langfuse environment `smoke`; the web page, chat and CLI trace to `default`. Pick `default` in the Langfuse environment filter to see only real use. `smoke_qa` keeps its own `data/checkpoints_smoke.db`.
 - What the model reads from a photo (tax ID, names, amounts) is never logged; only its length and timing.
 
 ## Evaluation
@@ -235,10 +236,10 @@ Each server is a FastMCP stdio process; the agent opens all three at start-up an
 | Measure | Command |
 |---|---|
 | Photo reading by the VLM (10 fake photos; thresholds tax ID/number/amounts ≥ 9/10, date ≥ 8/10, ≤ 20 s/photo) | `$env:RUN_VLM_IT=1; .\.venv\Scripts\python -m pytest tests/test_vlm_it.py -s` |
-| Ledger questions with the real LLM (right tool, numbers match SQL) | `python -m scripts.smoke_qa` |
+| Ledger questions with the real LLM (right tool, numbers match SQL) | `python -m scripts.smoke.smoke_qa` |
 | Regulation RAG | `python -m scripts.check_rag --questions eval/regulation_questions.nd254.jsonl` |
 | Speech WER, OCR/VLM comparison | `scripts/measure_wer.py`, `scripts/compare_ocr.py`, runbook [`notebooks/asr_ocr_compare.md`](notebooks/asr_ocr_compare.md) |
-| Supabase FileStore | `python -m scripts.smoke_supabase` (one fake invoice, tax ID 99…) |
+| Supabase FileStore | `python -m scripts.smoke.smoke_supabase` (one fake invoice, tax ID 99…) |
 
 Photo reading results (RTX 4050 6 GB, Qwen2-VL-2B bf16): tax ID, number, subtotal, VAT, total and date 10/10; symbol 9/10; 16 s per photo. The model comparison table is in [`notebooks/asr_ocr_compare.md`](notebooks/asr_ocr_compare.md).
 
@@ -265,7 +266,8 @@ core/           pure logic, no network I/O: invoice reading (einvoice.py, vlm_in
 servers/        the three MCP servers: invoice.py (+ vlm_reader.py), ledger.py, regulation.py
 db/schema.sql   ledger tables, categories, report views v_entries, v_invoice_items
 ingest.py       indexes regulation documents into FAISS + BM25, with amendment links
-scripts/        fake invoices, demo ledger seeding, model download, smoke tests, measurements
+scripts/        fake invoices, demo ledger seeding, model download, setup checks, measurements
+scripts/smoke/  manual smoke checks (real LLM, MCP, Supabase), outside the app's flow
 eval/           evaluation question sets
 tests/          pytest
 docs/superpowers/   spec and plan per phase

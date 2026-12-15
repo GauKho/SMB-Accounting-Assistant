@@ -1,4 +1,4 @@
-﻿import json
+import json
 import os
 import subprocess
 import sys
@@ -13,7 +13,7 @@ def test_smoke_mcp_client_emits_tool_call_and_tool_end(tmp_path):
     env.pop("SERVICE_NAME", None)  # servers.* imported in-process by other tests set it for this process
 
     proc = subprocess.run(
-        [sys.executable, "-m", "scripts.smoke_mcp_client"],
+        [sys.executable, "-m", "scripts.smoke.smoke_mcp_client"],
         cwd=repo,
         env=env,
         capture_output=True,
@@ -43,5 +43,30 @@ def test_smoke_mcp_client_emits_tool_call_and_tool_end(tmp_path):
 
 def test_smoke_server_has_no_stdout_print_calls():
     repo = Path(__file__).resolve().parents[1]
-    source = (repo / "scripts" / "smoke_mcp_server.py").read_text(encoding="utf-8")
+    source = (repo / "scripts" / "smoke" / "smoke_mcp_server.py").read_text(encoding="utf-8")
     assert "print(" not in source
+
+
+def test_main_flow_has_no_smoke_code():
+    """The smoke probe lives in scripts/smoke/, not in modules api.py, agent.chat and agent.cli import."""
+    repo = Path(__file__).resolve().parents[1]
+    for path in [repo / "api.py", repo / "demo_ui.py", *(repo / "agent").glob("*.py")]:
+        assert "smoke" not in path.read_text(encoding="utf-8").lower(), path.name
+
+
+def test_smoke_package_traces_to_smoke_environment():
+    """Importing any smoke script puts its Langfuse traces in environment 'smoke'; a shell value still wins."""
+    repo = Path(__file__).resolve().parents[1]
+    code = "import os, scripts.smoke; print(os.environ['LANGFUSE_TRACING_ENVIRONMENT'])"
+    env = {k: v for k, v in os.environ.items() if k != "LANGFUSE_TRACING_ENVIRONMENT"}
+    out = subprocess.run([sys.executable, "-c", code], cwd=repo, env=env, capture_output=True, text=True, timeout=60)
+    assert out.stdout.strip() == "smoke", out.stderr
+    env["LANGFUSE_TRACING_ENVIRONMENT"] = "ci"
+    out = subprocess.run([sys.executable, "-c", code], cwd=repo, env=env, capture_output=True, text=True, timeout=60)
+    assert out.stdout.strip() == "ci", out.stderr
+
+
+def test_smoke_qa_keeps_its_own_checkpoints():
+    from scripts.smoke.smoke_qa import CHECKPOINT_PATH
+
+    assert CHECKPOINT_PATH == Path("data/checkpoints_smoke.db")
