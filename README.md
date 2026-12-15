@@ -1,0 +1,246 @@
+# SMB Accounting Assistant
+
+**English** · [Tiếng Việt](README.vi.md)
+
+### Record invoices and query the ledger in Vietnamese, through a LangGraph agent and MCP servers
+
+**An agent that helps small-shop owners in Vietnam record VAT invoices (XML, PDF, photos) in a ledger, ask questions about the ledger, and look up invoice and tax regulations, all in plain Vietnamese.**
+
+The agent does not post an entry it is unsure about: invoices that break an accounting rule are rejected; invoices with a low-confidence field, above the amount limit, or read from a photo stop and wait for a human (`/approve`, `/edit`, `/reject`). Numbers in answers come from the ledger through tools, never from the LLM. Invoice photos are read only by a model running on the local machine.
+
+```mermaid
+flowchart LR
+    U[User<br/>agent.chat] --> A[LangGraph agent<br/>parse_intent → extract → validate → gate → post<br/>qa_agent · gen_sql]
+    A -->|stdio MCP| I[invoice-mcp<br/>extract_invoice, validate_invoice<br/>local VLM Qwen2-VL-2B]
+    A -->|stdio MCP| L[ledger-mcp<br/>add_entry, query_summary, run_report, …]
+    A -->|stdio MCP| R[regulation-mcp<br/>search_rules: BM25 + vector + reranker]
+    I --> F[(FileStore<br/>local or Supabase)]
+    L --> DB[(SQLite<br/>data/ledger.db)]
+    R --> V[(FAISS<br/>data/rag)]
+    A -.trace.-> LF[Langfuse]
+```
+
+Scope and design source: the project proposal [`Proposal Trợ lý kế toán SMB bằng giọng nói + ảnh hóa đơn.md`](Proposal%20Trợ%20lý%20kế%20toán%20SMB%20bằng%20giọng%20nói%20+%20ảnh%20hóa%20đơn.md) (Vietnamese) and the per-phase specs in [`docs/superpowers/specs/`](docs/superpowers/specs/).
+
+## Contents
+
+- [Quick start](#quick-start)
+- [Installation](#installation)
+- [Configuration](#configuration)
+- [Working session](#working-session)
+- [MCP server tools](#mcp-server-tools)
+- [Invoice flow](#invoice-flow)
+- [Troubleshooting](#troubleshooting)
+- [Logging and tracing](#logging-and-tracing)
+- [Evaluation](#evaluation)
+- [Testing](#testing)
+- [Project structure](#project-structure)
+- [Status by phase](#status-by-phase)
+- [Security and data](#security-and-data)
+
+## Quick start
+
+Windows PowerShell, Python 3.11. Run from the repository root.
+
+```powershell
+# 1. Install once
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+copy .env.example .env        # then fill in OPENAI_BASE_URL, OPENAI_API_KEY, OPENAI_MODEL
+
+# 2. Download the local models (once) and index the regulation documents for RAG
+.\.venv\Scripts\python -m scripts.download_models
+.\.venv\Scripts\python ingest.py data/regulations/254_2026_ND-CP_713085.docx
+.\.venv\Scripts\python ingest.py data/regulations/91_2026_TT-BTC_699151.docx
+
+# 3. Generate fake invoices and a demo ledger, then open the chat on the demo ledger
+.\.venv\Scripts\python -m scripts.gen_invoices --n 200 --seed 0
+.\.venv\Scripts\python -m scripts.seed_ledger
+.\.venv\Scripts\python -m agent.chat --demo
+```
+
+Try in the chat (the agent speaks Vietnamese):
+
+```text
+> /file data/synth_invoices/xml/INV-0003.xml ghi sổ hóa đơn này          # record this invoice
+> /approve
+> Tháng này chi bao nhiêu cho văn phòng phẩm?                              # office supplies spend this month?
+> Chi quý này so với quý trước tăng bao nhiêu phần trăm?                   # this quarter vs last, in %?
+> Hóa đơn điện tử phải lập khi nào?                                        # when must an e-invoice be issued?
+> /thoat                                                                   # quit
+```
+
+The first start opens the three MCP servers (about 30 s; `invoice-mcp` preloads the image-reading libraries). The first invoice photo takes about 15 s more to load the model.
+
+## Installation
+
+Python 3.11, one virtualenv `.venv`. Every version is pinned with `==` in [`requirements.txt`](requirements.txt).
+
+| Part | Main libraries | Needed for |
+|---|---|---|
+| Agent | `langgraph`, `langchain`, `langchain-mcp-adapters`, `langgraph-checkpoint-sqlite` | posting graph, `qa_agent`, saved review state |
+| MCP servers | `mcp` (FastMCP) | the three stdio servers |
+| Invoices | `defusedxml`, `pypdf`, `pdfplumber`, `pypdfium2`, `pillow` | XML, text-layer PDF, scanned PDF rendering, photos |
+| Photo reading | `torch` (CUDA), `transformers`, `accelerate` | local VLM Qwen2-VL-2B |
+| RAG | `faiss-cpu`, `rank-bm25`, `sentence-transformers` | `search_rules`: BM25 + bge-m3 + bge-reranker-v2-m3 |
+| Free-form questions | `sqlglot` | checks LLM-written SQL before it runs |
+| File storage | `supabase` | only with `FILE_STORE=supabase` |
+| Tracing | `langfuse` | optional |
+
+**GPU.** Reading photos needs a CUDA GPU with about 5 GB of VRAM (measured on an RTX 4050 Laptop 6 GB: 4.8 GB, about 16 s per photo). Without a GPU, XML and text-layer PDFs work as usual; photos return `VLM_UNAVAILABLE`.
+
+**Local models.** `scripts.download_models` downloads `VLM_MODEL` into the HuggingFace cache. At run time `invoice-mcp` reads only that copy (`local_files_only`) and downloads nothing.
+
+## Configuration
+
+`config.py` is the only place that reads `.env`. The full template is [`.env.example`](.env.example). The agent passes each stdio server only the variables that server needs.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `OPENAI_MODEL` | (empty) | **required**: an OpenAI-compatible LLM, used for intent, category, `qa_agent`, `gen_sql` |
+| `VLM_MODEL`, `VLM_DEVICE` | `Qwen/Qwen2-VL-2B-Instruct`, `cuda` | local model that reads invoice photos |
+| `RAG_DEVICE` | (empty: library chooses) | set `cpu` if photos return `VLM_UNAVAILABLE` because VRAM is full |
+| `FILE_STORE` | `local` | `local` (`FILES_DIR`) or `supabase` (every document, XML, PDF and photo, is stored in the cloud) |
+| `FILES_DIR` | `data/files` | document folder for `FILE_STORE=local`; file name is the sha256 |
+| `SUPABASE_URL`, `SUPABASE_KEY`, `SUPABASE_BUCKET` | `invoices` | only with `FILE_STORE=supabase`; the bucket must be private |
+| `DATABASE_PATH`, `CHECKPOINT_PATH` | `data/ledger.db`, `data/checkpoints.db` | ledger and graph state (`--demo` uses `data/ledger_demo.db`) |
+| `VECTOR_STORE_DIR`, `EMBED_MODEL`, `RERANK_MODEL` | `data/rag`, `BAAI/bge-m3`, `BAAI/bge-reranker-v2-m3` | RAG index and models |
+| `RAG_MIN_SCORE`, `RAG_MAX_CHUNK_CHARS` | `0.7`, `1500` | reranker score threshold, chunk size at ingest |
+| `CONF_MIN`, `AUTO_LIMIT_VND` | `0.85`, `5000000` | below the confidence threshold or above the limit, wait for review |
+| `MAX_FILE_MB`, `PDF_MAX_PAGES` | `10`, `5` | upload limits |
+| `SHOP_TAX_ID` | (empty) | the shop's tax ID, for the `BUYER_INFO` rule |
+| `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | (empty: tracing off) | Langfuse tracing |
+| `LOG_DIR` | `logs` | JSONL logs of the agent and each server |
+
+## Working session
+
+```powershell
+.\.venv\Scripts\python -m agent.chat            # real ledger data/ledger.db
+.\.venv\Scripts\python -m agent.chat --demo     # demo ledger data/ledger_demo.db
+```
+
+| Command | Does |
+|---|---|
+| `/file <path> [instruction]` | record an invoice: `.xml`, `.pdf`, `.jpg`, `.jpeg`, `.png` |
+| `/approve` | approve the pending invoice and post it |
+| `/edit KEY=VALUE ...` | fix fields before approving, e.g. `/edit invoice_date=2026-11-25 category=van_phong_pham` |
+| `/reject` | drop the pending invoice |
+| `/huy` | cancel the pending turn |
+| `/thoat` | quit |
+
+Plain messages (no `/`) go through `parse_intent` and are routed by intent:
+
+| Intent | Example (Vietnamese) | Branch |
+|---|---|---|
+| `ghi_chung_tu` (record) | (with `/file`) "ghi sổ hóa đơn này" | extract → validate → gate → post |
+| `sua_ban_ghi` (edit entry) | "đổi bút toán 12 sang văn phòng phẩm" | `update_entry` (category only) |
+| `truy_van_tong_hop` (summary) | "Tháng này chi bao nhiêu cho văn phòng phẩm?", "Danh mục nào chi nhiều nhất năm nay?" | `qa_agent` → `query_summary`, `list_entries` |
+| `truy_van_tu_do` (free-form) | "Chi quý 3 so với quý 2?", "Mặt hàng nào mua nhiều nhất?" | `gen_sql` → `run_report` (up to 3 tries) → `answer_report` |
+| `hoi_quy_dinh` (regulation) | "Hóa đơn điện tử phải lập khi nào?" | `qa_agent` → `search_rules`, cites article and clause |
+| `huy_thao_tac`, `ngoai_pham_vi` (cancel, out of scope) | "thôi", "thời tiết hôm nay" | short reply |
+
+Each answer prints its duration and a trace link (when Langfuse is on).
+
+## MCP server tools
+
+Each server is a FastMCP stdio process; the agent opens all three at start-up and keeps them open for the session.
+
+| Server | Tools |
+|---|---|
+| `invoice-mcp` ([`servers/invoice.py`](servers/invoice.py)) | `extract_invoice(file_uri)`: XML → text-layer PDF → scanned PDF (page 1) / photo via VLM; `validate_invoice(invoice)`: 9 accounting rules |
+| `ledger-mcp` ([`servers/ledger.py`](servers/ledger.py)) | `add_entry`, `update_entry` (idempotency key, version lock), `list_entries`, `query_summary`, `run_report` (read-only SQL on views), `report_schema`, `list_categories` |
+| `regulation-mcp` ([`servers/regulation.py`](servers/regulation.py)) | `search_rules(query, top_k)`: BM25 + vector, RRF fusion, rerank; each hit carries document, article, clause and amendment links |
+
+**Invoice rules** ([`core/accounting_rules.py`](core/accounting_rules.py)): `TOTAL_UNREADABLE` (reject), `LINE_AMOUNT`, `TOTAL_MATCH`, `VAT_MATCH`, `VAT_RATE_VALID`, `TAX_ID_FORMAT`, `DATE_RANGE`, `REQUIRED_FIELDS`, `BUYER_INFO`.
+
+**Tool error codes:** `FILE_NOT_ALLOWED`, `FILE_TOO_LARGE`, `UNREADABLE`, `VLM_UNAVAILABLE`, `SQL_PARSE`, `SQL_REJECTED`, `SQL_ERROR`, `SQL_TIMEOUT`, `REPORT_DB_UNSUPPORTED`.
+
+## Invoice flow
+
+1. `/file` saves the file to the FileStore (name = sha256); the agent passes only the URI.
+2. `extract_invoice` detects the format by magic bytes, never by extension. PDFs without a text layer and JPEG/PNG photos go to the VLM; images above 40 million pixels are refused before decoding.
+3. `validate_invoice` runs the 9 rules. A reject-level failure stops the flow.
+4. `gate` decides between posting and review. Review reasons: review-level rules, `low_conf:<field>`, `over_limit`, and **`source:image`: invoices read from a photo or scanned PDF always wait for review**, because a 2B model can misread (measured: invoice symbol 9/10).
+5. `/approve` → `add_entry` posts the entry with its reasons and the reviewer.
+
+## Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| `VLM_UNAVAILABLE` on a photo | Model not downloaded (`python -m scripts.download_models`), no CUDA, or VRAM full: set `RAG_DEVICE=cpu` so the RAG models leave the GPU |
+| `UNREADABLE` on a photo | Corrupt image, not a real JPEG/PNG, or the model could not read the tax ID, symbol, number and total: take a clearer photo |
+| Photo gives a wrong date or symbol | Fix it before approving: `/edit invoice_date=YYYY-MM-DD invoice_symbol=1C26TAA` |
+| `Chưa có sổ demo` (no demo ledger) | Run `python -m scripts.seed_ledger` |
+| Regulation questions find nothing | Documents not indexed: `python ingest.py <.docx file>` |
+| Server hangs on its first tool call (Windows) | Loading C extensions (numpy, torch) while a stdio server is running hangs; `invoice-mcp` preloads them before serving. Do the same if you add heavy imports to another server |
+| LLM errors when asking | Check the endpoint: `python -m scripts.check_llm` (sends sample prompts only) |
+
+## Logging and tracing
+
+- JSONL logs in `LOG_DIR`: `agent.jsonl`, `invoice-mcp.jsonl`, `ledger-mcp.jsonl`, `regulation-mcp.jsonl`. Each turn has `turn_id`, `thread_id`; each tool call has `tool_start`/`tool_end` and its duration.
+- Langfuse traces when `LANGFUSE_*` is set. Tax IDs and phone numbers are masked before sending.
+- What the model reads from a photo (tax ID, names, amounts) is never logged; only its length and timing.
+
+## Evaluation
+
+| Measure | Command |
+|---|---|
+| Photo reading by the VLM (10 fake photos; thresholds tax ID/number/amounts ≥ 9/10, date ≥ 8/10, ≤ 20 s/photo) | `$env:RUN_VLM_IT=1; .\.venv\Scripts\python -m pytest tests/test_vlm_it.py -s` |
+| Ledger questions with the real LLM (right tool, numbers match SQL) | `python -m scripts.smoke_qa` |
+| Regulation RAG | `python -m scripts.check_rag --questions eval/regulation_questions.nd254.jsonl` |
+| Speech WER, OCR/VLM comparison | `scripts/measure_wer.py`, `scripts/compare_ocr.py`, runbook [`notebooks/asr_ocr_compare.md`](notebooks/asr_ocr_compare.md) |
+| Supabase FileStore | `python -m scripts.smoke_supabase` (one fake invoice, tax ID 99…) |
+
+Photo reading results (RTX 4050 6 GB, Qwen2-VL-2B bf16): tax ID, number, subtotal, VAT, total and date 10/10; symbol 9/10; 16 s per photo. The model comparison table is in [`notebooks/asr_ocr_compare.md`](notebooks/asr_ocr_compare.md).
+
+## Testing
+
+```powershell
+.\.venv\Scripts\python -m pytest -q -p no:cacheprovider
+```
+
+About 500 tests; no real LLM calls and no network; the MCP servers run for real over stdio. Two integration tests are skipped unless enabled:
+
+| Variable | Test | Needs |
+|---|---|---|
+| `RUN_VLM_IT=1` | `tests/test_vlm_it.py` | GPU, downloaded model |
+| `RUN_LANGFUSE_IT=1` | `tests/test_tracing.py` | Langfuse keys, network |
+
+## Project structure
+
+```text
+agent/          LangGraph graph (graph.py, nodes.py), LLM calls (brain.py), qa_agent (qa.py),
+                MCP client (mcp_client.py), chat (chat.py, session.py), prompts/
+core/           pure logic, no network I/O: invoice reading (einvoice.py, vlm_invoice.py, images.py),
+                accounting rules, ledger (ledger.py, db.py), periods, SQL checks (report_sql.py), FileStore
+servers/        the three MCP servers: invoice.py (+ vlm_reader.py), ledger.py, regulation.py
+db/schema.sql   ledger tables, categories, report views v_entries, v_invoice_items
+ingest.py       indexes regulation documents into FAISS + BM25, with amendment links
+scripts/        fake invoices, demo ledger seeding, model download, smoke tests, measurements
+eval/           evaluation question sets
+tests/          pytest
+docs/superpowers/   spec and plan per phase
+config.py, logs.py, observability.py   settings, JSONL logging, Langfuse tracing
+```
+
+## Status by phase
+
+| Phase | Content | Status |
+|---|---|---|
+| 0 | Settings, logging, MCP smoke test, LLM check | done |
+| 1 | Regulation RAG (Decree 254/2026, Circular 91/2026, amendment links) | done |
+| 2a | Posting flow for XML / text-layer PDF, accounting rules, human review, local/Supabase FileStore | done |
+| 2b | Photos and scanned PDFs via a local VLM | photos done; speech (`speech-mcp`) not started |
+| 3 | `qa_agent` for ledger and regulation questions, Langfuse tracing, chat | done |
+| 3b | Free-form questions via SQL (`gen_sql` → `run_report`) | done |
+| 4 | Full evaluation, ablations | not started |
+
+## Security and data
+
+- **Invoice photos and contents never go to an external AI service.** The VLM runs locally and downloads nothing at run time.
+- The external LLM receives the question, category names and the results of ledger read tools. For testing, use only fake invoices (tax IDs starting with `99`, made by `scripts.gen_invoices`).
+- `run_report` is read-only: the query is checked with `sqlglot`, SQLite is opened `mode=ro`, an authorizer allows reading only the two report views (no tax ID column), and the query is stopped after 3 s.
+- Tools accept only URIs issued by the FileStore; files are identified by magic bytes and limited in size and pixel count.
+- `FILE_STORE=supabase` puts every document in the cloud; use a private bucket. To keep invoices entirely on the machine, use `local`.
+- Never commit `.env`, `data/`, `backups/`. `scripts.seed_ledger` refuses to write to the real ledger.

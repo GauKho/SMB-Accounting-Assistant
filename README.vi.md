@@ -1,0 +1,246 @@
+# Trợ lý kế toán SMB
+
+[English](README.md) · **Tiếng Việt**
+
+### Ghi hóa đơn và hỏi sổ bằng tiếng Việt, qua agent LangGraph và các MCP server
+
+**Agent giúp chủ cửa hàng nhỏ ghi hóa đơn GTGT (XML, PDF, ảnh chụp) vào sổ, hỏi số liệu trong sổ và tra quy định hóa đơn, thuế bằng câu tiếng Việt.**
+
+Agent không tự ghi sổ khi chưa chắc: hóa đơn sai luật kế toán bị từ chối; hóa đơn có trường độ tin cậy thấp, vượt hạn mức hoặc đọc từ ảnh thì dừng chờ người duyệt (`/approve`, `/edit`, `/reject`). Số liệu trong câu trả lời lấy từ sổ qua tool, không do LLM tự nghĩ ra. Ảnh hóa đơn chỉ đọc bằng model chạy trên máy.
+
+```mermaid
+flowchart LR
+    U[Người dùng<br/>agent.chat] --> A[Agent LangGraph<br/>parse_intent → extract → validate → gate → post<br/>qa_agent · gen_sql]
+    A -->|stdio MCP| I[invoice-mcp<br/>extract_invoice, validate_invoice<br/>VLM Qwen2-VL-2B trên máy]
+    A -->|stdio MCP| L[ledger-mcp<br/>add_entry, query_summary, run_report, …]
+    A -->|stdio MCP| R[regulation-mcp<br/>search_rules: BM25 + vector + reranker]
+    I --> F[(FileStore<br/>local hoặc Supabase)]
+    L --> DB[(SQLite<br/>data/ledger.db)]
+    R --> V[(FAISS<br/>data/rag)]
+    A -.trace.-> LF[Langfuse]
+```
+
+Phạm vi và nguồn gốc thiết kế: proposal [`Proposal Trợ lý kế toán SMB bằng giọng nói + ảnh hóa đơn.md`](Proposal%20Trợ%20lý%20kế%20toán%20SMB%20bằng%20giọng%20nói%20+%20ảnh%20hóa%20đơn.md) và các spec theo phase trong [`docs/superpowers/specs/`](docs/superpowers/specs/).
+
+## Mục lục
+
+- [Bắt đầu nhanh](#bắt-đầu-nhanh)
+- [Cài đặt](#cài-đặt)
+- [Cấu hình](#cấu-hình)
+- [Phiên làm việc](#phiên-làm-việc)
+- [Tool của các MCP server](#tool-của-các-mcp-server)
+- [Luồng ghi hóa đơn](#luồng-ghi-hóa-đơn)
+- [Xử lý sự cố](#xử-lý-sự-cố)
+- [Log và trace](#log-và-trace)
+- [Đánh giá](#đánh-giá)
+- [Kiểm thử](#kiểm-thử)
+- [Cấu trúc dự án](#cấu-trúc-dự-án)
+- [Trạng thái theo phase](#trạng-thái-theo-phase)
+- [Bảo mật và dữ liệu](#bảo-mật-và-dữ-liệu)
+
+## Bắt đầu nhanh
+
+Windows PowerShell, Python 3.11. Chạy trong thư mục gốc repo.
+
+```powershell
+# 1. Cài một lần
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+copy .env.example .env        # rồi điền OPENAI_BASE_URL, OPENAI_API_KEY, OPENAI_MODEL
+
+# 2. Tải model chạy trên máy (một lần) và nạp văn bản quy định vào chỉ mục RAG
+.\.venv\Scripts\python -m scripts.download_models
+.\.venv\Scripts\python ingest.py data/regulations/254_2026_ND-CP_713085.docx
+.\.venv\Scripts\python ingest.py data/regulations/91_2026_TT-BTC_699151.docx
+
+# 3. Tạo hóa đơn giả và sổ demo, rồi mở khung chat trên sổ demo
+.\.venv\Scripts\python -m scripts.gen_invoices --n 200 --seed 0
+.\.venv\Scripts\python -m scripts.seed_ledger
+.\.venv\Scripts\python -m agent.chat --demo
+```
+
+Thử trong khung chat:
+
+```text
+> /file data/synth_invoices/xml/INV-0003.xml ghi sổ hóa đơn này
+> /approve
+> Tháng này chi bao nhiêu cho văn phòng phẩm?
+> Chi quý này so với quý trước tăng bao nhiêu phần trăm?
+> Hóa đơn điện tử phải lập khi nào?
+> /thoat
+```
+
+Lần đầu agent mở ba MCP server (khoảng 30 giây, `invoice-mcp` nạp sẵn thư viện đọc ảnh). Ảnh hóa đơn đầu tiên mất thêm khoảng 15 giây để nạp model.
+
+## Cài đặt
+
+Python 3.11, một virtualenv `.venv`. Mọi phiên bản cố định bằng `==` trong [`requirements.txt`](requirements.txt).
+
+| Thành phần | Thư viện chính | Cần cho |
+|---|---|---|
+| Agent | `langgraph`, `langchain`, `langchain-mcp-adapters`, `langgraph-checkpoint-sqlite` | graph ghi sổ, `qa_agent`, lưu trạng thái chờ duyệt |
+| MCP server | `mcp` (FastMCP) | ba server stdio |
+| Hóa đơn | `defusedxml`, `pypdf`, `pdfplumber`, `pypdfium2`, `pillow` | đọc XML, PDF có lớp chữ, render PDF scan, ảnh |
+| Đọc ảnh | `torch` (CUDA), `transformers`, `accelerate` | VLM Qwen2-VL-2B chạy trên máy |
+| RAG | `faiss-cpu`, `rank-bm25`, `sentence-transformers` | `search_rules`: BM25 + bge-m3 + bge-reranker-v2-m3 |
+| Hỏi tự do | `sqlglot` | kiểm câu SQL do LLM viết trước khi chạy |
+| Lưu file | `supabase` | chỉ khi `FILE_STORE=supabase` |
+| Trace | `langfuse` | tùy chọn |
+
+**GPU.** Đọc ảnh cần GPU CUDA khoảng 5 GB VRAM (đo trên RTX 4050 Laptop 6 GB: 4,8 GB, khoảng 16 giây mỗi ảnh). Không có GPU thì XML và PDF có lớp chữ vẫn chạy bình thường; ảnh báo `VLM_UNAVAILABLE`.
+
+**Model chạy trên máy.** `scripts.download_models` tải `VLM_MODEL` về cache HuggingFace. Lúc chạy, `invoice-mcp` chỉ đọc bản đã tải (`local_files_only`), không tải gì thêm.
+
+## Cấu hình
+
+`config.py` là nơi duy nhất đọc `.env`. Mẫu đầy đủ ở [`.env.example`](.env.example). Agent truyền cho từng server stdio đúng các biến server đó cần.
+
+| Biến | Mặc định | Ý nghĩa |
+|---|---|---|
+| `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `OPENAI_MODEL` | (trống) | **bắt buộc**: LLM qua giao diện chuẩn OpenAI, dùng cho intent, danh mục, `qa_agent`, `gen_sql` |
+| `VLM_MODEL`, `VLM_DEVICE` | `Qwen/Qwen2-VL-2B-Instruct`, `cuda` | model đọc ảnh hóa đơn trên máy |
+| `RAG_DEVICE` | (trống: thư viện tự chọn) | đặt `cpu` nếu đọc ảnh báo `VLM_UNAVAILABLE` do hết VRAM |
+| `FILE_STORE` | `local` | `local` (`FILES_DIR`) hoặc `supabase` (mọi chứng từ XML, PDF, ảnh lưu trên cloud) |
+| `FILES_DIR` | `data/files` | thư mục chứng từ khi `FILE_STORE=local`; tên file là sha256 |
+| `SUPABASE_URL`, `SUPABASE_KEY`, `SUPABASE_BUCKET` | `invoices` | chỉ khi `FILE_STORE=supabase`; bucket phải private |
+| `DATABASE_PATH`, `CHECKPOINT_PATH` | `data/ledger.db`, `data/checkpoints.db` | sổ và trạng thái graph (`--demo` dùng `data/ledger_demo.db`) |
+| `VECTOR_STORE_DIR`, `EMBED_MODEL`, `RERANK_MODEL` | `data/rag`, `BAAI/bge-m3`, `BAAI/bge-reranker-v2-m3` | chỉ mục và model RAG |
+| `RAG_MIN_SCORE`, `RAG_MAX_CHUNK_CHARS` | `0.7`, `1500` | ngưỡng điểm reranker, cỡ đoạn khi nạp |
+| `CONF_MIN`, `AUTO_LIMIT_VND` | `0.85`, `5000000` | dưới ngưỡng tin cậy hoặc trên hạn mức thì dừng chờ duyệt |
+| `MAX_FILE_MB`, `PDF_MAX_PAGES` | `10`, `5` | giới hạn file tải lên |
+| `SHOP_TAX_ID` | (trống) | MST cửa hàng, cho luật `BUYER_INFO` |
+| `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | (trống: tắt trace) | trace lên Langfuse |
+| `LOG_DIR` | `logs` | log JSONL của agent và từng server |
+
+## Phiên làm việc
+
+```powershell
+.\.venv\Scripts\python -m agent.chat            # sổ thật data/ledger.db
+.\.venv\Scripts\python -m agent.chat --demo     # sổ demo data/ledger_demo.db
+```
+
+| Lệnh | Làm gì |
+|---|---|
+| `/file <đường dẫn> [câu lệnh]` | ghi một hóa đơn `.xml`, `.pdf`, `.jpg`, `.jpeg`, `.png` |
+| `/approve` | duyệt hóa đơn đang chờ, ghi sổ |
+| `/edit KEY=VALUE ...` | sửa trường trước khi duyệt, ví dụ `/edit invoice_date=2026-11-25 category=van_phong_pham` |
+| `/reject` | bỏ hóa đơn đang chờ |
+| `/huy` | bỏ lượt đang chờ |
+| `/thoat` | thoát |
+
+Câu thường (không có `/`) đi qua `parse_intent`, chia theo ý định:
+
+| Intent | Ví dụ | Nhánh |
+|---|---|---|
+| `ghi_chung_tu` | (kèm `/file`) "ghi sổ hóa đơn này" | extract → validate → gate → post |
+| `sua_ban_ghi` | "đổi bút toán 12 sang văn phòng phẩm" | `update_entry` (chỉ đổi danh mục) |
+| `truy_van_tong_hop` | "Tháng này chi bao nhiêu cho văn phòng phẩm?", "Danh mục nào chi nhiều nhất năm nay?" | `qa_agent` → `query_summary`, `list_entries` |
+| `truy_van_tu_do` | "Chi quý 3 so với quý 2?", "Mặt hàng nào mua nhiều nhất?" | `gen_sql` → `run_report` (tối đa 3 lần) → `answer_report` |
+| `hoi_quy_dinh` | "Hóa đơn điện tử phải lập khi nào?" | `qa_agent` → `search_rules`, trích nguồn điều, khoản |
+| `huy_thao_tac`, `ngoai_pham_vi` | "thôi", "thời tiết hôm nay" | trả lời ngắn |
+
+Mỗi câu trả lời in kèm thời gian và link trace (khi bật Langfuse).
+
+## Tool của các MCP server
+
+Mỗi server là một tiến trình FastMCP stdio, agent mở cả ba lúc khởi động và giữ mở cả phiên.
+
+| Server | Tool |
+|---|---|
+| `invoice-mcp` ([`servers/invoice.py`](servers/invoice.py)) | `extract_invoice(file_uri)`: XML → PDF có lớp chữ → PDF scan (trang 1) / ảnh qua VLM; `validate_invoice(invoice)`: 9 luật kế toán |
+| `ledger-mcp` ([`servers/ledger.py`](servers/ledger.py)) | `add_entry`, `update_entry` (idempotency key, khóa phiên bản), `list_entries`, `query_summary`, `run_report` (SQL chỉ đọc trên view), `report_schema`, `list_categories` |
+| `regulation-mcp` ([`servers/regulation.py`](servers/regulation.py)) | `search_rules(query, top_k)`: BM25 + vector, gộp RRF, rerank; mỗi kết quả có văn bản, điều, khoản, quan hệ sửa đổi |
+
+**Luật kiểm tra hóa đơn** ([`core/accounting_rules.py`](core/accounting_rules.py)): `TOTAL_UNREADABLE` (từ chối), `LINE_AMOUNT`, `TOTAL_MATCH`, `VAT_MATCH`, `VAT_RATE_VALID`, `TAX_ID_FORMAT`, `DATE_RANGE`, `REQUIRED_FIELDS`, `BUYER_INFO`.
+
+**Mã lỗi tool:** `FILE_NOT_ALLOWED`, `FILE_TOO_LARGE`, `UNREADABLE`, `VLM_UNAVAILABLE`, `SQL_PARSE`, `SQL_REJECTED`, `SQL_ERROR`, `SQL_TIMEOUT`, `REPORT_DB_UNSUPPORTED`.
+
+## Luồng ghi hóa đơn
+
+1. `/file` lưu file vào FileStore (tên = sha256), agent chỉ chuyển URI.
+2. `extract_invoice` xác định định dạng bằng magic bytes, không tin đuôi file. PDF không có lớp chữ và ảnh JPEG/PNG đi qua VLM; ảnh quá 40 triệu điểm ảnh bị chặn trước khi giải nén.
+3. `validate_invoice` chạy 9 luật. Sai luật mức từ chối thì dừng.
+4. `gate` quyết định tự ghi hay chờ duyệt. Lý do chờ duyệt: luật mức review, `low_conf:<trường>`, `over_limit`, và **`source:image`: hóa đơn đọc từ ảnh hoặc PDF scan luôn chờ duyệt**, vì model 2B có thể đọc sai (đo: ký hiệu đúng 9/10).
+5. `/approve` → `add_entry` ghi sổ cùng lý do và người duyệt.
+
+## Xử lý sự cố
+
+| Triệu chứng | Nguyên nhân và cách sửa |
+|---|---|
+| `VLM_UNAVAILABLE` khi gửi ảnh | Chưa tải model (`python -m scripts.download_models`), không có CUDA, hoặc hết VRAM: đặt `RAG_DEVICE=cpu` để model RAG nhường GPU |
+| `UNREADABLE` với ảnh | Ảnh hỏng, không phải JPEG/PNG thật, hoặc model không đọc được MST, ký hiệu, số, tổng tiền: chụp lại rõ hơn |
+| Ảnh ghi sai ngày hoặc ký hiệu | Sửa trước khi duyệt: `/edit invoice_date=YYYY-MM-DD invoice_symbol=1C26TAA` |
+| `Chưa có sổ demo` | Chạy `python -m scripts.seed_ledger` |
+| Hỏi quy định không ra kết quả | Chưa nạp văn bản: `python ingest.py <file .docx>` |
+| Server treo khi gọi tool đầu tiên (Windows) | Thư viện C (numpy, torch) nạp giữa lúc server stdio đang chạy sẽ treo; `invoice-mcp` đã nạp sẵn trước khi phục vụ. Thêm import nặng vào server khác thì làm tương tự |
+| Lỗi LLM khi hỏi | Kiểm endpoint: `python -m scripts.check_llm` (chỉ gửi câu mẫu) |
+
+## Log và trace
+
+- Log JSONL trong `LOG_DIR`: `agent.jsonl`, `invoice-mcp.jsonl`, `ledger-mcp.jsonl`, `regulation-mcp.jsonl`. Mỗi lượt có `turn_id`, `thread_id`; mỗi tool có `tool_start`/`tool_end` và thời gian.
+- Trace Langfuse khi đặt `LANGFUSE_*`. MST và số điện thoại được che trước khi gửi.
+- Không log nội dung model đọc từ ảnh (có MST, tên, số tiền); chỉ ghi độ dài và thời gian.
+
+## Đánh giá
+
+| Đo | Lệnh |
+|---|---|
+| Đọc ảnh hóa đơn bằng VLM (10 ảnh giả, ngưỡng MST/số/tiền ≥ 9/10, ngày ≥ 8/10, ≤ 20 s/ảnh) | `$env:RUN_VLM_IT=1; .\.venv\Scripts\python -m pytest tests/test_vlm_it.py -s` |
+| Hỏi sổ với LLM thật (đúng tool, số khớp SQL) | `python -m scripts.smoke_qa` |
+| RAG quy định | `python -m scripts.check_rag --questions eval/regulation_questions.nd254.jsonl` |
+| WER giọng nói, so sánh OCR/VLM | `scripts/measure_wer.py`, `scripts/compare_ocr.py`, runbook [`notebooks/asr_ocr_compare.md`](notebooks/asr_ocr_compare.md) |
+| FileStore Supabase | `python -m scripts.smoke_supabase` (một hóa đơn giả MST 99…) |
+
+Kết quả đọc ảnh (RTX 4050 6 GB, Qwen2-VL-2B bf16): MST, số, trước thuế, thuế, tổng, ngày 10/10; ký hiệu 9/10; 16 giây mỗi ảnh. Bảng so sánh model ở [`notebooks/asr_ocr_compare.md`](notebooks/asr_ocr_compare.md).
+
+## Kiểm thử
+
+```powershell
+.\.venv\Scripts\python -m pytest -q -p no:cacheprovider
+```
+
+Khoảng 500 test, không gọi LLM thật, không cần mạng; MCP server chạy thật qua stdio. Hai test tích hợp bị bỏ qua trừ khi bật:
+
+| Biến | Test | Cần |
+|---|---|---|
+| `RUN_VLM_IT=1` | `tests/test_vlm_it.py` | GPU, model đã tải |
+| `RUN_LANGFUSE_IT=1` | `tests/test_tracing.py` | khóa Langfuse, mạng |
+
+## Cấu trúc dự án
+
+```text
+agent/          graph LangGraph (graph.py, nodes.py), LLM (brain.py), qa_agent (qa.py),
+                MCP client (mcp_client.py), khung chat (chat.py, session.py), prompts/
+core/           logic thuần, không I/O mạng: đọc hóa đơn (einvoice.py, vlm_invoice.py, images.py),
+                luật kế toán, sổ (ledger.py, db.py), kỳ thời gian, kiểm SQL (report_sql.py), FileStore
+servers/        ba MCP server: invoice.py (+ vlm_reader.py), ledger.py, regulation.py
+db/schema.sql   bảng sổ, danh mục, view báo cáo v_entries, v_invoice_items
+ingest.py       nạp văn bản quy định vào FAISS + BM25, có quan hệ sửa đổi
+scripts/        sinh hóa đơn giả, seed sổ demo, tải model, smoke test, đo
+eval/           bộ câu hỏi đánh giá
+tests/          pytest
+docs/superpowers/   spec và plan từng phase
+config.py, logs.py, observability.py   cấu hình, log JSONL, trace Langfuse
+```
+
+## Trạng thái theo phase
+
+| Phase | Nội dung | Trạng thái |
+|---|---|---|
+| 0 | Cấu hình, log, MCP smoke, kiểm LLM | xong |
+| 1 | RAG quy định (NĐ 254/2026, TT 91/2026, quan hệ sửa đổi) | xong |
+| 2a | Luồng ghi sổ XML/PDF có lớp chữ, luật kế toán, người duyệt, FileStore local/Supabase | xong |
+| 2b | Ảnh và PDF scan bằng VLM trên máy | phần ảnh xong; giọng nói (`speech-mcp`) chưa làm |
+| 3 | `qa_agent` hỏi sổ và quy định, trace Langfuse, khung chat | xong |
+| 3b | Hỏi tự do bằng SQL (`gen_sql` → `run_report`) | xong |
+| 4 | Đánh giá đầy đủ, ablation | chưa làm |
+
+## Bảo mật và dữ liệu
+
+- **Ảnh và nội dung hóa đơn không ra dịch vụ AI bên ngoài.** VLM chạy trên máy và không tải model lúc chạy.
+- LLM bên ngoài nhận câu hỏi, tên danh mục và kết quả tool đọc sổ. Khi thử nghiệm chỉ dùng hóa đơn giả (MST bắt đầu bằng `99`, sinh bởi `scripts.gen_invoices`).
+- `run_report` chỉ đọc: kiểm câu bằng `sqlglot`, mở SQLite `mode=ro`, authorizer chỉ cho đọc hai view báo cáo (không có cột MST), ngắt sau 3 giây.
+- Tool chỉ nhận URI do FileStore cấp; file xác định bằng magic bytes, có giới hạn kích thước và số điểm ảnh.
+- `FILE_STORE=supabase` đưa mọi chứng từ lên cloud; dùng bucket private. Muốn giữ hóa đơn hoàn toàn trên máy thì dùng `local`.
+- Không commit `.env`, `data/`, `backups/`. `scripts.seed_ledger` từ chối ghi vào sổ thật.
