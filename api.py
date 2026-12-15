@@ -11,8 +11,10 @@ from __future__ import annotations
 import argparse
 import asyncio
 import os
+import sqlite3
 import sys
 from contextlib import asynccontextmanager
+from datetime import date
 from pathlib import Path
 
 os.environ.setdefault("LOG_STDERR_LEVEL", "WARNING")
@@ -24,9 +26,23 @@ from agent.chat import DEMO_MISSING  # noqa: E402
 from agent.session import (QUOTA_MESSAGE, AgentSession, UsageError, check_answer,  # noqa: E402
                            ignore_close_errors, is_quota_error, server_dead)
 from config import Settings  # noqa: E402
+from core.ledger import Ledger  # noqa: E402
 from logs import log_event  # noqa: E402
 
 SERVERS = ["invoice", "ledger", "regulation"]
+
+
+def read_entries(settings: Settings, limit: int) -> dict:
+    """Latest entries straight from the ledger file, read-only: the ledger tab must not wait for a running turn."""
+    path = settings.database_path
+    if not path.exists():
+        return {"entries": [], "total": 0}
+    conn = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)
+    conn.row_factory = sqlite3.Row
+    try:
+        return Ledger(conn, today=date.today, settings=settings).list_entries(limit=limit, newest_first=True)
+    finally:
+        conn.close()
 
 
 def create_app(settings: Settings, *, servers: list[str] = SERVERS, brain=None, qa=None,
@@ -93,7 +109,11 @@ def create_app(settings: Settings, *, servers: list[str] = SERVERS, brain=None, 
 
     @app.get("/entries")
     async def entries(request: Request, limit: int = Query(50, ge=1, le=50)):
-        return await guarded(request, lambda s: s.read_tool("list_entries", {"limit": limit, "newest_first": True}))
+        try:
+            return await asyncio.to_thread(read_entries, settings, limit)
+        except sqlite3.Error as e:
+            log_event("api_error", error_type=type(e).__name__, error=str(e)[:500])
+            raise HTTPException(503, "Chưa đọc được sổ, thử lại sau.") from None
 
     @app.get("/categories")
     async def categories(request: Request):

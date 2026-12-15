@@ -105,3 +105,25 @@ def test_browser_cross_site_post_is_refused(make_client):
         assert r.status_code == 403
         r = c.post("/resume", json={"thread_id": "x", "answer": {}}, headers={"Origin": "http://evil.example"})
         assert r.status_code == 403
+
+
+def test_entries_do_not_wait_for_a_running_turn(make_client):
+    """The ledger tab reads the ledger file read-only, so it answers while a turn holds the session lock."""
+    import threading
+
+    with make_client(FakeBrain([GHI]), FakeQA()) as c:
+        r = c.post("/turn", data={"text": "ghi"}, files={"file": ("hd.xml", XML)}).json()
+        c.post("/resume", json={"thread_id": r["thread_id"], "answer": {"action": "approve"}})
+        lock = c.app.state.lock
+        c.portal.call(lock.acquire)  # a turn is running
+        try:
+            out = {}
+            t = threading.Thread(target=lambda: out.update(r=c.get("/entries?limit=5")))
+            t.start()
+            t.join(10)
+            assert "r" in out, "/entries waited for the turn lock"
+            body = out["r"].json()
+            assert out["r"].status_code == 200 and body["total"] == 1 and body["entries"][0]["id"] == 1
+        finally:
+            c.portal.call(lock.release)
+            t.join(10)
