@@ -63,13 +63,36 @@ class TurnResult(BaseModel):
     trace_url: str | None = None
 
 
-def check_upload(path: Path, settings: Settings) -> None:
-    if path.suffix.lower() not in ALLOWED_SUFFIXES:
+def _check_suffix(suffix: str) -> None:
+    if suffix.lower() not in ALLOWED_SUFFIXES:
         raise UsageError("Chỉ nhận file .xml, .pdf, .jpg, .jpeg hoặc .png.")
+
+
+def _check_size(size: int, settings: Settings) -> None:
+    if size > settings.max_file_mb * 1024 * 1024:
+        raise UsageError(f"File lớn hơn {settings.max_file_mb} MB.")
+
+
+def check_upload(path: Path, settings: Settings) -> None:
+    _check_suffix(path.suffix)
     if not path.is_file():
         raise UsageError(f"Không thấy file {path}.")
-    if path.stat().st_size > settings.max_file_mb * 1024 * 1024:
-        raise UsageError(f"File lớn hơn {settings.max_file_mb} MB.")
+    _check_size(path.stat().st_size, settings)
+
+
+def check_upload_bytes(data: bytes, suffix: str, settings: Settings) -> None:
+    _check_suffix(suffix)
+    _check_size(len(data), settings)
+
+
+def server_dead(exc: BaseException) -> bool:
+    """A closed stdio connection to an MCP server (the child process died)."""
+    for e in getattr(exc, "exceptions", None) or [exc]:
+        if type(e).__name__ in ("ClosedResourceError", "BrokenResourceError") or "Connection closed" in str(e):
+            return True
+        if e.__cause__ is not None and server_dead(e.__cause__):
+            return True
+    return False
 
 
 def parse_edits(items: list[str]) -> dict:
@@ -79,6 +102,12 @@ def parse_edits(items: list[str]) -> dict:
         if not sep or not key.strip():
             raise UsageError(f"--edit cần dạng KEY=VALUE: {item!r}")
         fields[key.strip()] = value.strip()
+    return validate_fields(fields)
+
+
+def validate_fields(fields: dict) -> dict:
+    """Editable fields only; money values must parse. Values come back as stripped strings."""
+    fields = {k: str(v).strip() for k, v in fields.items()}
     bad = sorted(set(fields) - EDITABLE_FIELDS)
     if bad:
         raise UsageError(f"Không sửa được trường {', '.join(bad)}. Sửa được: {', '.join(sorted(EDITABLE_FIELDS))}")
@@ -88,6 +117,24 @@ def parse_edits(items: list[str]) -> dict:
         except ValueError:
             raise UsageError(f"--edit {key}: không đọc được số tiền {fields[key]!r} (viết như 33.000.000).") from None
     return fields
+
+
+def check_answer(pending: dict, answer: dict) -> dict:
+    """The resume value for a paused step, or UsageError when the answer does not fit it."""
+    if pending["type"] == "clarify":
+        text = answer.get("text")
+        if not isinstance(text, str) or not text.strip():
+            raise UsageError("Lượt này đang chờ câu trả lời bằng chữ.")
+        return {"text": text.strip()}
+    action = answer.get("action")
+    if action not in pending["allowed"]:
+        raise UsageError(f"Bước này chỉ cho: {', '.join(pending['allowed'])}.")
+    if action != "edit":
+        return {"action": action}
+    fields = validate_fields(answer.get("fields") or {})
+    if not fields:
+        raise UsageError("Chưa sửa trường nào.")
+    return {"action": "edit", "fields": fields}
 
 
 def describe_pending(p: dict) -> list[str]:
@@ -122,7 +169,7 @@ class AgentSession:
         s.checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
         try:
             saver = await self._stack.enter_async_context(AsyncSqliteSaver.from_conn_string(str(s.checkpoint_path)))
-            tools = await open_tools(self._stack, self.servers, s)
+            tools = self.tools = await open_tools(self._stack, self.servers, s)
             if self.brain is None:
                 from agent.brain import OpenAIBrain  # LLM client only when actually used
 
@@ -141,19 +188,31 @@ class AgentSession:
     async def __aexit__(self, *exc) -> None:
         await self._stack.aclose()
 
-    async def start(self, text: str, file: Path | None = None, user: str = "cli") -> TurnResult:
-        file_uri = None
+    async def start(self, text: str, file: Path | None = None, user: str = "cli", *,
+                    upload: tuple[bytes, str] | None = None) -> TurnResult:
+        """upload=(data, suffix): a file that arrived as bytes (web API) instead of a path."""
+        if file is not None and upload is not None:
+            raise UsageError("Chỉ gửi một file mỗi lượt.")
         if file is not None:
             check_upload(file, self.s)
-            file_uri = make_file_store(self.s).save(file.read_bytes(), file.suffix.lower())
+            upload = (file.read_bytes(), file.suffix)
+        elif upload is not None:
+            check_upload_bytes(*upload, self.s)
+        file_uri = make_file_store(self.s).save(upload[0], upload[1].lower()) if upload else None
         thread_id = str(uuid.uuid4())
         # shortcut: name picked before the run (a file means a ledger turn), so an edit without a file is a qa-turn
-        name = "ledger-turn" if file is not None else "qa-turn"
+        name = "ledger-turn" if upload is not None else "qa-turn"
         payload = {"thread_id": thread_id, "user_id": user, "text": text, "file_uri": file_uri}
         return await self._run(payload, thread_id, name, user)
 
     async def resume(self, thread_id: str, value: dict, user: str = "cli") -> TurnResult:
         return await self._run(Command(resume=value), thread_id, "ledger-resume", user)
+
+    async def read_tool(self, name: str, args: dict):
+        """Read-only ledger tools for the web page (ledger tab, category picker)."""
+        if name not in ("list_entries", "list_categories"):
+            raise UsageError(f"Không gọi được tool {name}.")
+        return await call_tool(self.tools[name], args)
 
     async def pending(self, thread_id: str) -> dict | None:
         """The paused step of a turn, or None; UsageError when the turn does not exist."""

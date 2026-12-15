@@ -263,9 +263,11 @@ class Ledger:
         date_from: str | None = None,
         date_to: str | None = None,
         limit: int = 20,
+        newest_first: bool = False,
     ) -> dict:
         """{"entries": [...], "total": matches before LIMIT}. Vendor: part of the name, any case;
-        invoice number: leading zeros ignored ("123" == "0000123")."""
+        invoice number: leading zeros ignored ("123" == "0000123"). newest_first=True lists the
+        latest entries first."""
         if limit is None or not 1 <= int(limit) <= 50:
             raise DomainError("BAD_RANGE", f"limit phai tu 1 den 50: {limit}")
         where, params = self._filters(date_from, date_to)
@@ -288,8 +290,9 @@ class Ledger:
             "e.id, e.invoice_id, e.entry_date, e.category, e.subtotal, e.vat_amount, "
             "e.total_amount, e.total_mismatch, e.note, e.version, e.vendor"
         )
+        order = "ORDER BY e.id DESC" if newest_first else "ORDER BY e.id"
         rows = self.conn.execute(
-            f"SELECT {entry_cols}, i.invoice_symbol, i.invoice_number {joined} ORDER BY e.id LIMIT :limit",
+            f"SELECT {entry_cols}, i.invoice_symbol, i.invoice_number {joined} {order} LIMIT :limit",
             {**params, "limit": int(limit)},
         ).fetchall()
         return {"entries": [dict(r) for r in rows], "total": total}

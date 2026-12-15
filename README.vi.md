@@ -113,6 +113,15 @@ Python 3.11, một virtualenv `.venv`. Mọi phiên bản cố định bằng `=
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | (trống: tắt trace) | trace lên Langfuse |
 | `LOG_DIR` | `logs` | log JSONL của agent và từng server |
 
+## Giao diện web
+
+```powershell
+.\.venv\Scripts\python api.py [--demo]        # backend ở http://127.0.0.1:8000 (nạp MCP server và model)
+.\.venv\Scripts\streamlit run demo_ui.py      # mở http://127.0.0.1:8501
+```
+
+Tab **Chat**: gõ câu hỏi, hoặc đính kèm hóa đơn (`.xml`, `.pdf`, `.jpg`, `.png`) rồi gửi; khi lượt cần duyệt thì sửa trường, chọn danh mục, rồi Duyệt / Lưu bản sửa / Từ chối. Dưới mỗi câu trả lời: tool đã gọi, thời gian, link trace. Tab **Sổ**: 50 bút toán mới nhất. Cả hai chỉ mở ở `127.0.0.1`, vì trang không có đăng nhập.
+
 ## Phiên làm việc
 
 ```powershell
@@ -231,10 +240,11 @@ config.py, logs.py, observability.py   cấu hình, log JSONL, trace Langfuse
 | 0 | Cấu hình, log, MCP smoke, kiểm LLM | xong |
 | 1 | RAG quy định (NĐ 254/2026, TT 91/2026, quan hệ sửa đổi) | xong |
 | 2a | Luồng ghi sổ XML/PDF có lớp chữ, luật kế toán, người duyệt, FileStore local/Supabase | xong |
-| 2b | Ảnh và PDF scan bằng VLM trên máy | phần ảnh xong; giọng nói (`speech-mcp`) chưa làm |
+| 2b | Ảnh và PDF scan bằng VLM trên máy | phần ảnh xong; giọng nói (`speech-mcp`) dời lại |
 | 3 | `qa_agent` hỏi sổ và quy định, trace Langfuse, khung chat | xong |
 | 3b | Hỏi tự do bằng SQL (`gen_sql` → `run_report`) | xong |
 | 4 | Đánh giá đầy đủ, ablation | chưa làm |
+| 5 | Giao diện web (`api.py`, `demo_ui.py`), hướng dẫn cài, video | giao diện xong (5a); phần còn lại chưa làm |
 
 ## Bảo mật và dữ liệu
 

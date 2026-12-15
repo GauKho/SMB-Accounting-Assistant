@@ -397,6 +397,27 @@ async def test_list_entries_filter_by_date_range(tmp_path):
         await stack.aclose()
 
 
+async def test_list_entries_newest_first(tmp_path):
+    """list_entries with newest_first=True returns ids in descending order."""
+    tools, stack = await _get_tools(tmp_path)
+    try:
+        for i in range(3):
+            inv = _valid_invoice(f"N{i:03}", "S1")
+            inv["seller_name"] = f"Cong ty {i}"
+            success, result = await _call_tool(tools, "add_entry", {
+                "invoice": inv, "category": "dien_nuoc",
+                "idempotency_key": f"k-{i}", "actor": "actor", "reasons": []
+            })
+            assert success
+        raw = await tools["list_entries"].ainvoke({"limit": 2, "newest_first": True})
+        result = _parse_tool_result(raw)
+        entries = result["entries"] if isinstance(result, dict) else result
+        ids = [e["id"] for e in entries]
+        assert ids == sorted(ids, reverse=True), f"ids not descending: {ids}"
+    finally:
+        await stack.aclose()
+
+
 async def test_list_categories(tmp_path):
     """List all invoice categories - should be 8."""
     tools, stack = await _get_tools(tmp_path)

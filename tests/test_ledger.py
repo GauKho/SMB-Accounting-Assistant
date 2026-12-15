@@ -339,3 +339,14 @@ def test_add_entry_duplicate_ignores_leading_zeros(tmp_path):
 @pytest.mark.parametrize("vendor", ["điện lực", "ĐIỆN LỰC", "dien luc"])
 def test_list_entries_vendor_matches_vietnamese_case_and_accents(tmp_path, vendor):
     assert len(_three_entries(tmp_path).list_entries(vendor=vendor)["entries"]) == 1
+
+
+def test_list_entries_newest_first_beyond_limit(tmp_path):
+    ledger = _ledger(tmp_path)
+    for i in range(3):
+        ledger.add_entry(_valid_invoice(f"N{i:03}", "S1"), "dien_nuoc", f"k-{i}", "actor", [])
+    oldest = ledger.list_entries(limit=2)
+    newest = ledger.list_entries(limit=2, newest_first=True)
+    assert [e["invoice_number"] for e in oldest["entries"]] == ["N000", "N001"]
+    assert [e["invoice_number"] for e in newest["entries"]] == ["N002", "N001"]
+    assert newest["total"] == 3
