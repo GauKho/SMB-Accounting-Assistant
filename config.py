@@ -18,7 +18,9 @@ class Settings(BaseSettings):
 
     # ASR / OCR
     asr_model: str = "vinai/PhoWhisper-small"
-    ocr_mode: str = "pipeline"
+    vlm_model: str = "Qwen/Qwen2-VL-2B-Instruct"  # doc anh hoa don tren may (Phase 2b)
+    vlm_device: str = "cuda"
+    rag_device: str = ""  # "" = thu vien tu chon (nhu cu); "cpu" de nhuong VRAM cho VLM
 
     # File store
     file_store: str = "local"

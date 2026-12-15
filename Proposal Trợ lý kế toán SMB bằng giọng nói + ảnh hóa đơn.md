@@ -150,14 +150,14 @@ Cần kiểm tra license từng dataset trước khi công bố repo; không dù
 
 ## 6. Lựa chọn mô hình và công nghệ
 
-Đề xuất mặc định: PhoWhisper-small cho ASR, pipeline OCR + LLM cho hóa đơn (VLM làm phương án so sánh), LangGraph `StateGraph` cho luồng ghi sổ và LangChain `create_agent` cho truy vấn, LLM gọi qua giao diện chuẩn OpenAI, tìm quy định bằng BM25 + vector + reranker, SQLite cho sổ, mỗi năng lực là một MCP server.
+Đề xuất mặc định: PhoWhisper-small cho ASR, VLM Qwen2-VL-2B chạy trên máy (bf16, khoảng 4,8 GB VRAM, khoảng 16 giây mỗi ảnh) đọc ảnh và PDF scan hóa đơn (chốt 15/12/2026, xem mục 9), LangGraph `StateGraph` cho luồng ghi sổ và LangChain `create_agent` cho truy vấn, LLM gọi qua giao diện chuẩn OpenAI, tìm quy định bằng BM25 + vector + reranker, SQLite cho sổ, mỗi năng lực là một MCP server.
 
 **Công nghệ đã chốt.** Bảng này là nơi duy nhất ghi lựa chọn công nghệ; các mục khác dẫn về đây. Đổi công nghệ thì sửa bảng và ghi vào Phụ lục B.
 
 | Hạng mục | Chốt | Ghi chú |
 | --- | --- | --- |
 | Môi trường | Windows, Python 3.11, một venv; không Docker, không WSL | `langchain` 1.5 và `langgraph` 1.3 cần Python từ 3.11 |
-| Phiên bản | `requirements.txt` cố định bằng `==`: `langchain==1.5.3`, `langchain-core==1.9.2`, `langgraph==1.3.0`, `langchain-mcp-adapters==0.3.2`, `mcp==1.30.0`, `langgraph-checkpoint-sqlite==3.1.3`, `langchain-community==0.4.2`, `faiss-cpu==1.16.1`, `pydantic-settings==2.16.4`, `sqlglot==30.40.0` (kiểm câu SQL nhánh hỏi tự do); `supabase==2.34.1` chỉ khi `FILE_STORE=supabase` | Bản trên PyPI ngày 09/12/2026 |
+| Phiên bản | `requirements.txt` cố định bằng `==`: `langchain==1.5.3`, `langchain-core==1.9.2`, `langgraph==1.3.0`, `langchain-mcp-adapters==0.3.2`, `mcp==1.30.0`, `langgraph-checkpoint-sqlite==3.1.3`, `langchain-community==0.4.2`, `faiss-cpu==1.16.1`, `pydantic-settings==2.16.4`, `sqlglot==30.40.0` (kiểm câu SQL nhánh hỏi tự do), `transformers==5.27.0`, `accelerate==1.16.0`, `pypdfium2==5.15.2`, `pillow==13.0.0` (đọc ảnh hóa đơn trên máy); `supabase==2.34.1` chỉ khi `FILE_STORE=supabase` | Bản trên PyPI ngày 09/12/2026 |
 | MCP server | `FastMCP` của `mcp==1.30.0` | `langchain-mcp-adapters` 0.3.2 cần `mcp<2`, nên chưa dùng `MCPServer` của mcp 2.x |
 | Transport MCP | stdio; backend khởi chạy 4 server lúc khởi động và giữ phiên mở (A.3) | Không mở cổng mạng; mỗi server nạp model một lần |
 | Cơ sở dữ liệu | SQLite: `data/ledger.db` (sổ cái), `data/checkpoints.db` (checkpoint), `data/rag/` (FAISS và record manager) | Mỗi file chỉ một tiến trình ghi; không phải cài máy chủ CSDL (A.14) |
@@ -166,7 +166,7 @@ Cần kiểm tra license từng dataset trước khi công bố repo; không dù
 | RAG quy định | `bge-m3` trên FAISS + BM25, gộp bằng RRF, rerank bằng `bge-reranker-v2-m3`, ngưỡng 0,7; chunk theo Khoản, không overlap | A.10, A.12 |
 | Trace và log | Log JSON theo giai đoạn và theo server (A.13); Langfuse Cloud với dữ liệu giả, tắt được | Langfuse tự host cần Docker nên không dùng |
 | Giao diện | FastAPI (`python api.py`) và Streamlit (`streamlit run demo_ui.py`) | Hai lệnh; MCP server do backend khởi chạy |
-| Lưu file | `FILE_STORE=local` (`data/files/`) hoặc `supabase` (Supabase Storage), tên file = sha256 | Một interface `FileStore`, hai bản cài đặt (A.14) |
+| Lưu file | `FILE_STORE=local` (`data/files/`) hoặc `supabase` (Supabase Storage, bucket private; mọi chứng từ XML, PDF, ảnh lưu trên cloud), tên file = sha256 | Một interface `FileStore`, hai bản cài đặt (A.14) |
 
 **ASR.** Số liệu WER (%) của PhoWhisper theo [repo chính thức](https://WWW.GITHUB.COM/VinAIResearch/PhoWhisper):
 
@@ -196,7 +196,7 @@ Chọn **small**: sai số gần medium nhưng nhẹ hơn khoảng 3 lần, ch�
 
 **Khác.** SQLite và FAISS (xem 4.2, A.14), FastAPI cho backend, Streamlit cho demo trên máy tính (A.7), Langfuse để trace, chấm điểm và chạy thí nghiệm (A.9). TTS là tùy chọn.
 
-Tên model OCR/VLM/LLM cụ thể chưa được kiểm chứng trong lần tìm hiểu này; chốt sau khi chạy thử tuần 1.
+VLM đã chốt 15/12/2026: Qwen2-VL-2B (bf16) thắng Qwen2.5-VL-3B 4-bit (kém hơn) và 3B bf16 offload CPU (khoảng 68 giây mỗi ảnh). Trên 10 ảnh hóa đơn giả chụp giả lập: MST, số, tiền, ngày đúng 10/10, ký hiệu 9/10.
 
 ## 7. Phương pháp đánh giá
 
@@ -366,7 +366,7 @@ Sáu phase, mỗi phase kết thúc bằng một thứ chạy được và một
 | 0. Dựng nền | 2–3 ngày | Venv Python 3.11 và `requirements.txt` cố định phiên bản (mục 6); `config.py` và `.env.example` (A.14); `logs.py` (A.13); script kiểm tra endpoint LLM: tool calling, structured output, tên model trả về; một MCP server stdio tối thiểu nạp qua phiên giữ mở (A.3) | Agent gọi được một tool qua stdio và log có `tool_call`, `tool_end`; script LLM qua cả hai bài kiểm tra |
 | 1. Thành phần rời và RAG | Tuần 1 | Tải MC-OCR, VIVOS, FOSD; đo WER của PhoWhisper-small; chạy pipeline A và VLM B trên 50 ảnh, chốt phương án; schema Pydantic. `ingest.py` nạp NĐ 123 và NĐ 70 (A.12); `regulation-mcp` với `search_rules` (A.10) | Notebook so sánh ASR/OCR; 20 câu hỏi quy định cho `rag_top5` hợp lý; nạp lại cùng văn bản thì `num_skipped` bằng số chunk |
 | 2a. Luồng ghi sổ từ hóa đơn điện tử | Tuần 2 | `invoice-mcp` (XML, PDF có lớp chữ), `ledger-mcp` có contract test; StateGraph, `check_duplicate`, `gate`, `human_review`, `db/schema.sql`, `AsyncSqliteSaver`, `FileStore` bản local; tám luật A.4; lệnh gõ chữ từ CLI; log `stage` | Từ CLI: ghi được hóa đơn XML/PDF; ca nghi ngờ dừng ở bước duyệt và chạy tiếp được sau approve, edit, reject; ghi lại cùng hóa đơn không bị trùng |
-| 2b. Giọng nói và ảnh | Sau 2a, khi có kết quả đo ở phase 1 | `speech-mcp` cho lệnh nói; đọc ảnh và PDF scan bằng VLM trong `invoice-mcp`; chỉ thay đầu vào, không đổi sổ và graph | Lệnh nói và ảnh hóa đơn đi qua cùng luồng 2a; WER và độ chính xác trường đạt mức đã chốt ở phase 1 |
+| 2b. Giọng nói và ảnh | Sau 2a, khi có kết quả đo ở phase 1 | `speech-mcp` cho lệnh nói; đọc ảnh và PDF scan bằng VLM trong `invoice-mcp`; chỉ thay đầu vào, không đổi sổ và graph; phần ảnh đã làm 15/12/2026 (ảnh luôn qua người duyệt, lý do `source:image`), giọng nói còn lại | Lệnh nói và ảnh hóa đơn đi qua cùng luồng 2a; WER và độ chính xác trường đạt mức đã chốt ở phase 1 |
 | 3. Truy vấn và trace | Đầu tuần 3 | `qa_agent` tự chọn tool đọc (A.1), `query_summary`, `list_entries`, hỏi quy định qua agent; khung chat `agent.chat` chạy agent và MCP server thật trên sổ demo; thử `FILE_STORE=supabase`; Langfuse Cloud và test che MST/SĐT | Trả lời được câu tổng hợp, tra cứu và quy định; trace không còn MST |
 | 3b. Câu hỏi tự do | Sau phase 3 | Nhánh `gen_sql` với `run_report`, view báo cáo và `set_authorizer` cho câu so sánh, xếp hạng (`truy_van_tu_do`); đã làm 15/12/2026; câu nhiều nhất/ít nhất theo một chiều đi `query_summary` | Trả lời được câu so sánh giữa các kỳ và xếp hạng bằng SQL chỉ đọc |
 | 4. Dữ liệu và đánh giá | Cuối tuần 3 | 200 hóa đơn GTGT giả (ảnh, PDF có bảng, XML), 300 câu lệnh, 100 mẫu đầu-cuối, 50 câu hỏi tự do, tập câu hỏi quy định; `eval/run_eval.py`; ablation ở mục 7.2 | Có bảng kết quả theo mục 7; đã kiểm lại ngưỡng 0,7 |
@@ -744,6 +744,8 @@ def gate(s: AgentState) -> dict:
         reasons.append('low_conf:category')
     if s.invoice.total_vnd > AUTO_LIMIT_VND:
         reasons.append('over_limit')
+    if s.invoice.source in ('image', 'pdf_scan'):   # 2b: VLM nhỏ có thể đọc sai, người luôn duyệt
+        reasons.append('source:image')
     return {'decision': 'review' if reasons else 'auto', 'reasons': reasons}
 
 def human_review(s: AgentState) -> dict:
@@ -772,7 +774,7 @@ Mọi tool có hợp đồng cố định về vào, ra và lỗi; bảng này l
 | --- | --- | --- | --- | --- |
 | `speech.transcribe` | `audio_uri`, `hints?` (tên nhà cung cấp, danh mục) | `text`, `duration_s` | `FILE_NOT_ALLOWED`, `AUDIO_TOO_LONG`, `ASR_TIMEOUT` (tạm thời) | Không ghi · idempotent |
 | `speech.synthesize` | `text` | `audio_uri` | `TTS_FAILED` | Không ghi · tùy chọn |
-| `invoice.extract_invoice` | `file_uri` do `FileStore` cấp: XML hoặc PDF có lớp chữ (2a), ảnh và PDF scan (2b) (A.11) | `invoice` (trường + `field_conf`), `meta` | `FILE_NOT_ALLOWED`, `FILE_TOO_LARGE`, `UNREADABLE`, `MODEL_TIMEOUT` (tạm thời, 2b) | Không ghi · cache theo sha256 file (CachePolicy của node, tắt khi chạy pass^k) |
+| `invoice.extract_invoice` | `file_uri` do `FileStore` cấp: XML hoặc PDF có lớp chữ (2a), ảnh và PDF scan (2b) (A.11) | `invoice` (trường + `field_conf`), `meta` | `FILE_NOT_ALLOWED`, `FILE_TOO_LARGE`, `UNREADABLE`, `VLM_UNAVAILABLE` (model đọc ảnh chưa sẵn sàng; không thử lại), nguồn `image` hoặc `pdf_scan` | Không ghi · cache theo sha256 file (CachePolicy của node, tắt khi chạy pass^k) |
 | `invoice.validate_invoice` | `Invoice` | `checks: list[CheckResult]` | — (hàm thuần) | Không ghi · idempotent |
 | `ledger.add_entry` | `invoice`, `category`, `idempotency_key`, `actor`, `reasons?` | `entry_id`, `created` (`false` khi gọi lại cùng key) | `DUPLICATE_INVOICE`, `BAD_CATEGORY`, `INVALID_INVOICE`, `DB_ERROR` (tạm thời) | **Ghi** · idempotent theo key |
 | `ledger.update_entry` | `entry_id`, `patch` (chỉ `category`, `note`), `expected_version`, `idempotency_key`, `actor` | `entry_id`, `version` | `VERSION_CONFLICT`, `NOT_FOUND`, `INVALID_PATCH`, `BAD_CATEGORY` | **Ghi** · idempotent theo key |
@@ -795,7 +797,7 @@ FILE_ENV = {'FILE_STORE': S.file_store, 'FILES_DIR': str(S.files_dir), 'SUPABASE
 LLM_ENV = {'LLM_BASE_URL': S.llm_base_url, 'LLM_API_KEY': S.llm_api_key, 'LLM_MODEL': S.llm_model}
 SERVER_ENV = {                                                   # mỗi server chỉ nhận biến của nó (mục 4.3)
     'speech':     {'ASR_MODEL': S.asr_model, **FILE_ENV},             # đọc audio qua FileStore
-    'invoice':    {'OCR_MODE': S.ocr_mode, **FILE_ENV, **LLM_ENV},    # đọc ảnh; pipeline OCR + LLM
+    'invoice':    {'VLM_MODEL': S.vlm_model, 'VLM_DEVICE': S.vlm_device, **FILE_ENV},  # ảnh chỉ đọc trên máy, không gửi LLM ngoài
     'ledger':     {'DATABASE_PATH': str(S.database_path)},            # tiến trình duy nhất ghi ledger.db
     'regulation': {'VECTOR_STORE_DIR': str(S.vector_store_dir), 'EMBED_MODEL': S.embed_model,
                    'RERANK_MODEL': S.rerank_model, 'RAG_MIN_SCORE': str(S.rag_min_score)},  # chỉ đọc
@@ -1743,7 +1745,7 @@ Cần kiểm tra khi code: khi graph có nhánh chạy song song, thời gian c�
 
 Theo cách tổ chức của repo UniGuide: cấu hình đọc từ `.env` qua một class `Settings`, thành phần thay thế được chọn bằng biến cấu hình và một hàm tạo, CSDL là file SQLite với schema SQL thuần.
 
-**Cấu hình.** `config.py` là nơi duy nhất đọc `.env`; code import `settings`, không gọi `os.environ` rải rác. Mọi trường có giá trị mặc định, đường dẫn tương đối tính từ thư mục gốc repo. `.env.example` chỉ có tên biến, gom theo nhóm: LLM (`LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`), CSDL (`DATABASE_PATH`, `CHECKPOINT_PATH`), file (`FILE_STORE`, `FILES_DIR`, `SUPABASE_URL`, `SUPABASE_KEY`, `SUPABASE_BUCKET`), RAG (`VECTOR_STORE_DIR`, `EMBED_MODEL`, `RERANK_MODEL`, `RAG_MIN_SCORE`, `RAG_MAX_CHUNK_CHARS`), speech và hóa đơn (`ASR_MODEL`, `OCR_MODE`), trace (`LANGFUSE_*`, để trống thì tắt).
+**Cấu hình.** `config.py` là nơi duy nhất đọc `.env`; code import `settings`, không gọi `os.environ` rải rác. Mọi trường có giá trị mặc định, đường dẫn tương đối tính từ thư mục gốc repo. `.env.example` chỉ có tên biến, gom theo nhóm: LLM (`LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`), CSDL (`DATABASE_PATH`, `CHECKPOINT_PATH`), file (`FILE_STORE`, `FILES_DIR`, `SUPABASE_URL`, `SUPABASE_KEY`, `SUPABASE_BUCKET`), RAG (`VECTOR_STORE_DIR`, `EMBED_MODEL`, `RERANK_MODEL`, `RAG_MIN_SCORE`, `RAG_MAX_CHUNK_CHARS`, `RAG_DEVICE`), speech và hóa đơn (`ASR_MODEL`, `VLM_MODEL`, `VLM_DEVICE`), trace (`LANGFUSE_*`, để trống thì tắt).
 
 ```python
 # config.py
@@ -1767,7 +1769,8 @@ class Settings(BaseSettings):
     rag_max_chunk_chars: int = 2000      # chỉ là giới hạn dự phòng khi chia theo Khoản (A.12), không có overlap
     shop_tax_id: str = ''                # MST (10/13 số) hoặc số định danh 12 số của cửa hàng; luật BUYER_INFO (A.4)
     asr_model: str = 'vinai/PhoWhisper-small'
-    ocr_mode: Literal['pipeline', 'vlm'] = 'pipeline'
+    vlm_model: str = 'Qwen/Qwen2-VL-2B-Instruct'   # đọc ảnh hóa đơn trên máy (2b)
+    vlm_device: str = 'cuda'
     model_config = SettingsConfigDict(env_file=ROOT / '.env', env_file_encoding='utf-8', extra='ignore')
 
     @field_validator('database_path', 'checkpoint_path', 'files_dir', 'vector_store_dir', mode='before')
@@ -1903,3 +1906,4 @@ Ghi thay đổi so với bản đã chốt, kèm lý do. Thay đổi phát sinh 
 | 14/12/2026 | Khoảng thời gian chuẩn hóa bằng code (`core/periods.py`); `list_categories` là tool đọc của `qa_agent`; câu trả lời được code kiểm: số không có trong kết quả tool hoặc thiếu Điều/Khoản thì thêm cảnh báo (A.1, A.10) | LLM không tự tính ngày; giảm số bịa |
 | 14/12/2026 | Trace bằng Langfuse Cloud, che MST/SĐT bằng hook `mask_otel_spans` lúc export; score từ bước duyệt để phase 4 (A.9) | Langfuse 5.x bỏ tham số `mask`; tự host cần Docker |
 | 15/12/2026 | Phase 3b: nhánh `gen_sql` → `run_report` (sqlglot, `mode=ro`, `set_authorizer`, ngắt 3 giây) trên view `v_entries`, `v_invoice_items` (cột tiếng Anh, không MST); `report_schema` là tool; bỏ `tenant_id`; `REPORT_DIALECT` chừa cho DB khác; `answer_report` trả lời theo số dòng; câu nhiều nhất/ít nhất theo một chiều đi `query_summary`; thêm `sqlglot` (4.1, 6, 9, A.3, A.10, A.11) | Số trong câu trả lời luôn kiểm được với bảng; câu ngắn đọc tự nhiên và sau này đọc bằng giọng nói; câu xếp hạng đơn giản không cần SQL tự do |
+| 15/12/2026 | Phase 2b phần ảnh: `invoice-mcp` đọc ảnh JPEG/PNG và PDF scan (trang 1) bằng Qwen2-VL-2B chạy trên máy, nạp lười, không tải model lúc chạy; lỗi `VLM_UNAVAILABLE`; ảnh luôn qua người duyệt (`source:image`); nhận ảnh ở cả hai FileStore; `RAG_DEVICE` để nhường VRAM; bỏ `OCR_MODE`; thêm `transformers`, `accelerate`, `pypdfium2`, `pillow` (6, 9, A.3, A.14) | Ảnh và nội dung hóa đơn không ra dịch vụ AI ngoài; model 2B vừa GPU 6 GB và đạt ngưỡng độ chính xác; người duyệt chặn lỗi đọc của model nhỏ |

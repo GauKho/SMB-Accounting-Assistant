@@ -40,10 +40,12 @@ class FakeTools:
         self.report_settings = settings.model_copy(update={"database_path": Path(db_path)})
         self.files: dict[str, bytes] = {}
         self.calls: list[tuple[str, dict]] = []
+        self.vlm_error: str | None = None
 
-    def add_file(self, name: str) -> str:
+    def add_file(self, name: str, suffix: str = ".xml") -> str:
+        """suffix ".jpg": same fake XML content, returned as if read from a photo (source="image")."""
         data = (FIX / name).read_bytes()
-        uri = f"local:{hashlib.sha256(data).hexdigest()}.xml"
+        uri = f"local:{hashlib.sha256(data).hexdigest()}{suffix}"
         self.files[uri] = data
         return uri
 
@@ -57,7 +59,12 @@ class FakeTools:
                 data = self.files[args["file_uri"]]
                 inv = parse_einvoice_xml(data)
                 inv.sha256 = hashlib.sha256(data).hexdigest()
-                return {"invoice": inv.model_dump(), "meta": {"source": "xml", "n_items": len(inv.lines)}}
+                if args["file_uri"].endswith(".jpg"):
+                    if self.vlm_error:
+                        raise DomainError(self.vlm_error, "fake")
+                    inv.source = "image"
+                    inv.field_conf = {f: 1.0 for f in inv.field_conf} or inv.field_conf
+                return {"invoice": inv.model_dump(), "meta": {"source": inv.source or "xml", "n_items": len(inv.lines)}}
             if name == "validate_invoice":
                 inv = Invoice.model_validate(args["invoice"])
                 return [c.model_dump() for c in validate(inv, today=TODAY, settings=self.settings)]
@@ -384,3 +391,36 @@ async def test_nested_period_texts_are_flattened(tmp_path):
     out, _ = await _ask(app, "tháng này so với tháng trước")
     assert out["unknown_period"] is None
     assert [p.text for p in out["periods"]] == ["tháng này", "tháng trước"]
+
+
+
+# ---------------------------------------------------------------- Phase 2b: invoices read from photos
+
+
+async def test_image_invoice_always_reviewed(env):
+    app, tools, _ = env([GHI])
+    out, _ = await _start(app, tools.add_file("valid.xml", ".jpg"))
+    pending = _pending(out)
+    assert pending is not None and "source:image" in out["reasons"]
+    assert tools.count("add_entry") == 0
+
+
+async def test_same_invoice_from_xml_has_no_image_reason(env):
+    app, tools, _ = env([GHI])
+    out, _ = await _start(app, tools.add_file("valid.xml"))
+    assert "source:image" not in (out.get("reasons") or [])
+
+
+async def test_image_reject_rule_still_rejects(env):
+    app, tools, _ = env([GHI])
+    uri = tools.add_file("valid.xml", ".jpg")
+    tools.files[uri] = tools.files[uri].replace(b"<TgTTTBSo>33.000.000</TgTTTBSo>", b"<TgTTTBSo></TgTTTBSo>")
+    out, _ = await _start(app, uri)
+    assert out["outcome"] == "rejected_rule"
+
+
+async def test_vlm_unavailable_message(env):
+    app, tools, _ = env([GHI])
+    tools.vlm_error = "VLM_UNAVAILABLE"
+    out, _ = await _start(app, tools.add_file("valid.xml", ".jpg"))
+    assert out["outcome"] == "error:VLM_UNAVAILABLE" and "model đọc ảnh" in out["reply"]

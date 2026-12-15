@@ -97,7 +97,7 @@ def derive_source_and_van_ban(path: Path, text: str) -> tuple[str, str]:
     return source, first[:200].strip() or source
 
 
-def build_embeddings(model_name: str):
+def build_embeddings(model_name: str, device: str = ""):
     """Build production embeddings. Separated for test monkeypatching."""
     try:
         from langchain_huggingface import HuggingFaceEmbeddings
@@ -117,7 +117,7 @@ def build_embeddings(model_name: str):
     try:
         return HuggingFaceEmbeddings(
             model_name=model_name,
-            model_kwargs={"local_files_only": True},
+            model_kwargs={"local_files_only": True, **({"device": device} if device else {})},
         )
     except Exception as e:  # pragma: no cover - depends on env/model
         raise RuntimeError(

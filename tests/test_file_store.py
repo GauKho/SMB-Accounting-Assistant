@@ -147,3 +147,16 @@ def test_server_env_passes_supabase_only_when_selected():
     env = server_env("invoice", sb)
     assert env["SUPABASE_KEY"] == "k" and env["FILE_STORE"] == "supabase" and env["SUPABASE_BUCKET"] == "invoices"
     assert not any(k.startswith("SUPABASE") for k in server_env("ledger", sb))
+
+
+@pytest.mark.parametrize("suffix", [".jpg", ".jpeg", ".png"])
+def test_local_store_accepts_images(tmp_path, suffix):
+    store = LocalFileStore(tmp_path)
+    uri = store.save(b"\xff\xd8\xffanh", suffix)
+    assert uri.endswith(suffix) and store.read(uri) == b"\xff\xd8\xffanh"
+
+
+def test_supabase_store_accepts_images():
+    store = SupabaseFileStore(_FakeClient(), "invoices")
+    uri = store.save(b"\x89PNG\r\n\x1a\nanh", ".png")
+    assert uri.endswith(".png") and store.read(uri) == b"\x89PNG\r\n\x1a\nanh"

@@ -44,7 +44,7 @@ from core.schemas import HEADER_FIELDS, Invoice, InvoiceLine
 # --------------------------------------------------------------------------- #
 
 
-def sniff(data: bytes) -> Literal["xml", "pdf", "other"]:
+def sniff(data: bytes) -> Literal["xml", "pdf", "image", "other"]:
     """Identify document type by magic bytes.
 
     PDF: starts with b"%PDF-".  XML: strip BOM/whitespace, starts with b"<".
@@ -52,6 +52,8 @@ def sniff(data: bytes) -> Literal["xml", "pdf", "other"]:
     """
     if data.startswith(b"%PDF-"):
         return "pdf"
+    if data.startswith((b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n")):  # JPEG, PNG
+        return "image"
     stripped = data.lstrip()
     if stripped.startswith(b"\xef\xbb\xbf"):
         stripped = stripped[3:]

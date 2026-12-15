@@ -146,3 +146,16 @@ async def test_chat_llm_quota_error_says_so(s):
     code, out = await _chat(s, ["tháng này chi bao nhiêu?", "/thoat"], FakeBrain([HOI]),
                             FakeQA(RateLimitError("Free usage limit reached")))
     assert code == 0 and "LLM đã hết lượt gọi (429)" in out
+
+
+async def test_check_upload_accepts_images(tmp_path):
+    from agent.session import UsageError, check_upload
+    from config import Settings
+    s = Settings(_env_file=None)
+    jpg = tmp_path / "a.JPG"
+    jpg.write_bytes(b"\xff\xd8\xff")
+    check_upload(jpg, s)
+    gif = tmp_path / "a.gif"
+    gif.write_bytes(b"GIF89a")
+    with pytest.raises(UsageError, match=r"Chỉ nhận file \.xml, \.pdf, \.jpg, \.jpeg hoặc \.png\."):
+        check_upload(gif, s)

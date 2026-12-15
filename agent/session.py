@@ -17,10 +17,9 @@ from agent.mcp_client import call_tool, open_tools, qa_tools
 from agent.nodes import EDITABLE_FIELDS, MONEY_FIELDS, _vnd, parse_money_edit
 from agent.state import Brain
 from config import Settings
-from core.file_store import make_file_store
+from core.file_store import ALLOWED_SUFFIXES, make_file_store
 from observability import setup_tracing
 
-ALLOWED_SUFFIXES = {".xml", ".pdf"}
 
 
 def ignore_close_errors() -> None:
@@ -66,7 +65,7 @@ class TurnResult(BaseModel):
 
 def check_upload(path: Path, settings: Settings) -> None:
     if path.suffix.lower() not in ALLOWED_SUFFIXES:
-        raise UsageError("Chỉ nhận file .xml hoặc .pdf.")
+        raise UsageError("Chỉ nhận file .xml, .pdf, .jpg, .jpeg hoặc .png.")
     if not path.is_file():
         raise UsageError(f"Không thấy file {path}.")
     if path.stat().st_size > settings.max_file_mb * 1024 * 1024:

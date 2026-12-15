@@ -55,9 +55,12 @@ def server_env(name: str, settings: Settings) -> dict[str, str]:
     if name == "invoice":
         env["FILES_DIR"] = str(Path(settings.files_dir).resolve())  # relative = agent's cwd
         env["FILE_STORE"] = settings.file_store
+        env["VLM_MODEL"], env["VLM_DEVICE"] = settings.vlm_model, settings.vlm_device
         if settings.file_store == "supabase":  # the key goes only to the server that reads files
             env.update(SUPABASE_URL=settings.supabase_url, SUPABASE_KEY=settings.supabase_key,
                        SUPABASE_BUCKET=settings.supabase_bucket)
+    elif name == "regulation":
+        env["RAG_DEVICE"] = settings.rag_device
     elif name == "ledger":
         env["DATABASE_PATH"] = str(Path(settings.database_path).resolve())
     for key in _THRESHOLD_KEYS:

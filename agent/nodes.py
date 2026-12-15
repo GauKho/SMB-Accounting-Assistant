@@ -36,6 +36,7 @@ def parse_money_edit(value) -> int:
     if amount is None or amount < 0:
         raise ValueError(str(value))
     return amount
+IMAGE_SOURCES = frozenset({"image", "pdf_scan"})
 QA_INTENTS = frozenset({"truy_van_tong_hop", "hoi_quy_dinh"})
 REPORT_INTENT = "truy_van_tu_do"  # free questions: gen_sql -> run_report (Phase 3b)
 ANSWER_INTENTS = QA_INTENTS | {REPORT_INTENT}  # an LLM node writes the reply
@@ -238,6 +239,8 @@ class Nodes:
             reasons.append("low_conf:category")
         if (s.invoice.total_amount or 0) > self.s.auto_limit_vnd:
             reasons.append("over_limit")
+        if s.invoice.source in IMAGE_SOURCES:  # a small local VLM can misread; a person always checks
+            reasons.append("source:image")
         return {"decision": "review" if reasons else "auto", "reasons": reasons}
 
     def after_gate(self, s: AgentState) -> str:
@@ -415,7 +418,8 @@ class Nodes:
                 "VERSION_CONFLICT": "bút toán vừa bị thay đổi; hãy đọc lại rồi sửa",
                 "NOT_FOUND": "không tìm thấy bút toán",
                 "INVALID_PATCH": "chỉ sửa được danh mục và ghi chú",
-                "UNREADABLE": "không đọc được file (chỉ nhận XML hoặc PDF có lớp chữ)",
+                "UNREADABLE": "không đọc được file (nhận XML, PDF, ảnh JPEG/PNG)",
+                "VLM_UNAVAILABLE": "chưa đọc được ảnh vì model đọc ảnh chưa sẵn sàng trên máy",
                 "FILE_TOO_LARGE": "file quá lớn",
                 "FILE_NOT_ALLOWED": "file không hợp lệ",
                 "BAD_ACTION": "hành động không hợp lệ ở bước này",

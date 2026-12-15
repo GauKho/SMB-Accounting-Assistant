@@ -13,7 +13,7 @@ from pathlib import Path
 from core.errors import DomainError
 
 FILENAME_RE = re.compile(r"^[0-9a-f]{64}\.\w{1,5}$")
-ALLOWED_SUFFIXES = frozenset({".xml", ".pdf"})
+ALLOWED_SUFFIXES = frozenset({".xml", ".pdf", ".jpg", ".jpeg", ".png"})
 
 
 class LocalFileStore:

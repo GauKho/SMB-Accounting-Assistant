@@ -10,6 +10,7 @@ def test_smoke_mcp_client_emits_tool_call_and_tool_end(tmp_path):
     env = os.environ.copy()
     env["PYTHONPATH"] = str(repo) + os.pathsep + env.get("PYTHONPATH", "")
     env["LOG_DIR"] = str(tmp_path / "logs")
+    env.pop("SERVICE_NAME", None)  # servers.* imported in-process by other tests set it for this process
 
     proc = subprocess.run(
         [sys.executable, "-m", "scripts.smoke_mcp_client"],
