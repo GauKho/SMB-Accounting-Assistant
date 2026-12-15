@@ -96,3 +96,12 @@ def test_quota_is_503(make_client):  # FakeQA(exc with status_code=429)
 def test_categories(make_client):
     with make_client() as c:
         assert "van_chuyen" in c.get("/categories").json()["categories"]
+
+
+def test_browser_cross_site_post_is_refused(make_client):
+    """A web page in the browser could POST a form to 127.0.0.1; demo_ui calls from Python (no Origin header)."""
+    with make_client(FakeBrain([HOI]), FakeQA()) as c:
+        r = c.post("/turn", data={"text": "a?"}, headers={"Origin": "http://evil.example"})
+        assert r.status_code == 403
+        r = c.post("/resume", json={"thread_id": "x", "answer": {}}, headers={"Origin": "http://evil.example"})
+        assert r.status_code == 403

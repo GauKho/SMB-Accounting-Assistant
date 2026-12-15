@@ -17,6 +17,7 @@ from pathlib import Path
 
 os.environ.setdefault("LOG_STDERR_LEVEL", "WARNING")
 
+from fastapi.responses import JSONResponse  # noqa: E402
 from fastapi import Body, FastAPI, File, Form, HTTPException, Query, Request, UploadFile  # noqa: E402
 
 from agent.chat import DEMO_MISSING  # noqa: E402
@@ -38,6 +39,14 @@ def create_app(settings: Settings, *, servers: list[str] = SERVERS, brain=None, 
             yield
 
     app = FastAPI(title="Trợ lý kế toán", lifespan=lifespan)
+
+    @app.middleware("http")
+    async def no_browser_posts(request: Request, call_next):
+        # Any web page could POST a form to 127.0.0.1 (no CORS preflight for forms). Browsers always send
+        # Origin on POST; demo_ui calls from Python and sends none, so a POST with Origin is refused.
+        if request.method == "POST" and "origin" in request.headers:
+            return JSONResponse({"detail": "Không nhận yêu cầu gửi thẳng từ trình duyệt."}, status_code=403)
+        return await call_next(request)
 
     async def guarded(request: Request, call):
         """One call at a time (one stdio session); map failures to HTTP errors with a Vietnamese detail."""
