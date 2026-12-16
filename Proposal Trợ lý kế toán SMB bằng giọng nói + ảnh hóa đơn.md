@@ -250,7 +250,7 @@ Mỗi chế độ là **một cờ cấu hình**. Chạy cùng tập test, mỗi
 | `R1_bm25` / `R2_dense` | Chỉ BM25 / chỉ vector (FAISS) | Keyword search is all you need *(preprint)*: agent chỉ dùng tìm từ khóa đạt trên 90% chỉ số của RAG dùng vector |
 | `R3_hybrid` | BM25 + vector, gộp bằng RRF, không rerank | Mục 4.1 |
 | `R3r_hybrid_rerank` (mặc định) | R3, rồi reranker chấm lại 20 ứng viên và giữ tối đa 5 đoạn trên ngưỡng | Mục 4.1, A.10 |
-| `R4_graphrag` | LightRAG, hoặc graph Điều–Khoản–sửa đổi | LightRAG (EMNLP 2025); Ontology-Driven Graph RAG for Legal Norms (JURIX 2025) |
+| `R4_graphrag` | LightRAG, hoặc graph Điều–Khoản–sửa đổi (12.2) | LightRAG (EMNLP 2025); Ontology-Driven Graph RAG for Legal Norms (JURIX 2025) |
 | `R5_self_route` | Chạy RAG trước, model trả "không đủ thông tin" thì chuyển sang R0 | Self-Route (EMNLP 2024 Industry) |
 
 Tập test chia 4 loại câu hỏi, theo cách GraphRAG-Bench (ICLR 2026) chia độ khó: (a) tra một khoản; (b) nhiều bước hoặc dẫn chiếu giữa các điều; (c) có sửa đổi (corpus hiện tại chưa có văn bản sửa đổi: NĐ 254 thay toàn bộ NĐ 123 và NĐ 70 chứ không sửa từng Khoản, nên loại này chờ văn bản sửa đổi NĐ 254); (d) không có trong văn bản. Kết quả báo cáo tách theo từng loại, vì graph được kỳ vọng chỉ có lợi ở (b) và (c).
@@ -607,6 +607,75 @@ Tài liệu xám liên quan tới từ khóa "isn't all you need": [Long-Context
 | Selective prediction / HITL | [Entropy Alone is Insufficient for Safe Selective Prediction in LLMs (2603.21172)](https://arxiv.org/abs/2603.21172) · [Learning to Defer in Congested Systems (2402.12237)](https://arxiv.org/abs/2402.12237) |
 
 Mới đọc abstract; nên đọc toàn văn các bài ★ trước khi trích dẫn. Danh sách được tìm và tóm tắt với hỗ trợ của công cụ AI (Claude Code).
+
+## 12. Hướng phát triển sau MVP
+
+Mục này ghi hướng mở rộng khi hệ thống vượt phạm vi ở mục 2; chưa nằm trong kế hoạch ở mục 9. Mỗi hướng chỉ làm khi số đo ở mục 7 cho thấy cần. Hướng nào đổi công nghệ đã chốt ở mục 6 thì ghi vào Phụ lục B kèm lý do.
+
+### 12.1 Thứ tự ưu tiên
+
+| Thứ tự | Hướng | Giữ công nghệ mục 6 | Bắt đầu khi |
+| --- | --- | --- | --- |
+| 1 | Mở rộng tập hỏi quy định: thêm câu loại (b), (c) ở E1 và loại câu phụ thuộc ngày áp dụng | Có | Sau phase 4 |
+| 2 | Graph quy định (12.2), là dạng cụ thể của `R4_graphrag` | Có, lưu trong SQLite | Cần trả lời theo ngày lập hóa đơn, hoặc kho có thêm văn bản sửa đổi NĐ 254 |
+| 3 | Gắn kết quả `validate_invoice` với Khoản làm căn cứ (12.3) | Có | Sau 12.2 |
+| 4 | Ledger và agent: audit log ai sửa gì; coi text trong hóa đơn là dữ liệu, không phải lệnh, trước các tool ghi; nhóm tool theo ngữ cảnh khi số tool tăng; ghim phiên bản model | Có | Khi có người dùng ngoài tác giả |
+| 5 | Đổi hạ tầng (12.4) | Không | Khi số đo chỉ ra nút thắt |
+
+### 12.2 Graph quy định
+
+Văn bản pháp luật vốn có dạng đồ thị: Văn bản → Điều → Khoản → Điểm, cùng các quan hệ sửa đổi, bãi bỏ, thay thế, căn cứ, dẫn chiếu, mỗi quan hệ có ngày hiệu lực. Kho hiện tại đã cần các quan hệ này:
+
+- NĐ 254 thay toàn bộ NĐ 123 từ 01/7/2026, nên hóa đơn lập trước ngày này phải kiểm theo NĐ 123, trong khi NĐ 123 đã bị gỡ khỏi chỉ mục (A.12).
+- TT 91 căn cứ NĐ 254 và dẫn chiếu tới từng Khoản của nó ("điểm b.1 khoản 3 Điều 16 Nghị định số 254/2026/NĐ-CP"); tìm theo vector không tự kéo Khoản được dẫn chiếu về.
+
+Metadata `sua_doi`, `sua_doi_boi`, `bai_bo` hiện có (A.12) là bản một cấp của graph này.
+
+**Nguyên tắc**
+
+- Một graph chung cho mọi văn bản, không tách graph theo từng văn bản: giá trị nằm ở cạnh giữa các văn bản.
+- Dựng bằng parser theo cấu trúc, mở rộng cách đọc câu dẫn sửa đổi ở A.12; không để LLM trích thực thể và quan hệ (SAT-Graph RAG, KG luật liên bang Đức ở mục 11). Cạnh sửa đổi, bãi bỏ, thay thế được duyệt tay trước khi dùng.
+- Có trục thời gian: nút và cạnh mang ngày hiệu lực. Văn bản hết hiệu lực ở lại trong graph với `hieu_luc_den`, thay cho việc gỡ khỏi chỉ mục; truy xuất mặc định chỉ lấy bản còn hiệu lực.
+
+**Mô hình dữ liệu**
+
+```text
+nodes(id, loai, van_ban, text, hieu_luc_tu, hieu_luc_den)
+      id theo chunk_id (A.12), ví dụ 254_2026_ND-CP_713085:16:3
+      loai: van_ban | dieu | khoan | diem | phu_luc
+edges(src, dst, loai, ngay_hieu_luc)
+      loai: THUOC | SUA_DOI | BO_SUNG | BAI_BO | THAY_THE | CAN_CU | DAN_CHIEU
+```
+
+**Luồng truy xuất.** `search_rules` giữ tham số và trường trả về cũ, thêm `ngay_ap_dung` (mặc định hôm nay):
+
+- Hybrid search như `R3_hybrid` tìm các Khoản xuất phát.
+- Mở rộng trên graph: theo `SUA_DOI`, `THAY_THE` tới bản hiện hành tại `ngay_ap_dung`; theo `DAN_CHIEU` một bước; kèm Điều cha làm ngữ cảnh.
+- Reranker chấm lại như `R3r_hybrid_rerank`; trả lời phải dẫn văn bản, Điều, Khoản; không có nguồn thì trả "không tìm thấy".
+
+**Nạp văn bản.** `ingest.py` ghi thêm nút và cạnh; một văn bản mới có thể thêm cạnh vào nút của văn bản cũ, nên mỗi lần nạp cập nhật cả graph chứ không chỉ thêm chunk.
+
+**Đo.** Thêm vào E1 loại câu phụ thuộc ngày áp dụng. Graph chỉ giữ lại nếu hơn `R3r_hybrid_rerank` ở loại (b), (c) và loại câu theo ngày mà không kém ở loại (a).
+
+**Rủi ro.** Dẫn chiếu không chuẩn ("khoản này", "Nghị định này", "quy định nêu trên") khó parse đúng; văn bản loại khác (luật, công văn) cần parser riêng có test.
+
+### 12.3 Hóa đơn và liên kết với quy định
+
+- Hóa đơn là dữ liệu giao dịch, giữ trong bảng quan hệ (A.14), không đưa vào vector store hay graph quy định. Quan hệ dạng đồ thị giữa hóa đơn (hóa đơn gốc và hóa đơn điều chỉnh, thay thế; mạng mua bán theo MST) truy vấn bằng `WITH RECURSIVE` của SQLite.
+- Mỗi luật ở A.4 mang id nút Khoản làm căn cứ, ví dụ `BUYER_INFO` gắn với mục 4 Phụ lục NĐ 254. `validate_invoice` trả lỗi kèm id đó, để agent giải thích bằng bản còn hiệu lực tại ngày lập hóa đơn mà không phải tìm lại.
+
+### 12.4 Khi vượt quy mô
+
+Các thay đổi dưới đây đổi công nghệ đã chốt ở mục 6, chỉ làm khi có dấu hiệu tương ứng.
+
+| Dấu hiệu | Hướng đổi |
+| --- | --- |
+| Nhiều người ghi cùng lúc, SQLite bị khóa | PostgreSQL; graph vẫn là hai bảng, Apache AGE nếu cần truy vấn graph |
+| Kho lên hàng trăm văn bản, cần lọc theo văn bản hay ngày lúc tìm | Qdrant: vector dense và sparse trong một collection, lọc theo payload |
+| Nhiều phiên đồng thời | MCP qua HTTP thay cho stdio |
+| Đọc hóa đơn bằng VLM chặn request | Hàng đợi job chạy nền |
+| Reranker, VLM chạy chậm trên CPU | Phục vụ model trên GPU (vLLM, TEI) |
+| Phân tích mạng mua bán trên nhiều doanh nghiệp | Graph DB (Neo4j, Memgraph) |
 
 ## Phụ lục A. Pseudo code
 
@@ -1911,3 +1980,4 @@ Ghi thay đổi so với bản đã chốt, kèm lý do. Thay đổi phát sinh 
 | 15/12/2026 | Phase 2b phần ảnh: `invoice-mcp` đọc ảnh JPEG/PNG và PDF scan (trang 1) bằng Qwen2-VL-2B chạy trên máy, nạp lười, không tải model lúc chạy; lỗi `VLM_UNAVAILABLE`; ảnh luôn qua người duyệt (`source:image`); nhận ảnh ở cả hai FileStore; `RAG_DEVICE` để nhường VRAM; bỏ `OCR_MODE`; thêm `transformers`, `accelerate`, `pypdfium2`, `pillow` (6, 9, A.3, A.14) | Ảnh và nội dung hóa đơn không ra dịch vụ AI ngoài; model 2B vừa GPU 6 GB và đạt ngưỡng độ chính xác; người duyệt chặn lỗi đọc của model nhỏ |
 | 15/12/2026 | Phase 5a trước phase 4, dời phần giọng nói của 2b: `api.py` (FastAPI trên `AgentSession`, khóa tuần tự, bỏ `/threads` và `TENANT`, thêm `/entries`, `/categories`), `demo_ui.py` (tab Chat, tab Sổ); `list_entries` thêm `newest_first`; Streamlit chỉ mở `127.0.0.1`; ghim `fastapi`, `streamlit`, `uvicorn`, `python-multipart`, `requests` (9, A.7) | Người dùng muốn dùng và hình dung agent trước khi đo; trang không có đăng nhập nên không mở ra mạng LAN |
 | 16/12/2026 | Tách smoke test khỏi luồng chính: `run_smoke` ra khỏi `agent/mcp_client.py`; bốn script smoke vào `scripts/smoke/`; trace smoke vào môi trường Langfuse `smoke` (`LANGFUSE_TRACING_ENVIRONMENT`), luồng chính giữ `default`; `smoke_qa` dùng `data/checkpoints_smoke.db`; `query_summary` coi `category` 'none' hoặc rỗng là mọi danh mục (A.3, A.9) | 54/86 trace gần đây là smoke, lẫn với trace dùng thật; code chính không khởi chạy server thử; LLM chép 'none' của `group_by` sang `category` |
+| 16/12/2026 | Thêm mục 12 Hướng phát triển sau MVP: thứ tự ưu tiên; graph quy định chung cho mọi văn bản, dựng bằng parser, có ngày hiệu lực, lưu hai bảng SQLite, `search_rules` thêm `ngay_ap_dung`; hóa đơn giữ trong bảng quan hệ, luật A.4 gắn id Khoản làm căn cứ; các thay đổi hạ tầng kèm dấu hiệu cần đổi (7.2, 12) | Hóa đơn lập trước 01/7/2026 phải kiểm theo NĐ 123 đã gỡ khỏi chỉ mục; TT 91 dẫn chiếu tới từng Khoản của NĐ 254; graph một văn bản mất các cạnh giữa văn bản; giữ công nghệ mục 6 tới khi số đo chỉ ra nút thắt |
