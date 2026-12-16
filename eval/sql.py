@@ -2,10 +2,13 @@
 
 Match rule: same number of rows; every expected row's values are inside one result row (extra columns such as
 a category name are fine); numbers compared after rounding to integers; `ordered` questions compare row by row.
+A result value in 0..1 also matches its percentage, because gen_sql.md asks for ratios in 0..1 (_ti_le columns).
+answer_ok: every expected value appears in the reply text, whichever route answered (qa_agent or gen_sql).
 """
 
 from __future__ import annotations
 
+import re
 import sqlite3
 from datetime import date
 from pathlib import Path
@@ -28,12 +31,50 @@ def _norm(v):
         return str(v).strip()
 
 
+def _candidates(v) -> set:
+    out = {_norm(v)}
+    if isinstance(v, float) and 0 < v < 1:
+        out.add(round(v * 100))
+    return out
+
+
 def _contains(got_row, exp_row) -> bool:
-    pool = [_norm(v) for v in got_row]
+    pool = [_candidates(v) for v in got_row]
     for v in (_norm(x) for x in exp_row):
-        if v not in pool:
+        hit = next((c for c in pool if v in c), None)
+        if hit is None:
             return False
-        pool.remove(v)
+        pool.remove(hit)
+    return True
+
+
+_VN_NUMBER = re.compile(r"\d[\d.,]*\d|\d")
+
+
+def _reply_numbers(text: str) -> set[int]:
+    out = set()
+    for tok in _VN_NUMBER.findall(text):
+        if re.fullmatch(r"\d{1,3}(?:\.\d{3})+", tok):  # 434.681.560
+            out.add(int(tok.replace(".", "")))
+            continue
+        try:
+            out.add(round(float(tok.replace(".", "").replace(",", ".") if "," in tok else tok)))
+        except ValueError:
+            pass
+    return out
+
+
+def reply_has_numbers(reply: str | None, exp_rows: list[tuple]) -> bool:
+    if not reply or not exp_rows:
+        return False
+    nums = _reply_numbers(reply)
+    for row in exp_rows:
+        for v in row:
+            if isinstance(v, (int, float)) and not isinstance(v, bool):
+                if abs(round(v)) not in nums:
+                    return False
+            elif v is not None and str(v) not in reply:
+                return False
     return True
 
 
@@ -65,7 +106,7 @@ async def run_sql_eval(session, questions: list[dict], db: Path, today: date, mo
             sql, params = fill_params(q["expected_sql"], today)
             expected = conn.execute(sql, params).fetchall()
             rec = {"id": q["id"], "kind": q.get("kind"), "mode": mode, "routed": False, "intent": None, "attempts": 0,
-                   "sql": None, "error_code": None, "match": False, "ms": None, "reply": None}
+                   "sql": None, "error_code": None, "match": False, "answer_ok": False, "ms": None, "reply": None}
             try:
                 r = await session.start(q["question"], user="eval_sql")
             except Exception as e:
@@ -81,6 +122,7 @@ async def run_sql_eval(session, questions: list[dict], db: Path, today: date, mo
             rec.update(intent=_intent(values), attempts=values.get("sql_attempts") or 0, sql=values.get("sql"),
                        ms=r.ms, reply=r.reply, error_code=report.get("error_code"))
             rec["routed"] = rec["attempts"] > 0
+            rec["answer_ok"] = reply_has_numbers(r.reply, expected)
             if rec["routed"] and "rows" in report:
                 rec["match"] = result_match(report["rows"], expected, bool(q.get("ordered")))
             records.append(rec)
@@ -108,6 +150,7 @@ def summarize_sql(records: list[dict]) -> dict:
             "routed": _mean([float(r["routed"]) for r in rs]),
             "ex_acc": _mean([float(r["match"]) for r in rs]),
             "ex_acc_routed": _mean([float(r["match"]) for r in routed]),
+            "answer_ok": _mean([float(r.get("answer_ok", False)) for r in rs]),
             "mean_attempts": _mean([r["attempts"] for r in routed]),
             "errors": errors,
             "ms_mean": _mean(ms),

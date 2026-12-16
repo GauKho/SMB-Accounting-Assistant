@@ -133,3 +133,16 @@ async def test_each_record_is_reported_as_it_finishes(tmp_path):
     await sqle.run_sql_eval(FakeSession([_state([[450]]), _state([[1]])]), q, _db(tmp_path), date(2026, 12, 16),
                             "S1_retry", on_record=seen.append)
     assert [r["id"] for r in seen] == ["s0", "s1"]
+
+
+def test_ratio_column_matches_percent():
+    # gen_sql.md asks for ratios in 0..1 (_ti_le columns); questions state percentages
+    assert sqle.result_match([[0.3712]], [(37.0,)], False)
+    assert not sqle.result_match([[0.0]], [(37.0,)], False)
+
+
+def test_reply_has_numbers():
+    assert sqle.reply_has_numbers("Tổng là 434.681.560 đồng, gồm 3 hóa đơn.", [(434681560,), (3,)])
+    assert sqle.reply_has_numbers("Chiếm 37,1%.", [(37.0,)])
+    assert not sqle.reply_has_numbers("Không có dữ liệu.", [(5,)])
+    assert sqle.reply_has_numbers("Tháng 2026-11 cao nhất: 553.444.440 đồng", [("2026-11", 553444440)])

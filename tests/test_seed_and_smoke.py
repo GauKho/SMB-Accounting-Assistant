@@ -96,6 +96,13 @@ def test_prompts_mention_rules():
     # smoke 15/12: real LLM sent "mặt hàng nào nhiều nhất" and "% tổng chi" to truy_van_tong_hop
     assert "Mặt hàng (tên hàng trên hóa đơn) hoặc phần trăm luôn là truy_van_tu_do" in intent
     assert "Nêu con số" in (prompts / "answer_report_answer.md").read_text(encoding="utf-8")
+    # eval 17/12: "hạch toán hóa đơn này giúp mình" went to sua_ban_ghi 7/10 times
+    ghi = next(line for line in intent.splitlines() if line.startswith("- ghi_chung_tu"))
+    assert "hạch toán" in ghi
+    # eval 17/12: all 10 count/average/top-N questions went to qa_agent
+    assert "Đếm theo điều kiện, trung bình, top N" in intent
+    gen_sql = (prompts / "gen_sql.md").read_text(encoding="utf-8")
+    assert "LIKE '%" in gen_sql and "không ROUND cột _ti_le" in gen_sql
 
 
 class _RateLimit(Exception):

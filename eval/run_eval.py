@@ -75,9 +75,9 @@ def _rag_tables(summary: dict) -> str:
 
 
 def _sql_tables(summary: dict) -> str:
-    return _table(["mode", "n", "routed to gen_sql", "EX (all)", "EX (routed)", "mean attempts", "errors", "ms mean",
-                   "ms p95"],
-                  [[m, v["n"], v["routed"], v["ex_acc"], v["ex_acc_routed"], v["mean_attempts"],
+    return _table(["mode", "n", "routed to gen_sql", "EX (all)", "EX (routed)", "answer ok", "mean attempts", "errors",
+                   "ms mean", "ms p95"],
+                  [[m, v["n"], v["routed"], v["ex_acc"], v["ex_acc_routed"], v["answer_ok"], v["mean_attempts"],
                     json.dumps(v["errors"]), v["ms_mean"], v["ms_p95"]] for m, v in summary.items()])
 
 
@@ -103,10 +103,11 @@ async def _run_sql(args) -> tuple[list[dict], str | None]:
     questions = [json.loads(l) for l in args.questions.read_text(encoding="utf-8").splitlines() if l.strip()]
     questions = questions[: args.limit] if args.limit else questions
     records, stopped = [], None
+    partial = _appender(args.out_dir / f"sql-{datetime.now():%Y%m%d-%H%M}.partial.jsonl")
     async with open_session(s, ["ledger"]) as session:
         for mode in args.modes:
             got, stopped = await run_sql_eval(session, questions, args.db, date.today(), mode,
-                                              on_record=_appender(args.out_dir / f"sql-{datetime.now():%Y%m%d}.partial.jsonl"))
+                                              on_record=partial)
             records += got
             if stopped:
                 break
