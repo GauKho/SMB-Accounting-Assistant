@@ -273,13 +273,46 @@ Mỗi lần chạy in bảng Markdown và ghi `eval/results/<tên>-<giờ>.json`
 
 `RAG_MIN_SCORE` giữ 0,7: điểm reranker tách thành hai cụm, khoảng 0,99 và dưới 0,06, nên mọi ngưỡng từ 0,3 đến 0,9 đều giữ 98% câu trong phạm vi và từ chối cả 8 câu ngoài phạm vi. 8 câu này xa chủ đề hóa đơn (giao thông, lương, hộ chiếu); còn thiếu câu gần chủ đề mà nghị định không quy định. Loại `b` (6 câu) là điểm yếu: truy hồi theo graph (mục 12.2 của proposal) nhắm vào loại này.
 
+### Đánh giá với LLM thật (phase 4b)
+
+```powershell
+$env:LOG_STDERR_LEVEL="WARNING"
+.\.venv\Scripts\python -m eval.run_eval sql   # 50 câu hỏi tự do trên sổ demo, S0_no_retry so với S1_retry
+.\.venv\Scripts\python -m eval.run_eval e2e   # 100 lượt ghi sổ trên sổ tạm, người duyệt giả lập
+```
+
+Mỗi câu xong được ghi ngay vào file `*.partial.jsonl`, nên lần chạy bị dừng giữa chừng vẫn giữ phần đã đo. Kết quả ngày 17/12/2026 (model `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning`, mỗi câu chạy một lần):
+
+**Câu hỏi tự do (E3, `eval/sql_questions.jsonl`)**
+
+| Chế độ | Vào nhánh `gen_sql` | Kết quả khớp (cả 50) | Kết quả khớp (câu vào nhánh SQL) | Số lần thử TB | Thời gian TB / p95 |
+|---|---|---|---|---|---|
+| `S0_no_retry` | 52% | 30% | 58% | 1,00 | 36 s / 83 s |
+| `S1_retry` | 44% | 28% | 64% | 1,05 | 38 s / 123 s |
+
+- Mất điểm chủ yếu ở phân luồng: khoảng một nửa số câu đi sang `qa_agent`, gồm cả 10 câu đếm và xếp hạng, đúng như prompt `parse_intent` quy định cho câu "nhiều nhất/ít nhất theo một chiều". Chấm theo số liệu trong câu trả lời, bất kể đi nhánh nào: đúng 23/50 (S0) và 26/50 (S1); `qa_agent` trả lời đúng khoảng một nửa phần của nó.
+- Thử lại ít tác dụng ở tập này: trên 22 câu cả hai chế độ đều vào nhánh SQL, mỗi chế độ khớp 14 câu. S0 có 4 câu lỗi SQL được S1 sửa chạy được, nhưng kết quả vẫn chưa khớp.
+- Lỗi SQL hay gặp: so tên mặt hàng hoặc nhà cung cấp bằng `=` thay vì `LIKE` (`'bột giặt 3kg'` viết thường nên không ra dòng nào), tỉ lệ không nhân 100, đếm hóa đơn khi câu hỏi hỏi mặt hàng.
+
+**Ghi sổ đầu-cuối (100 hóa đơn: 50 XML, 50 PDF; 49 hóa đơn sạch khi kiểm lại theo ngày chạy)**
+
+| Nhóm | Hiểu đúng lệnh | Hoàn thành đúng | Ghi sai mà không hỏi | Phải duyệt | Danh mục đúng |
+|---|---|---|---|---|---|
+| tất cả | 93% | 97% | 0% | 70% | 76% (35/46 bút toán đã ghi) |
+| XML | 92% | 96% | 0% | 70% | 70% |
+| PDF | 94% | 98% | 0% | 70% | 83% |
+
+- Cả 7 lượt hiểu sai lệnh đều từ một cách nói, "hạch toán hóa đơn này giúp mình", bị hiểu thành sửa bút toán (`sua_ban_ghi`) hoặc bị hỏi lại; 9 cách nói còn lại luôn đúng. 3 lượt không hoàn thành là hóa đơn sạch nằm trong 7 lượt đó.
+- Không hóa đơn lỗi nào bị ghi: người duyệt giả lập từ chối mọi hóa đơn lỗi ở bước duyệt. 23/49 hóa đơn sạch cũng phải duyệt (vượt 5.000.000 đồng hoặc độ tin cậy danh mục thấp).
+- Danh mục sai nhiều nhất ở văn phòng phẩm (5) và thuê mặt bằng (4). Thời gian mỗi lượt trung bình 9 s, p95 15 s.
+
 ## Kiểm thử
 
 ```powershell
 .\.venv\Scripts\python -m pytest -q -p no:cacheprovider
 ```
 
-Khoảng 500 test, không gọi LLM thật, không cần mạng; MCP server chạy thật qua stdio. Hai test tích hợp bị bỏ qua trừ khi bật:
+Khoảng 550 test (khoảng 10 phút), không gọi LLM thật, không cần mạng; MCP server chạy thật qua stdio. Hai test tích hợp bị bỏ qua trừ khi bật:
 
 | Biến | Test | Cần |
 |---|---|---|
@@ -314,7 +347,7 @@ config.py, logs.py, observability.py   cấu hình, log JSONL, trace Langfuse
 | 2b | Ảnh và PDF scan bằng VLM trên máy | phần ảnh xong; giọng nói (`speech-mcp`) dời lại |
 | 3 | `qa_agent` hỏi sổ và quy định, trace Langfuse, khung chat | xong |
 | 3b | Hỏi tự do bằng SQL (`gen_sql` → `run_report`) | xong |
-| 4 | Đánh giá đầy đủ, ablation | phần không gọi LLM xong (4a: trích xuất, luật, gate, truy hồi); phần gọi LLM (SQL, đầu-cuối) chưa làm |
+| 4 | Đánh giá đầy đủ, ablation | xong: 4a không gọi LLM (trích xuất, luật, gate, truy hồi), 4b với LLM thật (SQL tự do, 100 lượt ghi sổ); E4, E5 chưa làm |
 | 5 | Giao diện web (`api.py`, `demo_ui.py`), hướng dẫn cài, video | giao diện xong (5a); phần còn lại chưa làm |
 
 ## Bảo mật và dữ liệu

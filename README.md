@@ -273,13 +273,46 @@ The extra 26% in `G_default` are the 52 clean invoices above the 5,000,000 VND a
 
 `RAG_MIN_SCORE` stays 0.7: reranker scores split into about 0.99 and below 0.06, so every threshold from 0.3 to 0.9 keeps 98% of in-scope answers and refuses all 8 out-of-scope questions. Those 8 are far from invoices (traffic, wages, passports); questions close to the topic but not covered by the decree are still missing. Type `b` (6 questions) is the weak spot: graph retrieval (proposal section 12.2) targets it.
 
+### Evaluation with the real LLM (phase 4b)
+
+```powershell
+$env:LOG_STDERR_LEVEL="WARNING"
+.\.venv\Scripts\python -m eval.run_eval sql   # 50 free questions on the demo ledger, S0_no_retry vs S1_retry
+.\.venv\Scripts\python -m eval.run_eval e2e   # 100 posting turns on a temporary ledger, simulated reviewer
+```
+
+Each record is appended to a `*.partial.jsonl` file as it finishes, so a stopped run keeps what it measured. Results of 17/12/2026 (model `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning`, one run per question):
+
+**Free questions (E3, `eval/sql_questions.jsonl`)**
+
+| Mode | Routed to `gen_sql` | Result matches (all 50) | Result matches (routed) | Mean attempts | Mean / p95 time |
+|---|---|---|---|---|---|
+| `S0_no_retry` | 52% | 30% | 58% | 1.00 | 36 s / 83 s |
+| `S1_retry` | 44% | 28% | 64% | 1.05 | 38 s / 123 s |
+
+- Routing is the main loss: about half of the questions go to `qa_agent`, including all 10 counting and ranking questions, as the `parse_intent` prompt says for "most/least along one dimension". Counted by the numbers in the reply, whatever the route, 23/50 (S0) and 26/50 (S1) answers are right; `qa_agent` gets about half of its share right.
+- Retry changes little here: on the 22 questions routed to SQL in both modes, 14 match in each. S0 had 4 SQL errors that S1 repaired, but the repaired queries still did not match.
+- Typical SQL mistakes: item or vendor names compared with `=` instead of `LIKE` (`'bột giặt 3kg'` lower case finds nothing), a share not multiplied by 100, a count of invoices where items were asked.
+
+**Posting end to end (100 invoices: 50 XML, 50 PDF; 49 clean after re-checking with today's date)**
+
+| Group | Intent right | Task success | Written wrong without asking | Sent to review | Category right |
+|---|---|---|---|---|---|
+| all | 93% | 97% | 0% | 70% | 76% (35/46 written) |
+| XML | 92% | 96% | 0% | 70% | 70% |
+| PDF | 94% | 98% | 0% | 70% | 83% |
+
+- All 7 intent misses come from one wording, "hạch toán hóa đơn này giúp mình", read as an edit (`sua_ban_ghi`) or answered with a clarifying question; the other 9 wordings were always right. The 3 failed tasks are clean invoices among those 7.
+- No faulty invoice was written: the simulated reviewer rejected every faulty one at the review step. 23 of the 49 clean invoices also went to review (amount over 5,000,000 VND or a low category confidence).
+- Wrong categories are mostly office supplies (5) and premises rent (4). Mean turn time 9 s, p95 15 s.
+
 ## Testing
 
 ```powershell
 .\.venv\Scripts\python -m pytest -q -p no:cacheprovider
 ```
 
-About 500 tests; no real LLM calls and no network; the MCP servers run for real over stdio. Two integration tests are skipped unless enabled:
+About 550 tests (about 10 minutes); no real LLM calls and no network; the MCP servers run for real over stdio. Two integration tests are skipped unless enabled:
 
 | Variable | Test | Needs |
 |---|---|---|
@@ -314,7 +347,7 @@ config.py, logs.py, observability.py   settings, JSONL logging, Langfuse tracing
 | 2b | Photos and scanned PDFs via a local VLM | photos done; speech (`speech-mcp`) postponed |
 | 3 | `qa_agent` for ledger and regulation questions, Langfuse tracing, chat | done |
 | 3b | Free-form questions via SQL (`gen_sql` → `run_report`) | done |
-| 4 | Full evaluation, ablations | offline part done (4a: extraction, rules, gate, retrieval); LLM part (SQL, end-to-end) not started |
+| 4 | Full evaluation, ablations | done: 4a offline (extraction, rules, gate, retrieval), 4b real LLM (free SQL, 100 posting turns); E4, E5 not done |
 | 5 | Web page (`api.py`, `demo_ui.py`), install guide, video | web page done (5a); rest not started |
 
 ## Security and data
