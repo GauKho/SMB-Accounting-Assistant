@@ -8,3 +8,5 @@ logs/
 backups/
 *.bak
 ref_paper/
+
+eval/results/
