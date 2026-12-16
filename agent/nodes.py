@@ -65,6 +65,23 @@ def _vnd(amount: int | None) -> str:
     return "?" if amount is None else f"{amount:,}".replace(",", ".") + " ₫"
 
 
+def gate_decision(invoice: Invoice, checks: list[CheckResult], category_conf: float,
+                  settings: Settings) -> tuple[str, list[str]]:
+    """'reject' with the fatal rule codes, else 'review' with every reason, else ('auto', [])."""
+    fatal = [c.code for c in checks if c.failed and c.severity == "reject"]
+    if fatal:
+        return "reject", fatal
+    reasons = [c.code for c in checks if c.failed]
+    reasons += [f"low_conf:{f}" for f in HEADER_FIELDS if invoice.field_conf.get(f, 0.0) < settings.conf_min]
+    if category_conf < settings.conf_min:
+        reasons.append("low_conf:category")
+    if (invoice.total_amount or 0) > settings.auto_limit_vnd:
+        reasons.append("over_limit")
+    if invoice.source in IMAGE_SOURCES:  # a small local VLM can misread; a person always checks
+        reasons.append("source:image")
+    return ("review" if reasons else "auto"), reasons
+
+
 class Nodes:
     def __init__(self, call: ToolCaller, brain: Brain, settings: Settings, qa=None, today=None):
         self.call = call
@@ -230,18 +247,10 @@ class Nodes:
 
     async def gate(self, s: AgentState) -> dict:
         log_event("stage", node="gate")
-        fatal = [c.code for c in s.checks if c.failed and c.severity == "reject"]
-        if fatal:
-            return {"decision": "reject", "reasons": fatal, "outcome": "rejected_rule"}
-        reasons = [c.code for c in s.checks if c.failed]
-        reasons += [f"low_conf:{f}" for f in HEADER_FIELDS if s.invoice.field_conf.get(f, 0.0) < self.s.conf_min]
-        if s.category.confidence < self.s.conf_min:
-            reasons.append("low_conf:category")
-        if (s.invoice.total_amount or 0) > self.s.auto_limit_vnd:
-            reasons.append("over_limit")
-        if s.invoice.source in IMAGE_SOURCES:  # a small local VLM can misread; a person always checks
-            reasons.append("source:image")
-        return {"decision": "review" if reasons else "auto", "reasons": reasons}
+        decision, reasons = gate_decision(s.invoice, s.checks, s.category.confidence, self.s)
+        if decision == "reject":
+            return {"decision": "reject", "reasons": reasons, "outcome": "rejected_rule"}
+        return {"decision": decision, "reasons": reasons}
 
     def after_gate(self, s: AgentState) -> str:
         return {"auto": "write", "review": "human_review", "reject": "reply"}[s.decision]
