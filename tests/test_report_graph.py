@@ -21,8 +21,10 @@ BAD = SqlDraft(sql="SELECT nope FROM v_entries", explain="sai cột")
 FAILED = "Chưa trả lời được câu này bằng truy vấn tự do (đã thử 3 lần). Thử hỏi gọn hơn."
 
 
-def _app(tmp_path, *, drafts=(), answers=(), commands=(FREE,), saver=None, n_entries=2):
+def _app(tmp_path, *, drafts=(), answers=(), commands=(FREE,), saver=None, n_entries=2, max_attempts=None):
     s = _settings()
+    if max_attempts is not None:
+        s.sql_max_attempts = max_attempts
     tools = FakeTools(tmp_path / "ledger.db", s)
     cats = ["van_chuyen", "dien_nuoc", "thue_mat_bang", "van_phong_pham", "nguyen_vat_lieu"]
     for i in range(n_entries):
@@ -54,6 +56,13 @@ async def test_three_failures_give_sql_failed(tmp_path):
     out, _ = await _ask(app, "câu khó")
     assert out["outcome"] == "error:SQL_FAILED" and out["reply"] == FAILED and len(brain.sql_calls) == 3
 
+
+
+async def test_sql_max_attempts_one_stops_after_first_error(tmp_path):
+    app, _, brain = _app(tmp_path, drafts=[BAD, GOOD], max_attempts=1)
+    out, _ = await _ask(app, "câu khó")
+    assert out["outcome"] == "error:SQL_FAILED" and len(brain.sql_calls) == 1
+    assert "đã thử 1 lần" in out["reply"]
 
 async def test_injected_delete_is_rejected(tmp_path):
     drop = SqlDraft(sql="DELETE FROM entries", explain="xóa")

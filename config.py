@@ -47,6 +47,7 @@ class Settings(BaseSettings):
     conf_min: float = 0.85
     auto_limit_vnd: int = 5_000_000
     intent_min_conf: float = 0.7
+    sql_max_attempts: int = 3  # gen_sql -> run_report tries; 1 = no retry (E3 S0_no_retry)
     max_clarify: int = 2
     max_edit: int = 3
     line_tolerance_vnd: int = 1

@@ -41,7 +41,6 @@ QA_INTENTS = frozenset({"truy_van_tong_hop", "hoi_quy_dinh"})
 REPORT_INTENT = "truy_van_tu_do"  # free questions: gen_sql -> run_report (Phase 3b)
 ANSWER_INTENTS = QA_INTENTS | {REPORT_INTENT}  # an LLM node writes the reply
 SQL_CODES = frozenset({"SQL_PARSE", "SQL_REJECTED", "SQL_ERROR", "SQL_TIMEOUT"})  # fed back to gen_sql
-MAX_SQL = 3
 
 
 VN_TZ = timezone(timedelta(hours=7))  # Vietnam has no DST; ZoneInfo needs tzdata, absent on Windows
@@ -171,7 +170,7 @@ class Nodes:
         if s.outcome:
             return "reply"
         if s.report and "error_code" in s.report:
-            return "gen_sql" if s.sql_attempts < MAX_SQL else "reply"
+            return "gen_sql" if s.sql_attempts < self.s.sql_max_attempts else "reply"
         return "answer_report"
 
     async def answer_report(self, s: AgentState) -> dict:
@@ -415,7 +414,7 @@ class Nodes:
             return (f"Tôi chưa hiểu khoảng thời gian '{s.unknown_period}'. Bạn nói rõ, ví dụ 'tháng 11/2026' "
                     "hoặc 'từ 01/11 đến 15/11'.")
         if o == "error:SQL_FAILED":
-            return f"Chưa trả lời được câu này bằng truy vấn tự do (đã thử {MAX_SQL} lần). Thử hỏi gọn hơn."
+            return f"Chưa trả lời được câu này bằng truy vấn tự do (đã thử {self.s.sql_max_attempts} lần). Thử hỏi gọn hơn."
         if o == "out_of_scope":
             return "Tôi hỗ trợ ghi hóa đơn, sửa danh mục bút toán, hỏi số liệu trong sổ và hỏi quy định hóa đơn."
         if o.startswith("error:"):
