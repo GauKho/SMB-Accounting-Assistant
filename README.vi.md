@@ -243,6 +243,36 @@ Mỗi server là một tiến trình FastMCP stdio, agent mở cả ba lúc kh�
 
 Kết quả đọc ảnh (RTX 4050 6 GB, Qwen2-VL-2B bf16): MST, số, trước thuế, thuế, tổng, ngày 10/10; ký hiệu 9/10; 16 giây mỗi ảnh. Bảng so sánh model ở [`notebooks/asr_ocr_compare.md`](notebooks/asr_ocr_compare.md).
 
+### Đánh giá không gọi LLM (phase 4a)
+
+```powershell
+.\.venv\Scripts\python -m eval.run_eval invoices   # 200 hóa đơn giả, XML và PDF có lớp chữ
+.\.venv\Scripts\python -m eval.run_eval rag        # 57 câu hỏi quy định, 4 chế độ truy hồi
+```
+
+Mỗi lần chạy in bảng Markdown và ghi `eval/results/<tên>-<giờ>.json` (không commit). Kết quả ngày 16/12/2026:
+
+**Hóa đơn** (`data/synth_invoices`, 200 hóa đơn, 97 hóa đơn có một lỗi cài sẵn). Trích xuất: đúng cả 8 trường được so trên 200/200 XML và 200/200 PDF. Chín luật A.4: precision và recall bằng 1,0 với mọi luật có bắt lỗi. Cổng ghi sổ:
+
+| Chế độ gate | Ghi sai mà không hỏi | Phải duyệt |
+|---|---|---|
+| `G0_no_hitl` (luôn ghi) | 48,5% | 0% |
+| `G2_rules` (chỉ luật A.4) | 0% | 48,5% |
+| `G_default` (luật + độ tin cậy trường + hạn mức tiền + ảnh) | 0% | 74,5% |
+
+26% chênh thêm ở `G_default` là 52 hóa đơn không lỗi nhưng vượt hạn mức tự ghi 5.000.000 đồng. Gate đo với độ tin cậy danh mục 1,0 (không gọi LLM). Hóa đơn giả và bộ đọc cùng do dự án làm ra, nên các số này là mức trần, không phải kết quả trên hóa đơn thật.
+
+**Truy hồi quy định** (`eval/regulation_questions.nd254.jsonl`: 43 câu tra một Điều `a`, 6 câu cần hai văn bản `b` có thêm Điều thứ hai, 8 câu ngoài phạm vi `d`):
+
+| Chế độ | a hit@1 | a hit@5 | a MRR | b hit@1 | b đủ hai Điều trong top 5 | d từ chối |
+|---|---|---|---|---|---|---|
+| `R1_bm25` | 0,81 | 0,98 | 0,89 | 0,17 | 0,33 | – |
+| `R2_dense` | 0,88 | 1,00 | 0,93 | 0,67 | 0,67 | – |
+| `R3_hybrid` | 0,81 | 1,00 | 0,90 | 0,33 | 0,67 | – |
+| `R3r_hybrid_rerank` (`search_rules` dùng) | 0,95 | 1,00 | 0,98 | 0,50 | 0,67 | 1,00 |
+
+`RAG_MIN_SCORE` giữ 0,7: điểm reranker tách thành hai cụm, khoảng 0,99 và dưới 0,06, nên mọi ngưỡng từ 0,3 đến 0,9 đều giữ 98% câu trong phạm vi và từ chối cả 8 câu ngoài phạm vi. 8 câu này xa chủ đề hóa đơn (giao thông, lương, hộ chiếu); còn thiếu câu gần chủ đề mà nghị định không quy định. Loại `b` (6 câu) là điểm yếu: truy hồi theo graph (mục 12.2 của proposal) nhắm vào loại này.
+
 ## Kiểm thử
 
 ```powershell
@@ -268,7 +298,7 @@ db/schema.sql   bảng sổ, danh mục, view báo cáo v_entries, v_invoice_ite
 ingest.py       nạp văn bản quy định vào FAISS + BM25, có quan hệ sửa đổi
 scripts/        sinh hóa đơn giả, seed sổ demo, tải model, kiểm tra cài đặt, đo
 scripts/smoke/  smoke test chạy tay (LLM thật, MCP, Supabase), nằm ngoài luồng của ứng dụng
-eval/           bộ câu hỏi đánh giá
+eval/           đánh giá không gọi LLM (run_eval.py, invoices.py, rag.py) và bộ câu hỏi
 tests/          pytest
 docs/superpowers/   spec và plan từng phase
 config.py, logs.py, observability.py   cấu hình, log JSONL, trace Langfuse
@@ -284,7 +314,7 @@ config.py, logs.py, observability.py   cấu hình, log JSONL, trace Langfuse
 | 2b | Ảnh và PDF scan bằng VLM trên máy | phần ảnh xong; giọng nói (`speech-mcp`) dời lại |
 | 3 | `qa_agent` hỏi sổ và quy định, trace Langfuse, khung chat | xong |
 | 3b | Hỏi tự do bằng SQL (`gen_sql` → `run_report`) | xong |
-| 4 | Đánh giá đầy đủ, ablation | chưa làm |
+| 4 | Đánh giá đầy đủ, ablation | phần không gọi LLM xong (4a: trích xuất, luật, gate, truy hồi); phần gọi LLM (SQL, đầu-cuối) chưa làm |
 | 5 | Giao diện web (`api.py`, `demo_ui.py`), hướng dẫn cài, video | giao diện xong (5a); phần còn lại chưa làm |
 
 ## Bảo mật và dữ liệu

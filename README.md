@@ -243,6 +243,36 @@ Each server is a FastMCP stdio process; the agent opens all three at start-up an
 
 Photo reading results (RTX 4050 6 GB, Qwen2-VL-2B bf16): tax ID, number, subtotal, VAT, total and date 10/10; symbol 9/10; 16 s per photo. The model comparison table is in [`notebooks/asr_ocr_compare.md`](notebooks/asr_ocr_compare.md).
 
+### Offline evaluation (phase 4a, no LLM)
+
+```powershell
+.\.venv\Scripts\python -m eval.run_eval invoices   # 200 fake invoices, XML and text-layer PDF
+.\.venv\Scripts\python -m eval.run_eval rag        # 57 regulation questions, 4 retrieval modes
+```
+
+Each run prints Markdown tables and writes `eval/results/<name>-<time>.json` (git-ignored). Results of 16/12/2026:
+
+**Invoices** (`data/synth_invoices`, 200 invoices, 97 with one planted fault). Extraction: all 8 compared fields right on 200/200 XML and 200/200 PDF. The nine A.4 rules: precision and recall 1.0 for every rule that fires. Write gate:
+
+| Gate mode | Written wrong without asking | Sent to review |
+|---|---|---|
+| `G0_no_hitl` (always write) | 48.5% | 0% |
+| `G2_rules` (A.4 rules only) | 0% | 48.5% |
+| `G_default` (rules + field confidence + amount limit + photo) | 0% | 74.5% |
+
+The extra 26% in `G_default` are the 52 clean invoices above the 5,000,000 VND auto-write limit. The gate is measured with category confidence 1.0 (no LLM). The fake invoices and the readers come from the same project, so these numbers are an upper bound, not a field result.
+
+**Regulation retrieval** (`eval/regulation_questions.nd254.jsonl`: 43 single-article questions `a`, 6 cross-document questions `b` with a second expected article, 8 out-of-scope `d`):
+
+| Mode | a hit@1 | a hit@5 | a MRR | b hit@1 | b both articles in top 5 | d refused |
+|---|---|---|---|---|---|---|
+| `R1_bm25` | 0.81 | 0.98 | 0.89 | 0.17 | 0.33 | – |
+| `R2_dense` | 0.88 | 1.00 | 0.93 | 0.67 | 0.67 | – |
+| `R3_hybrid` | 0.81 | 1.00 | 0.90 | 0.33 | 0.67 | – |
+| `R3r_hybrid_rerank` (used by `search_rules`) | 0.95 | 1.00 | 0.98 | 0.50 | 0.67 | 1.00 |
+
+`RAG_MIN_SCORE` stays 0.7: reranker scores split into about 0.99 and below 0.06, so every threshold from 0.3 to 0.9 keeps 98% of in-scope answers and refuses all 8 out-of-scope questions. Those 8 are far from invoices (traffic, wages, passports); questions close to the topic but not covered by the decree are still missing. Type `b` (6 questions) is the weak spot: graph retrieval (proposal section 12.2) targets it.
+
 ## Testing
 
 ```powershell
@@ -268,7 +298,7 @@ db/schema.sql   ledger tables, categories, report views v_entries, v_invoice_ite
 ingest.py       indexes regulation documents into FAISS + BM25, with amendment links
 scripts/        fake invoices, demo ledger seeding, model download, setup checks, measurements
 scripts/smoke/  manual smoke checks (real LLM, MCP, Supabase), outside the app's flow
-eval/           evaluation question sets
+eval/           offline eval (run_eval.py, invoices.py, rag.py) and question sets
 tests/          pytest
 docs/superpowers/   spec and plan per phase
 config.py, logs.py, observability.py   settings, JSONL logging, Langfuse tracing
@@ -284,7 +314,7 @@ config.py, logs.py, observability.py   settings, JSONL logging, Langfuse tracing
 | 2b | Photos and scanned PDFs via a local VLM | photos done; speech (`speech-mcp`) postponed |
 | 3 | `qa_agent` for ledger and regulation questions, Langfuse tracing, chat | done |
 | 3b | Free-form questions via SQL (`gen_sql` → `run_report`) | done |
-| 4 | Full evaluation, ablations | not started |
+| 4 | Full evaluation, ablations | offline part done (4a: extraction, rules, gate, retrieval); LLM part (SQL, end-to-end) not started |
 | 5 | Web page (`api.py`, `demo_ui.py`), install guide, video | web page done (5a); rest not started |
 
 ## Security and data
