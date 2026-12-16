@@ -281,30 +281,39 @@ $env:LOG_STDERR_LEVEL="WARNING"
 .\.venv\Scripts\python -m eval.run_eval e2e   # 100 posting turns on a temporary ledger, simulated reviewer
 ```
 
-Each record is appended to a `*.partial.jsonl` file as it finishes, so a stopped run keeps what it measured. Results of 17/12/2026 (model `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning`, one run per question):
+Each record is appended to a `*.partial.jsonl` file as it finishes, so a stopped run keeps what it measured. Runs of 17/12/2026, model `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning`, one run per question. "Before" is the first run; "after" is the run after three prompt fixes (below). Raw results are kept in `eval/baselines/` (before: `sql-20261217-0209.rescored.json`, `e2e-20261217-0225.json`; after: `sql-20261217-0353.json`, `e2e-20261217-0301.json`).
 
 **Free questions (E3, `eval/sql_questions.jsonl`)**
 
-| Mode | Routed to `gen_sql` | Result matches (all 50) | Result matches (routed) | Mean attempts | Mean / p95 time |
-|---|---|---|---|---|---|
-| `S0_no_retry` | 52% | 30% | 58% | 1.00 | 36 s / 83 s |
-| `S1_retry` | 44% | 28% | 64% | 1.05 | 38 s / 123 s |
+"Result matches" executes the agent's SQL result against the expected answer. "Answer has the numbers" checks the reply text, whichever route answered (`gen_sql` or `qa_agent`).
 
-- Routing is the main loss: about half of the questions go to `qa_agent`, including all 10 counting and ranking questions, as the `parse_intent` prompt says for "most/least along one dimension". Counted by the numbers in the reply, whatever the route, 23/50 (S0) and 26/50 (S1) answers are right; `qa_agent` gets about half of its share right.
-- Retry changes little here: on the 22 questions routed to SQL in both modes, 14 match in each. S0 had 4 SQL errors that S1 repaired, but the repaired queries still did not match.
-- Typical SQL mistakes: item or vendor names compared with `=` instead of `LIKE` (`'bột giặt 3kg'` lower case finds nothing), a share not multiplied by 100, a count of invoices where items were asked.
+| Mode | Routed to `gen_sql` | Result matches (all 50) | Result matches (routed) | Answer has the numbers | Mean / p95 time |
+|---|---|---|---|---|---|
+| `S0_no_retry` before | 52% | 30% | 58% | 50% | 36 s / 83 s |
+| `S1_retry` before | 44% | 28% | 64% | 52% | 38 s / 123 s |
+| `S0_no_retry` after | 84% | 66% | 79% | 70% | 32 s / 65 s |
+| `S1_retry` after | 82% | 60% | 73% | 66% | 31 s / 78 s |
+
+The three fixes:
+1. `parse_intent.md`: counting with a condition, averages, top N, the largest or smallest single invoice and money thresholds go to `truy_van_tu_do`. Before, all 10 counting and ranking questions went to `qa_agent`; after, 7–9 of them reach `gen_sql` and match.
+2. `gen_sql.md`: item and vendor names are filtered with `LIKE '%keyword%'` (the model used `=` with lower case and found nothing); item questions use `v_invoice_items` and count descriptions, not invoices.
+3. `gen_sql.md`: ratio columns stay in 0..1 and are not `ROUND`ed (rounding turned 0.37 into 0).
+
+- Retry still adds nothing: on the 39 questions routed to SQL in both modes, S0 matches 31 and S1 29; the 6 questions where the modes disagree split 3/3, which is run-to-run noise.
+- What is left: item questions (5–6 of 13 match) — totals per item without `GROUP BY`, items joined to invoices so invoice amounts are counted once per line, `COUNT` where a quantity was asked.
+- The rules were written from this question set's failures, and there is no held-out set, so the "after" numbers are likely optimistic. The examples in the prompt were chosen not to repeat any eval question.
+- Grader fix: the first report counted "ratio not multiplied by 100" as a model error, but `gen_sql.md` asks for ratios in 0..1. `result_match` now accepts a 0..1 value for a percentage; rescoring the first run with it changed nothing (its two ratio misses were rounded to 0).
 
 **Posting end to end (100 invoices: 50 XML, 50 PDF; 49 clean after re-checking with today's date)**
 
-| Group | Intent right | Task success | Written wrong without asking | Sent to review | Category right |
-|---|---|---|---|---|---|
-| all | 93% | 97% | 0% | 70% | 76% (35/46 written) |
-| XML | 92% | 96% | 0% | 70% | 70% |
-| PDF | 94% | 98% | 0% | 70% | 83% |
+| Run | Intent right | Task success | Written wrong without asking | Sent to review | Category right | Mean / p95 time |
+|---|---|---|---|---|---|---|
+| before | 93% | 97% | 0% | 70% | 76% (35/46 written) | 9 s / 15 s |
+| after | 100% | 100% | 0% | 75% | 78% (38/49 written) | 8 s / 13 s |
 
-- All 7 intent misses come from one wording, "hạch toán hóa đơn này giúp mình", read as an edit (`sua_ban_ghi`) or answered with a clarifying question; the other 9 wordings were always right. The 3 failed tasks are clean invoices among those 7.
-- No faulty invoice was written: the simulated reviewer rejected every faulty one at the review step. 23 of the 49 clean invoices also went to review (amount over 5,000,000 VND or a low category confidence).
-- Wrong categories are mostly office supplies (5) and premises rent (4). Mean turn time 9 s, p95 15 s.
+- Before, all 7 intent misses came from one wording, "hạch toán hóa đơn này giúp mình", read as an edit (`sua_ban_ghi`); `parse_intent.md` now names "hạch toán" for posting and requires an edit to say what changes. The review rate rises because those 5 invoices now reach the gate.
+- No faulty invoice was written in either run: the simulated reviewer rejected every faulty one at the review step.
+- Category is untouched by these fixes; misses are mostly office supplies (6) and premises rent (4). XML 68%, PDF 88%.
 
 ## Testing
 

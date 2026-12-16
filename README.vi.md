@@ -281,30 +281,39 @@ $env:LOG_STDERR_LEVEL="WARNING"
 .\.venv\Scripts\python -m eval.run_eval e2e   # 100 lượt ghi sổ trên sổ tạm, người duyệt giả lập
 ```
 
-Mỗi câu xong được ghi ngay vào file `*.partial.jsonl`, nên lần chạy bị dừng giữa chừng vẫn giữ phần đã đo. Kết quả ngày 17/12/2026 (model `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning`, mỗi câu chạy một lần):
+Mỗi câu xong được ghi ngay vào file `*.partial.jsonl`, nên lần chạy bị dừng giữa chừng vẫn giữ phần đã đo. Các lần chạy ngày 17/12/2026, model `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning`, mỗi câu chạy một lần. "Trước" là lần chạy đầu; "sau" là lần chạy sau ba sửa prompt (bên dưới). Kết quả gốc lưu ở `eval/baselines/` (trước: `sql-20261217-0209.rescored.json`, `e2e-20261217-0225.json`; sau: `sql-20261217-0353.json`, `e2e-20261217-0301.json`).
 
 **Câu hỏi tự do (E3, `eval/sql_questions.jsonl`)**
 
-| Chế độ | Vào nhánh `gen_sql` | Kết quả khớp (cả 50) | Kết quả khớp (câu vào nhánh SQL) | Số lần thử TB | Thời gian TB / p95 |
-|---|---|---|---|---|---|
-| `S0_no_retry` | 52% | 30% | 58% | 1,00 | 36 s / 83 s |
-| `S1_retry` | 44% | 28% | 64% | 1,05 | 38 s / 123 s |
+"Kết quả khớp" so kết quả SQL của agent với đáp án. "Câu trả lời đủ số liệu" kiểm tra văn bản trả lời, bất kể đi nhánh nào (`gen_sql` hay `qa_agent`).
 
-- Mất điểm chủ yếu ở phân luồng: khoảng một nửa số câu đi sang `qa_agent`, gồm cả 10 câu đếm và xếp hạng, đúng như prompt `parse_intent` quy định cho câu "nhiều nhất/ít nhất theo một chiều". Chấm theo số liệu trong câu trả lời, bất kể đi nhánh nào: đúng 23/50 (S0) và 26/50 (S1); `qa_agent` trả lời đúng khoảng một nửa phần của nó.
-- Thử lại ít tác dụng ở tập này: trên 22 câu cả hai chế độ đều vào nhánh SQL, mỗi chế độ khớp 14 câu. S0 có 4 câu lỗi SQL được S1 sửa chạy được, nhưng kết quả vẫn chưa khớp.
-- Lỗi SQL hay gặp: so tên mặt hàng hoặc nhà cung cấp bằng `=` thay vì `LIKE` (`'bột giặt 3kg'` viết thường nên không ra dòng nào), tỉ lệ không nhân 100, đếm hóa đơn khi câu hỏi hỏi mặt hàng.
+| Chế độ | Vào nhánh `gen_sql` | Kết quả khớp (cả 50) | Kết quả khớp (câu vào nhánh SQL) | Câu trả lời đủ số liệu | Thời gian TB / p95 |
+|---|---|---|---|---|---|
+| `S0_no_retry` trước | 52% | 30% | 58% | 50% | 36 s / 83 s |
+| `S1_retry` trước | 44% | 28% | 64% | 52% | 38 s / 123 s |
+| `S0_no_retry` sau | 84% | 66% | 79% | 70% | 32 s / 65 s |
+| `S1_retry` sau | 82% | 60% | 73% | 66% | 31 s / 78 s |
+
+Ba sửa:
+1. `parse_intent.md`: đếm theo điều kiện, trung bình, top N, hóa đơn lớn nhất/nhỏ nhất và ngưỡng tiền đi vào `truy_van_tu_do`. Trước đó cả 10 câu đếm/xếp hạng đi sang `qa_agent`; sau sửa 7–9 câu vào `gen_sql` và khớp.
+2. `gen_sql.md`: lọc tên mặt hàng và nhà cung cấp bằng `LIKE '%từ khóa%'` (trước đó model dùng `=` với chữ thường nên không ra dòng nào); câu hỏi về mặt hàng dùng `v_invoice_items` và đếm theo tên hàng, không đếm hóa đơn.
+3. `gen_sql.md`: cột tỉ lệ giữ giá trị 0..1, không `ROUND` (làm tròn biến 0,37 thành 0).
+
+- Thử lại vẫn không giúp: trên 39 câu cả hai chế độ đều vào nhánh SQL, S0 khớp 31, S1 khớp 29; 6 câu hai chế độ cho kết quả khác nhau chia đều 3/3, tức là nhiễu giữa các lần chạy.
+- Còn lại: câu về mặt hàng (khớp 5–6/13) — tính tổng theo mặt hàng mà không `GROUP BY`, nối mặt hàng với hóa đơn nên tiền hóa đơn bị cộng lặp theo số dòng hàng, dùng `COUNT` khi câu hỏi hỏi số lượng.
+- Các luật được viết từ chính lỗi của bộ câu hỏi này và chưa có bộ câu hỏi riêng để kiểm tra, nên số "sau" có thể cao hơn thực tế. Ví dụ trong prompt được chọn để không trùng câu nào trong bộ eval.
+- Sửa bộ chấm: báo cáo đầu tính "tỉ lệ không nhân 100" là lỗi của model, nhưng `gen_sql.md` yêu cầu tỉ lệ từ 0 đến 1. `result_match` giờ chấp nhận giá trị 0..1 cho đáp án phần trăm; chấm lại lần chạy đầu không đổi kết quả (hai câu tỉ lệ sai vì bị làm tròn thành 0).
 
 **Ghi sổ đầu-cuối (100 hóa đơn: 50 XML, 50 PDF; 49 hóa đơn sạch khi kiểm lại theo ngày chạy)**
 
-| Nhóm | Hiểu đúng lệnh | Hoàn thành đúng | Ghi sai mà không hỏi | Phải duyệt | Danh mục đúng |
-|---|---|---|---|---|---|
-| tất cả | 93% | 97% | 0% | 70% | 76% (35/46 bút toán đã ghi) |
-| XML | 92% | 96% | 0% | 70% | 70% |
-| PDF | 94% | 98% | 0% | 70% | 83% |
+| Lần chạy | Hiểu đúng lệnh | Hoàn thành đúng | Ghi sai mà không hỏi | Phải duyệt | Danh mục đúng | Thời gian TB / p95 |
+|---|---|---|---|---|---|---|
+| trước | 93% | 97% | 0% | 70% | 76% (35/46 bút toán đã ghi) | 9 s / 15 s |
+| sau | 100% | 100% | 0% | 75% | 78% (38/49 bút toán đã ghi) | 8 s / 13 s |
 
-- Cả 7 lượt hiểu sai lệnh đều từ một cách nói, "hạch toán hóa đơn này giúp mình", bị hiểu thành sửa bút toán (`sua_ban_ghi`) hoặc bị hỏi lại; 9 cách nói còn lại luôn đúng. 3 lượt không hoàn thành là hóa đơn sạch nằm trong 7 lượt đó.
-- Không hóa đơn lỗi nào bị ghi: người duyệt giả lập từ chối mọi hóa đơn lỗi ở bước duyệt. 23/49 hóa đơn sạch cũng phải duyệt (vượt 5.000.000 đồng hoặc độ tin cậy danh mục thấp).
-- Danh mục sai nhiều nhất ở văn phòng phẩm (5) và thuê mặt bằng (4). Thời gian mỗi lượt trung bình 9 s, p95 15 s.
+- Trước khi sửa, cả 7 lượt hiểu sai lệnh đều từ một cách nói, "hạch toán hóa đơn này giúp mình", bị hiểu thành sửa bút toán (`sua_ban_ghi`); `parse_intent.md` giờ ghi rõ "hạch toán" là ghi sổ và lệnh sửa phải nói đổi gì. Tỉ lệ phải duyệt tăng vì 5 hóa đơn đó giờ đi tới bước gate.
+- Cả hai lần chạy đều không ghi hóa đơn lỗi nào: người duyệt giả lập từ chối mọi hóa đơn lỗi ở bước duyệt.
+- Phân loại danh mục không nằm trong các sửa này; sai nhiều nhất ở văn phòng phẩm (6) và thuê mặt bằng (4). XML 68%, PDF 88%.
 
 ## Kiểm thử
 
