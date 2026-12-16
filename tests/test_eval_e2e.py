@@ -118,3 +118,12 @@ async def test_resume_loop_bounded(monkeypatch, tmp_path):
     s = FakeSession([_turn(REVIEW)] * 10)
     records, _ = await e2e.run_e2e(s, [sample], tmp_path / "l.db", date(2026, 12, 16))
     assert len(s.resumed) == e2e.MAX_RESUMES and records[0]["resumes"] == e2e.MAX_RESUMES
+
+
+@pytest.mark.asyncio
+async def test_e2e_reports_each_record(monkeypatch, tmp_path):
+    sample = {"id": "A", "kind": "xml", "path": tmp_path / "a.xml", "command": "ghi", "label": _label()}
+    monkeypatch.setattr(e2e, "read_rows", lambda db, label: [])
+    seen = []
+    await e2e.run_e2e(FakeSession([_turn()]), [sample], tmp_path / "l.db", date(2026, 12, 16), on_record=seen.append)
+    assert [r["id"] for r in seen] == ["A"]

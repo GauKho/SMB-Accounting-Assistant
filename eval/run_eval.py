@@ -87,6 +87,16 @@ def _e2e_tables(summary: dict) -> str:
     return _table(["group", *keys], [[g, *(v[k] for k in keys)] for g, v in summary.items()])
 
 
+def _appender(path: Path):
+    """Write each record as soon as it finishes, so a run stopped midway keeps what it measured."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    def append(rec: dict) -> None:
+        with path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    return append
+
+
 async def _run_sql(args) -> tuple[list[dict], str | None]:
     s = Settings()
     s.database_path, s.checkpoint_path = args.db, args.out_dir / "checkpoints_eval_sql.db"
@@ -95,7 +105,8 @@ async def _run_sql(args) -> tuple[list[dict], str | None]:
     records, stopped = [], None
     async with open_session(s, ["ledger"]) as session:
         for mode in args.modes:
-            got, stopped = await run_sql_eval(session, questions, args.db, date.today(), mode)
+            got, stopped = await run_sql_eval(session, questions, args.db, date.today(), mode,
+                                              on_record=_appender(args.out_dir / f"sql-{datetime.now():%Y%m%d}.partial.jsonl"))
             records += got
             if stopped:
                 break
@@ -110,7 +121,8 @@ async def _run_e2e(args) -> tuple[list[dict], str | None, Path]:
     s.files_dir, s.file_store, s.shop_tax_id = run_dir / "files", "local", SHOP_TAX_ID
     samples = build_samples(args.src, args.n_xml, args.n_pdf)
     async with open_session(s, ["invoice", "ledger"]) as session:
-        records, stopped = await run_e2e(session, samples, s.database_path, date.today())
+        records, stopped = await run_e2e(session, samples, s.database_path, date.today(),
+                                         on_record=_appender(run_dir / "records.partial.jsonl"))
     return records, stopped, run_dir
 
 

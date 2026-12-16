@@ -56,7 +56,8 @@ def _intent(values: dict) -> str | None:
     return cmd.get("intent") if isinstance(cmd, dict) else getattr(cmd, "intent", None)
 
 
-async def run_sql_eval(session, questions: list[dict], db: Path, today: date, mode: str) -> tuple[list[dict], str | None]:
+async def run_sql_eval(session, questions: list[dict], db: Path, today: date, mode: str,
+                       on_record=None) -> tuple[list[dict], str | None]:
     session.s.sql_max_attempts = SQL_MODES[mode]
     records = []
     with sqlite3.connect(f"file:{db}?mode=ro", uri=True) as conn:
@@ -72,6 +73,8 @@ async def run_sql_eval(session, questions: list[dict], db: Path, today: date, mo
                     return records, "quota"
                 rec["error_code"] = f"EXC:{type(e).__name__}"
                 records.append(rec)
+                if on_record:
+                    on_record(rec)
                 continue
             values = (await session.app.aget_state({"configurable": {"thread_id": r.thread_id}})).values
             report = values.get("report") or {}
@@ -81,6 +84,8 @@ async def run_sql_eval(session, questions: list[dict], db: Path, today: date, mo
             if rec["routed"] and "rows" in report:
                 rec["match"] = result_match(report["rows"], expected, bool(q.get("ordered")))
             records.append(rec)
+            if on_record:
+                on_record(rec)
     return records, None
 
 

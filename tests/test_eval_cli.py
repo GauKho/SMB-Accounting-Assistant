@@ -66,7 +66,7 @@ def test_sql_subcommand_modes(monkeypatch, tmp_path, capsys):
     db.write_bytes(b"")
     seen = []
 
-    async def fake_run(session, questions, db_, today, mode):
+    async def fake_run(session, questions, db_, today, mode, on_record=None):
         seen.append(mode)
         return [{"id": "s1", "kind": "k", "mode": mode, "routed": True, "intent": "truy_van_tu_do", "attempts": 1,
                  "sql": "SELECT 1", "error_code": None, "match": True, "ms": 5, "reply": "1"}], None
@@ -89,7 +89,7 @@ def test_e2e_uses_temp_ledger(monkeypatch, tmp_path):
         captured["s"], captured["servers"] = settings, servers
         return _Ctx(settings, servers)
 
-    async def fake_run(session, samples, db, today):
+    async def fake_run(session, samples, db, today, on_record=None):
         captured["db"] = db
         return [], None
 

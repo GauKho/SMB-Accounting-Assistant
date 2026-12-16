@@ -76,7 +76,8 @@ def _intent(values: dict) -> str | None:
     return cmd.get("intent") if isinstance(cmd, dict) else getattr(cmd, "intent", None)
 
 
-async def run_e2e(session, samples: list[dict], db: Path, today: date) -> tuple[list[dict], str | None]:
+async def run_e2e(session, samples: list[dict], db: Path, today: date,
+                  on_record=None) -> tuple[list[dict], str | None]:
     records = []
     for sample in samples:
         label = sample["label"]
@@ -106,6 +107,8 @@ async def run_e2e(session, samples: list[dict], db: Path, today: date) -> tuple[
         rec["entries"] = len(rows)
         rec.update(judge_turn(label, clean, rec["paused_review"], rows))
         records.append(rec)
+        if on_record:
+            on_record(rec)
     return records, None
 
 

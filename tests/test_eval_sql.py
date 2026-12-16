@@ -123,3 +123,13 @@ def test_questions_file_runs_on_demo_db():
             assert {"id", "question", "expected_sql", "ordered", "kind"} <= set(r), r["id"]
             sql, params = fill_params(r["expected_sql"], date(2026, 12, 16))
             assert conn.execute(sql, params).fetchall(), r["id"]
+
+
+@pytest.mark.asyncio
+async def test_each_record_is_reported_as_it_finishes(tmp_path):
+    q = [{"id": f"s{i}", "question": "?", "expected_sql": "SELECT SUM(total_amount) FROM entries", "ordered": False}
+         for i in range(2)]
+    seen = []
+    await sqle.run_sql_eval(FakeSession([_state([[450]]), _state([[1]])]), q, _db(tmp_path), date(2026, 12, 16),
+                            "S1_retry", on_record=seen.append)
+    assert [r["id"] for r in seen] == ["s0", "s1"]
