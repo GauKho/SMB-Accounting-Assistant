@@ -23,6 +23,7 @@ from ingest import _as_embeddings, build_embeddings, model_slug
 from logs import log_event, tool_log
 
 N_CANDIDATES = 20
+RANK_MODES = ("R1_bm25", "R2_dense", "R3_hybrid", "R3r_hybrid_rerank")
 
 mcp = FastMCP("regulation")
 
@@ -191,6 +192,34 @@ def _hit(doc) -> dict:
     }
 
 
+def rank(query: str, mode: str, n: int = N_CANDIDATES) -> list[dict]:
+    """Ranked candidates, best first, for one retrieval mode (E1 in the proposal; R3r is what the tool uses)."""
+    if mode not in RANK_MODES:
+        raise DomainError("BAD_REQUEST", f"mode phải là một trong {RANK_MODES}")
+    query = normalize_text(query or "").strip()
+    settings = Settings()
+    corpus = _corpus(settings)
+    docs = corpus["docs"]
+
+    scores = corpus["bm25"].get_scores(tokenize_vi(query))
+    bm25_order = sorted((i for i in range(len(docs)) if scores[i] > 0), key=lambda i: -scores[i])
+    bm25_hits = [{**_hit(docs[i]), "bm25_rank": r} for r, i in enumerate(bm25_order[:n], start=1)]
+    if mode == "R1_bm25":
+        return bm25_hits
+    dense_docs = corpus["store"].similarity_search(query, k=min(n, len(docs)))
+    dense_hits = [{**_hit(d), "dense_rank": r} for r, d in enumerate(dense_docs, start=1)]
+    if mode == "R2_dense":
+        return dense_hits
+
+    candidates = rrf(bm25_hits, dense_hits)
+    if mode == "R3_hybrid":
+        return candidates[:n]
+    rerank = _reranker(settings.rerank_model, settings.rag_device).predict([(query, c["text"]) for c in candidates])
+    for cand, score in zip(candidates, rerank):
+        cand["rerank"] = float(score)
+    return sorted(candidates, key=lambda c: -c["rerank"])
+
+
 def _search(query: str, top_k: int) -> list[dict]:
     query = normalize_text(query or "").strip()
     if not query:
@@ -200,19 +229,7 @@ def _search(query: str, top_k: int) -> list[dict]:
 
     settings = Settings()
     corpus = _corpus(settings)
-    docs = corpus["docs"]
-
-    scores = corpus["bm25"].get_scores(tokenize_vi(query))
-    bm25_order = sorted((i for i in range(len(docs)) if scores[i] > 0), key=lambda i: -scores[i])
-    bm25_hits = [{**_hit(docs[i]), "bm25_rank": r} for r, i in enumerate(bm25_order[:N_CANDIDATES], start=1)]
-    dense_docs = corpus["store"].similarity_search(query, k=min(N_CANDIDATES, len(docs)))
-    dense_hits = [{**_hit(d), "dense_rank": r} for r, d in enumerate(dense_docs, start=1)]
-
-    candidates = rrf(bm25_hits, dense_hits)
-    rerank = _reranker(settings.rerank_model, settings.rag_device).predict([(query, c["text"]) for c in candidates])
-    for cand, score in zip(candidates, rerank):
-        cand["rerank"] = float(score)
-    top = sorted(candidates, key=lambda c: -c["rerank"])[:top_k]
+    top = rank(query, "R3r_hybrid_rerank")[:top_k]
 
     for cand in top:
         cand["kept"] = cand["rerank"] >= settings.rag_min_score
@@ -250,7 +267,7 @@ def _search(query: str, top_k: int) -> list[dict]:
 
 @mcp.tool()
 def search_rules(query: str, top_k: int = 5) -> list[dict]:
-    """Tìm điều khoản trong NĐ 123/2020 và NĐ 70/2025 liên quan đến câu hỏi về hóa đơn, chứng từ.
+    """Tìm điều khoản trong NĐ 254/2026/NĐ-CP và TT 91/2026/TT-BTC liên quan đến câu hỏi về hóa đơn, chứng từ.
 
     Trả về tối đa top_k đoạn (source, van_ban, dieu, khoan, chunk_id, text, score) đã rerank
     và vượt ngưỡng liên quan; lỗi NO_RESULT nếu không có đoạn nào đủ liên quan.

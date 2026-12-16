@@ -258,3 +258,26 @@ def test_server_env_passes_rag_device():
     from agent.mcp_client import server_env
     from config import Settings
     assert server_env("regulation", Settings(_env_file=None, rag_device="cpu"))["RAG_DEVICE"] == "cpu"
+
+
+def test_rank_modes_return_ranked_chunks(regulation):
+    reg, _, _, _ = regulation
+    query = "thời điểm lập hóa đơn cung cấp dịch vụ"
+    for mode in reg.RANK_MODES:
+        ranked = reg.rank(query, mode)
+        assert ranked, mode
+        assert {"chunk_id", "van_ban", "dieu", "khoan", "text"} <= set(ranked[0]), mode
+    r3r = reg.rank(query, "R3r_hybrid_rerank")
+    scores = [c["rerank"] for c in r3r]
+    assert scores == sorted(scores, reverse=True)
+    assert r3r[0]["chunk_id"] == "ND_TEST:1:2"
+    assert "rerank" not in reg.rank(query, "R3_hybrid")[0]
+
+
+def test_rank_unknown_mode(regulation):
+    from core.errors import DomainError
+
+    reg, _, _, _ = regulation
+    with pytest.raises(DomainError) as exc:
+        reg.rank("hóa đơn", "R9_magic")
+    assert exc.value.code == "BAD_REQUEST"
