@@ -1,7 +1,9 @@
-"""Offline eval (phase 4a), no LLM calls.
+"""Eval runner. invoices and rag call no LLM (phase 4a); sql and e2e use the real agent and LLM (phase 4b).
 
     python -m eval.run_eval invoices [--kinds xml,pdf] [--images]
     python -m eval.run_eval rag [--modes R1_bm25,R2_dense,R3_hybrid,R3r_hybrid_rerank]
+    python -m eval.run_eval sql [--modes S0_no_retry,S1_retry] [--limit N]     # real LLM (phase 4b)
+    python -m eval.run_eval e2e [--n-xml 50 --n-pdf 50]                        # real LLM (phase 4b)
 
 Prints Markdown tables and writes eval/results/<sub>-<YYYYMMDD-HHMM>.json.
 """
@@ -9,13 +11,26 @@ Prints Markdown tables and writes eval/results/<sub>-<YYYYMMDD-HHMM>.json.
 from __future__ import annotations
 
 import argparse
+import asyncio
 import json
 import sys
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
+
+from config import Settings
+from eval.e2e import build_samples, run_e2e, summarize_e2e
 
 from eval.invoices import COMPARED_FIELDS, GATE_MODES, run_invoices, summarize_invoices
 from eval.rag import RANK_MODES, run_rag, summarize_rag
+from eval.sql import SQL_MODES, run_sql_eval, summarize_sql
+from scripts.gen_invoices import SHOP_TAX_ID
+
+
+def open_session(settings, servers):
+    from agent.session import AgentSession, ignore_close_errors
+
+    ignore_close_errors()
+    return AgentSession(settings, servers=servers, tag="eval")
 
 
 def _fmt(v) -> str:
@@ -59,6 +74,53 @@ def _rag_tables(summary: dict) -> str:
     return "\n\n".join(parts)
 
 
+def _sql_tables(summary: dict) -> str:
+    return _table(["mode", "n", "routed to gen_sql", "EX (all)", "EX (routed)", "mean attempts", "errors", "ms mean",
+                   "ms p95"],
+                  [[m, v["n"], v["routed"], v["ex_acc"], v["ex_acc_routed"], v["mean_attempts"],
+                    json.dumps(v["errors"]), v["ms_mean"], v["ms_p95"]] for m, v in summary.items()])
+
+
+def _e2e_tables(summary: dict) -> str:
+    keys = ("n", "clean", "intent_ok", "task_success", "silent_error", "review_rate", "category_acc", "errors",
+            "ms_mean", "ms_p95")
+    return _table(["group", *keys], [[g, *(v[k] for k in keys)] for g, v in summary.items()])
+
+
+async def _run_sql(args) -> tuple[list[dict], str | None]:
+    s = Settings()
+    s.database_path, s.checkpoint_path = args.db, args.out_dir / "checkpoints_eval_sql.db"
+    questions = [json.loads(l) for l in args.questions.read_text(encoding="utf-8").splitlines() if l.strip()]
+    questions = questions[: args.limit] if args.limit else questions
+    records, stopped = [], None
+    async with open_session(s, ["ledger"]) as session:
+        for mode in args.modes:
+            got, stopped = await run_sql_eval(session, questions, args.db, date.today(), mode)
+            records += got
+            if stopped:
+                break
+    return records, stopped
+
+
+async def _run_e2e(args) -> tuple[list[dict], str | None, Path]:
+    run_dir = args.out_dir / f"e2e-{datetime.now():%Y%m%d-%H%M}"
+    run_dir.mkdir(parents=True, exist_ok=True)
+    s = Settings()
+    s.database_path, s.checkpoint_path = run_dir / "ledger.db", run_dir / "checkpoints.db"
+    s.files_dir, s.file_store, s.shop_tax_id = run_dir / "files", "local", SHOP_TAX_ID
+    samples = build_samples(args.src, args.n_xml, args.n_pdf)
+    async with open_session(s, ["invoice", "ledger"]) as session:
+        records, stopped = await run_e2e(session, samples, s.database_path, date.today())
+    return records, stopped, run_dir
+
+
+def _sql_modes(value: str) -> list[str]:
+    modes = [m.strip() for m in value.split(",") if m.strip()]
+    if not modes or any(m not in SQL_MODES for m in modes):
+        raise argparse.ArgumentTypeError(f"choose from {', '.join(SQL_MODES)}")
+    return modes
+
+
 def _write(out_dir: Path, sub: str, summary: dict, records: list[dict]) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{sub}-{datetime.now():%Y%m%d-%H%M}.json"
@@ -88,6 +150,17 @@ def build_parser() -> argparse.ArgumentParser:
     rag.add_argument("--modes", type=_modes, default=list(RANK_MODES))
     rag.add_argument("--k", type=int, default=5)
     rag.add_argument("--out-dir", type=Path, default=argparse.SUPPRESS)
+    sq = sub.add_parser("sql", help="E3: free questions through the real agent (LLM)")
+    sq.add_argument("--db", type=Path, default=Path("data/ledger_demo.db"))
+    sq.add_argument("--questions", type=Path, default=Path("eval/sql_questions.jsonl"))
+    sq.add_argument("--modes", type=_sql_modes, default=list(SQL_MODES))
+    sq.add_argument("--limit", type=int, default=None)
+    sq.add_argument("--out-dir", type=Path, default=argparse.SUPPRESS)
+    ee = sub.add_parser("e2e", help="posting turns through the real agent (LLM) on a temporary ledger")
+    ee.add_argument("--src", type=Path, default=Path("data/synth_invoices"))
+    ee.add_argument("--n-xml", type=int, default=50)
+    ee.add_argument("--n-pdf", type=int, default=50)
+    ee.add_argument("--out-dir", type=Path, default=argparse.SUPPRESS)
     return p
 
 
@@ -104,11 +177,24 @@ def main(argv: list[str] | None = None) -> int:
         records = run_invoices(args.dir, kinds, reader)
         summary = summarize_invoices(records)
         print(_invoice_tables(summary))
-    else:
+    elif args.sub == "rag":
         questions = [json.loads(l) for l in args.questions.read_text(encoding="utf-8").splitlines() if l.strip()]
         records = run_rag(questions, args.modes, args.k)
         summary = summarize_rag(records)
         print(_rag_tables(summary))
+    elif args.sub == "sql":
+        if not args.db.exists():
+            print(f"{args.db} not found; run: python -m scripts.seed_ledger", file=sys.stderr)
+            return 2
+        records, stopped = asyncio.run(_run_sql(args))
+        summary = {**summarize_sql(records), "stopped": stopped}
+        print(_sql_tables({k: v for k, v in summary.items() if k != "stopped"}))
+    else:
+        records, stopped, run_dir = asyncio.run(_run_e2e(args))
+        summary = {**summarize_e2e(records), "stopped": stopped, "run_dir": str(run_dir)}
+        print(_e2e_tables({k: v for k, v in summary.items() if k not in ("stopped", "run_dir")}))
+    if isinstance(summary, dict) and summary.get("stopped"):
+        print(f"\nSTOPPED EARLY: {summary['stopped']} (partial results kept)")
     print(f"\nwrote {_write(args.out_dir, args.sub, summary, records)}")
     return 1 if records and all(r.get("error") for r in records) else 0
 
