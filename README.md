@@ -282,7 +282,7 @@ $env:LOG_STDERR_LEVEL="WARNING"
 .\.venv\Scripts\python -m eval.run_eval sql --questions eval/sql_questions.holdout.jsonl --repeats 3   # 3 runs per question: pass^k, pass@k
 ```
 
-A second held-out set, `eval/sql_questions.holdout2.jsonl` (30 questions), is kept sealed: not run yet, to be used only when an independent measurement is needed after the first held-out set has been looked at for fixes.
+A second held-out set, `eval/sql_questions.holdout2.jsonl` (30 questions), was kept sealed until the self-consistency run below, its first use; it is no longer unseen.
 
 Each record is appended to a `*.partial.jsonl` file as it finishes, so a stopped run keeps what it measured. Runs of 17/12/2026, model `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning`, one run per question. "Before" is the first run; "after" is the run after three prompt fixes; "after round 2" is the run after the item-question and category fixes (below). Raw results are kept in `eval/baselines/` (before: `sql-20261217-0209.rescored.json`, `e2e-20261217-0225.json`; after: `sql-20261217-0353.json`, `e2e-20261217-0301.json`; after round 2: `sql-20261217-1308.json`, `e2e-20261217-1209.json`).
 
@@ -349,6 +349,20 @@ Round 2:
 - The single run after round 3 (60%/70%) is below the range of the 3 repeated runs (70–80%): one run of 30 questions can be off by 3–4 questions, so the single-run before/after comparisons above are trends only. The "before round 3" numbers on this set (60%/50%) are a single run too, so how much round 3 helped here is not settled.
 - Retry still adds nothing: S1 and S0 are about equal (73% and 72%, pass^3 47% both), and S1 is slower.
 - The model runs at `temperature=0` but is a reasoning model, so each SQL generation still differs. Next: generate a few SQL queries and keep the most common result (self-consistency), or prebuilt query templates for frequent question shapes.
+
+**Self-consistency: 3 SQL drafts, majority result (second held-out set, never seen before)**
+
+`SQL_SAMPLES=3` (default 1): 3 SQL drafts generated in parallel, all run, grouped by the numbers in their results (row order ignored), largest group kept. When no 2 drafts agree, the answer carries "⚠ Các cách tính cho kết quả khác nhau; hãy kiểm lại số liệu này." Eval mode `S2_vote` = 1 attempt, 3 drafts. Run with `--modes S0_no_retry,S2_vote --repeats 3`, raw results `eval/baselines/sql-holdout2-vote-20261217-2305.json`.
+
+| Mode | Match (mean of 3) | Match per run (/30) | Match on routed questions | pass^3 | pass@3 | Mean / p95 time |
+|---|---|---|---|---|---|---|
+| `S0_no_retry` | 69% | 22, 18, 22 | 83% (62/75) | 47% | 87% | 38 s / 124 s |
+| `S2_vote` | 78% | 25, 21, 24 | 90% (70/78) | 60% | 90% | 54 s / 164 s |
+
+- Taking routing (which voting does not touch) out: on the 71 runs both modes sent to SQL generation, S0 got 59 right and S2 64 (83% → 90%). pass^3 goes 47% → 60% and flaky questions (right 1–2 of 3) 12 → 9. The cost is about 40% more time and 3× the model calls for SQL generation.
+- Agreement: 88% of runs had at least 2 of 3 drafts agree. Agreeing runs were right 91% of the time (63/69), disagreeing runs 78% (7/9). So the ⚠ warning says little yet: only 9 disagreeing runs, most of them right, so it cannot serve as a refusal signal.
+- 3 questions are wrong in every run of both modes (g10, g14, g26): voting cannot fix a question the model misreads, since all 3 drafts go wrong the same way.
+- Run 2 is low in both modes (18 and 21), and S2 routed fewer questions that run (23/30), so part of the spread comes from intent routing, outside voting.
 
 **Posting end to end (100 invoices: 50 XML, 50 PDF; 49 clean after re-checking with today's date)**
 

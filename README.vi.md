@@ -282,7 +282,7 @@ $env:LOG_STDERR_LEVEL="WARNING"
 .\.venv\Scripts\python -m eval.run_eval sql --questions eval/sql_questions.holdout.jsonl --repeats 3   # mỗi câu 3 lần: pass^k, pass@k
 ```
 
-Bộ câu kiểm tra thứ hai `eval/sql_questions.holdout2.jsonl` (30 câu) đang để dành: chưa chạy, chỉ dùng khi cần một lần đo độc lập sau khi bộ thứ nhất đã bị xem lỗi để sửa.
+Bộ câu kiểm tra thứ hai `eval/sql_questions.holdout2.jsonl` (30 câu) được để dành đến lần đo self-consistency bên dưới, là lần dùng đầu tiên; từ đó nó không còn là bộ chưa xem.
 
 Mỗi câu xong được ghi ngay vào file `*.partial.jsonl`, nên lần chạy bị dừng giữa chừng vẫn giữ phần đã đo. Các lần chạy ngày 17/12/2026, model `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning`, mỗi câu chạy một lần. "Trước" là lần chạy đầu; "sau" là lần chạy sau ba sửa prompt; "sau vòng 2" là lần chạy sau sửa câu mặt hàng và phân loại danh mục (bên dưới). Kết quả gốc lưu ở `eval/baselines/` (trước: `sql-20261217-0209.rescored.json`, `e2e-20261217-0225.json`; sau: `sql-20261217-0353.json`, `e2e-20261217-0301.json`; sau vòng 2: `sql-20261217-1308.json`, `e2e-20261217-1209.json`).
 
@@ -349,6 +349,20 @@ Vòng sửa 2:
 - Lần chạy đơn sau vòng 3 (60%/70%) thấp hơn khoảng của 3 lần chạy lặp (70–80%): một lần chạy 30 câu có thể lệch 3–4 câu, nên các so sánh trước/sau dựa trên một lần chạy ở trên chỉ nên đọc như xu hướng. Số "trước vòng 3" của bộ này (60%/50%) cũng chỉ có một lần chạy, nên chưa khẳng định được vòng 3 giúp bao nhiêu trên bộ mới.
 - Thử lại vẫn không giúp: S1 và S0 gần như bằng nhau (73% và 72%, pass^3 cùng 47%), S1 chậm hơn.
 - Model dùng `temperature=0` nhưng là model suy luận nên mỗi lần sinh SQL vẫn khác nhau. Hướng tiếp: sinh vài câu SQL rồi chọn kết quả xuất hiện nhiều nhất (self-consistency), hoặc dựng sẵn mẫu truy vấn cho các dạng câu hay gặp.
+
+**Self-consistency: 3 bản SQL, chọn kết quả đa số (bộ kiểm tra thứ hai, chưa từng xem)**
+
+`SQL_SAMPLES=3` (mặc định 1): sinh 3 bản SQL song song, chạy cả 3, nhóm theo giá trị số trong kết quả (không xét thứ tự dòng) và giữ nhóm đông nhất. Khi không có 2 bản nào cho cùng kết quả, câu trả lời kèm dòng "⚠ Các cách tính cho kết quả khác nhau; hãy kiểm lại số liệu này." Chế độ eval `S2_vote` = 1 lượt, 3 bản. Chạy `--modes S0_no_retry,S2_vote --repeats 3`, kết quả gốc `eval/baselines/sql-holdout2-vote-20261217-2305.json`.
+
+| Chế độ | Khớp (TB 3 lần) | Khớp từng lần (/30) | Khớp trên câu đã định tuyến | pass^3 | pass@3 | Thời gian TB / p95 |
+|---|---|---|---|---|---|---|
+| `S0_no_retry` | 69% | 22, 18, 22 | 83% (62/75) | 47% | 87% | 38 s / 124 s |
+| `S2_vote` | 78% | 25, 21, 24 | 90% (70/78) | 60% | 90% | 54 s / 164 s |
+
+- Bỏ phần định tuyến (không liên quan đến bỏ phiếu) ra: trên 71 lượt mà cả hai chế độ đều đưa câu sang sinh SQL, S0 đúng 59, S2 đúng 64 (83% → 90%). pass^3 tăng 47% → 60%, số câu chập chờn (đúng 1–2/3 lần) giảm 12 → 9. Đổi lại thời gian tăng khoảng 40% và gọi model gấp 3 ở bước sinh SQL.
+- Mức đồng thuận: 88% lượt có ít nhất 2/3 bản cùng kết quả. Lượt đồng thuận đúng 91% (63/69), lượt không đồng thuận đúng 78% (7/9). Cảnh báo ⚠ hiện chỉ báo được ít: mẫu không đồng thuận mới có 9 lượt, và đa số trong đó vẫn đúng, nên chưa dùng được làm tín hiệu từ chối trả lời.
+- 3 câu sai ở mọi lần cả hai chế độ (g10, g14, g26): bỏ phiếu không sửa được câu mà model hiểu sai cách tính, vì cả 3 bản sai giống nhau.
+- Lần 2 thấp ở cả hai chế độ (18 và 21) và cùng lúc định tuyến S2 ít hơn (23/30), nên phần dao động còn đến từ bước phân loại ý định, nằm ngoài phần bỏ phiếu.
 
 **Ghi sổ đầu-cuối (100 hóa đơn: 50 XML, 50 PDF; 49 hóa đơn sạch khi kiểm lại theo ngày chạy)**
 
