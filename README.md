@@ -298,6 +298,8 @@ Each record is appended to a `*.partial.jsonl` file as it finishes, so a stopped
 | `S1_retry` after | 82% | 60% | 73% | 66% | 31 s / 78 s |
 | `S0_no_retry` after round 2 | 82% | 74% | 90% | 74% | 32 s / 62 s |
 | `S1_retry` after round 2 | 82% | 72% | 88% | 74% | 39 s / 127 s |
+| `S0_no_retry` after round 3 | 90% | 76% | 84% | 82% | 39 s / 72 s |
+| `S1_retry` after round 3 | 86% | 80% | 93% | 80% | 32 s / 90 s |
 
 The three fixes:
 1. `parse_intent.md`: counting with a condition, averages, top N, the largest or smallest single invoice and money thresholds go to `truy_van_tu_do`. Before, all 10 counting and ranking questions went to `qa_agent`; after, 7–9 of them reach `gen_sql` and match.
@@ -332,7 +334,21 @@ Round 2:
 - Round 3 (from original-set failures): `core/periods.py` reads "6 tháng đầu/cuối năm" and "nửa đầu/cuối năm" (first/second half of the year) and drops the prefixes "trong", "cả", "mỗi tháng" ("mỗi tháng năm 2026" = the year 2026); `parse_intent.md` sends totals, quantities or prices of one named item, sums over several categories and per-category averages to `truy_van_tu_do`, and a question computing tax already in the ledger is not a regulation question; `gen_sql.md` has a table of everyday names → category codes, ratios divide the same money column, and a named item is filtered by item name rather than its whole category; the `vat_rate` column note says NULL means not subject to VAT (KCT).
 - After round 3: S1 50% → 70%, S0 stays at 60%; answers with the numbers 43%/57% → 70%/70%. Results swing a lot: in S0, 8 questions went from wrong to right and 8 from right to wrong. S0 loses mostly to SQL syntax errors (a missing parenthesis or `FROM`; 3 of its 4 ratio misses) with no retry; S1 recovers them. One question (h09, a share of invoice count) was computed on money, possibly because of the new "same money column" rule.
 - On the held-out set, retry (S1) beats S0 for the first time after round 3 (70% vs 60%), but with 30 questions run once a 3-question gap may still be noise.
-- The original set has not been re-measured after round 3: that run was stopped for low memory after 13 of 100 records.
+- Original set after round 3 (`eval/baselines/sql-20261217-1805.json`, the "after round 3" rows above): 74%/72% → 76%/80% match, item questions 8/13 → 10–11/13, s09 ("6 tháng cuối năm") right in both modes. S0 still has 6 questions up and 5 down.
+
+**Repeated runs: 3 per question (held-out set, after round 3)**
+
+`--repeats 3`, raw results `eval/baselines/sql-holdout-pass3-20261217-2011.json`. pass^3 = right in all 3 runs; pass@3 = right in at least one.
+
+| Mode | Match (mean of 3) | Match per run (/30) | pass^3 | pass@3 | Mean / p95 time |
+|---|---|---|---|---|---|
+| `S0_no_retry` | 72% | 22, 22, 21 | 47% | 93% | 36 s / 87 s |
+| `S1_retry` | 73% | 21, 21, 24 | 47% | 90% | 48 s / 152 s |
+
+- The main problem is now consistency, not capability: almost every question is right in some run (pass@3 90–93%) but only 14 of 30 are right in all 3; only 1 question is wrong in all 6 runs. Questions right 1–2 times out of 3 are spread over all 5 kinds.
+- The single run after round 3 (60%/70%) is below the range of the 3 repeated runs (70–80%): one run of 30 questions can be off by 3–4 questions, so the single-run before/after comparisons above are trends only. The "before round 3" numbers on this set (60%/50%) are a single run too, so how much round 3 helped here is not settled.
+- Retry still adds nothing: S1 and S0 are about equal (73% and 72%, pass^3 47% both), and S1 is slower.
+- The model runs at `temperature=0` but is a reasoning model, so each SQL generation still differs. Next: generate a few SQL queries and keep the most common result (self-consistency), or prebuilt query templates for frequent question shapes.
 
 **Posting end to end (100 invoices: 50 XML, 50 PDF; 49 clean after re-checking with today's date)**
 

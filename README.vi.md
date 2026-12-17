@@ -298,6 +298,8 @@ Mỗi câu xong được ghi ngay vào file `*.partial.jsonl`, nên lần chạy
 | `S1_retry` sau | 82% | 60% | 73% | 66% | 31 s / 78 s |
 | `S0_no_retry` sau vòng 2 | 82% | 74% | 90% | 74% | 32 s / 62 s |
 | `S1_retry` sau vòng 2 | 82% | 72% | 88% | 74% | 39 s / 127 s |
+| `S0_no_retry` sau vòng 3 | 90% | 76% | 84% | 82% | 39 s / 72 s |
+| `S1_retry` sau vòng 3 | 86% | 80% | 93% | 80% | 32 s / 90 s |
 
 Ba sửa:
 1. `parse_intent.md`: đếm theo điều kiện, trung bình, top N, hóa đơn lớn nhất/nhỏ nhất và ngưỡng tiền đi vào `truy_van_tu_do`. Trước đó cả 10 câu đếm/xếp hạng đi sang `qa_agent`; sau sửa 7–9 câu vào `gen_sql` và khớp.
@@ -332,7 +334,21 @@ Vòng sửa 2:
 - Vòng sửa 3 (theo lỗi bộ cũ): `core/periods.py` đọc được "6 tháng đầu/cuối năm", "nửa đầu/cuối năm" và bỏ tiền tố "trong", "cả", "mỗi tháng" ("mỗi tháng năm 2026" = năm 2026); `parse_intent.md` đưa tổng tiền/số lượng/đơn giá của một tên hàng cụ thể, gộp nhiều danh mục và trung bình theo danh mục vào `truy_van_tu_do`, câu tính tiền thuế trong sổ không phải hỏi quy định; `gen_sql.md` có bảng tên thường gọi → mã danh mục, tỉ lệ chia cùng một cột tiền, câu nêu tên hàng thì lọc theo tên hàng chứ không theo cả danh mục; ghi chú cột `vat_rate` nói NULL là không chịu thuế (KCT).
 - Sau vòng 3: S1 50% → 70%, S0 giữ 60%; câu trả lời đủ số liệu 43%/57% → 70%/70%. Kết quả dao động mạnh: ở S0 có 8 câu từ sai thành đúng và 8 câu từ đúng thành sai. S0 mất điểm chủ yếu vì SQL sai cú pháp (thiếu ngoặc, thiếu `FROM`; 3 trong 4 câu tỉ lệ sai) mà không được thử lại; S1 sửa được các lỗi này. Một câu (h09, tỉ lệ theo số hóa đơn) bị tính theo tiền, có thể do luật mới "tử và mẫu cùng cột tiền".
 - Trên bộ mới, thử lại (S1) lần đầu cao hơn S0 sau vòng 3 (70% so với 60%), nhưng với 30 câu chạy một lần thì chênh 3 câu vẫn có thể là nhiễu.
-- Chưa đo bộ cũ sau vòng 3: lần chạy bị dừng vì máy thiếu RAM sau 13/100 bản ghi.
+- Bộ cũ sau vòng 3 (`eval/baselines/sql-20261217-1805.json`, dòng "sau vòng 3" ở bảng trên): khớp 74%/72% → 76%/80%, câu mặt hàng 8/13 → 10–11/13, s09 ("6 tháng cuối năm") đúng ở cả hai chế độ. Vẫn có 6 câu lên, 5 câu xuống ở S0.
+
+**Chạy lặp: mỗi câu 3 lần (bộ kiểm tra riêng, sau vòng 3)**
+
+`--repeats 3`, kết quả gốc `eval/baselines/sql-holdout-pass3-20261217-2011.json`. pass^3 = câu đúng ở cả 3 lần; pass@3 = câu đúng ít nhất 1 lần.
+
+| Chế độ | Khớp (trung bình 3 lần) | Khớp từng lần (/30) | pass^3 | pass@3 | Thời gian TB / p95 |
+|---|---|---|---|---|---|
+| `S0_no_retry` | 72% | 22, 22, 21 | 47% | 93% | 36 s / 87 s |
+| `S1_retry` | 73% | 21, 21, 24 | 47% | 90% | 48 s / 152 s |
+
+- Vấn đề chính giờ là độ ổn định, không phải khả năng: gần như câu nào cũng có lần đúng (pass@3 90–93%) nhưng chỉ 14/30 câu đúng cả 3 lần; chỉ 1 câu sai ở cả 6 lần chạy. Câu đúng 1–2/3 lần rải ở cả 5 loại câu.
+- Lần chạy đơn sau vòng 3 (60%/70%) thấp hơn khoảng của 3 lần chạy lặp (70–80%): một lần chạy 30 câu có thể lệch 3–4 câu, nên các so sánh trước/sau dựa trên một lần chạy ở trên chỉ nên đọc như xu hướng. Số "trước vòng 3" của bộ này (60%/50%) cũng chỉ có một lần chạy, nên chưa khẳng định được vòng 3 giúp bao nhiêu trên bộ mới.
+- Thử lại vẫn không giúp: S1 và S0 gần như bằng nhau (73% và 72%, pass^3 cùng 47%), S1 chậm hơn.
+- Model dùng `temperature=0` nhưng là model suy luận nên mỗi lần sinh SQL vẫn khác nhau. Hướng tiếp: sinh vài câu SQL rồi chọn kết quả xuất hiện nhiều nhất (self-consistency), hoặc dựng sẵn mẫu truy vấn cho các dạng câu hay gặp.
 
 **Ghi sổ đầu-cuối (100 hóa đơn: 50 XML, 50 PDF; 49 hóa đơn sạch khi kiểm lại theo ngày chạy)**
 
