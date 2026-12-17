@@ -19,11 +19,15 @@ from config import Settings
 from core.amendments import doc_number
 from core.errors import DomainError
 from core.rag import normalize_text, rrf, tokenize_vi
+from core.reg_graph import build_graph, references_index
 from ingest import _as_embeddings, build_embeddings, model_slug
 from logs import log_event, tool_log
 
 N_CANDIDATES = 20
-RANK_MODES = ("R1_bm25", "R2_dense", "R3_hybrid", "R3r_hybrid_rerank")
+RANK_MODES = ("R1_bm25", "R2_dense", "R3_hybrid", "R3r_hybrid_rerank", "R4_graphrag")
+# R4: the top GRAPH_SEEDS fused candidates each add up to GRAPH_PER_SEED chunks one reference away (either
+# direction), at most GRAPH_PER_TARGET chunks per referenced Điều/Khoản; the reranker then scores them all.
+GRAPH_SEEDS, GRAPH_PER_SEED, GRAPH_PER_TARGET = 10, 4, 2
 
 mcp = FastMCP("regulation")
 
@@ -95,9 +99,28 @@ def _corpus(settings: Settings) -> dict:
         "docs": docs,
         "bm25": BM25Okapi([tokenize_vi(d.page_content) for d in docs]),
         "links": _build_links(docs),
+        "neighbors": _graph_neighbors(docs),
     }
     _cache["corpus"], _cache["corpus_key"] = corpus, key
     return corpus
+
+
+def _graph_neighbors(docs: list) -> dict[str, list[int]]:
+    """chunk_id -> indices of chunks one DAN_CHIEU edge away: the text it refers to, then the text referring to it."""
+    by_key: dict[str, list[int]] = {}
+    for i, d in enumerate(docs):
+        m = d.metadata
+        by_key.setdefault(f"{m['source']}:{m['dieu']}", []).append(i)
+        by_key.setdefault(f"{m['source']}:{m['dieu']}:{m['khoan']}", []).append(i)
+    index = {d.metadata["chunk_id"]: i for i, d in enumerate(docs)}
+    forward: dict[str, list[int]] = {}
+    backward: dict[str, list[int]] = {}
+    for src, targets in references_index(build_graph(docs)).items():
+        for t in targets:
+            for j in by_key.get(t, [])[:GRAPH_PER_TARGET]:
+                forward.setdefault(src, []).append(j)
+                backward.setdefault(docs[j].metadata["chunk_id"], []).append(index[src])
+    return {cid: list(dict.fromkeys(forward.get(cid, []) + backward.get(cid, []))) for cid in {*forward, *backward}}
 
 
 def _build_links(docs: list) -> dict:
@@ -214,6 +237,14 @@ def rank(query: str, mode: str, n: int = N_CANDIDATES) -> list[dict]:
     candidates = rrf(bm25_hits, dense_hits)
     if mode == "R3_hybrid":
         return candidates[:n]
+    if mode == "R4_graphrag":
+        seen = {c["chunk_id"] for c in candidates}
+        for seed in candidates[:GRAPH_SEEDS]:
+            for j in corpus["neighbors"].get(seed["chunk_id"], [])[:GRAPH_PER_SEED]:
+                hit = _hit(docs[j])
+                if hit["chunk_id"] not in seen:
+                    seen.add(hit["chunk_id"])
+                    candidates.append({**hit, "graph_from": seed["chunk_id"]})
     rerank = _reranker(settings.rerank_model, settings.rag_device).predict([(query, c["text"]) for c in candidates])
     for cand, score in zip(candidates, rerank):
         cand["rerank"] = float(score)

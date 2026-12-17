@@ -281,3 +281,37 @@ def test_rank_unknown_mode(regulation):
     with pytest.raises(DomainError) as exc:
         reg.rank("hóa đơn", "R9_magic")
     assert exc.value.code == "BAD_REQUEST"
+
+
+REFERRING = """THÔNG TƯ
+Điều 1. Đăng ký sử dụng
+1. Người nộp thuế đăng ký sử dụng theo quy định tại khoản 2 Điều 1 Nghị định số 9/2020/NĐ-CP.
+2. Cơ quan thuế thông báo chấp nhận đăng ký.
+"""
+
+
+@pytest.fixture
+def referenced(tmp_path, monkeypatch):
+    return _setup(tmp_path, monkeypatch, [("9_2020_ND-CP_1.txt", BASE), ("5_2026_TT-BTC_3.txt", REFERRING)])
+
+
+def test_graph_neighbors_go_both_ways(referenced):
+    reg, _ = referenced
+    corpus = reg._corpus(reg.Settings())
+    ids = [d.metadata["chunk_id"] for d in corpus["docs"]]
+    tt, nd = next(i for i in ids if i.startswith("5_2026") and i.endswith(":1:1")), next(
+        i for i in ids if i.startswith("9_2020") and i.endswith(":1:2"))
+    neighbors = corpus["neighbors"]
+    assert [ids[j] for j in neighbors[tt]] == [nd] and [ids[j] for j in neighbors[nd]] == [tt]
+
+
+def test_r4_adds_the_referenced_khoan_and_reranks(referenced, monkeypatch):
+    reg, _ = referenced
+    store = reg._corpus(reg.Settings())["store"]
+    monkeypatch.setattr(store, "similarity_search", lambda query, k: [])  # fake embeddings rank at random
+    plain = reg.rank("người nộp thuế đăng ký sử dụng", "R3r_hybrid_rerank", n=1)
+    graph = reg.rank("người nộp thuế đăng ký sử dụng", "R4_graphrag", n=1)
+    target = next(c["chunk_id"] for c in graph if c["chunk_id"].startswith("9_2020") and c["chunk_id"].endswith(":1:2"))
+    assert target not in {c["chunk_id"] for c in plain}
+    assert next(c for c in graph if c["chunk_id"] == target)["graph_from"].startswith("5_2026")
+    assert all("rerank" in c for c in graph) and graph == sorted(graph, key=lambda c: -c["rerank"])

@@ -74,3 +74,15 @@ def test_missing_expected_gives_zero(stub):
     qs = [{"id": "x", "question": "q", "loai": "a", "expected_doc": ND, "expected_dieu": "9"}]
     m = rag.summarize_rag(rag.run_rag(qs, ["R2_dense"]))["R2_dense"]["a"]
     assert m["hit@5"] == 0.0 and m["mrr"] == 0.0
+
+
+def test_type_b_and_date_question_file_is_well_formed():
+    import json
+    from pathlib import Path
+
+    rows = [json.loads(l) for l in Path("eval/regulation_questions.nd254_b.jsonl").read_text(encoding="utf-8").splitlines()
+            if l.strip()]
+    assert len({r["id"] for r in rows}) == len(rows) == 24
+    assert {r["loai"] for r in rows} == {"b", "ngay"}
+    assert all(r["also_expected"] for r in rows if r["loai"] == "b")
+    assert all(r["expected_doc"] in (ND, TT) and r["expected_dieu"] for r in rows)
