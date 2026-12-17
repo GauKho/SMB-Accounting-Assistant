@@ -16,7 +16,8 @@ from pathlib import Path
 from agent.session import is_quota_error
 from scripts.smoke.smoke_qa import fill_params
 
-SQL_MODES = {"S0_no_retry": 1, "S1_retry": 3}
+SQL_MODES = {"S0_no_retry": (1, 1), "S1_retry": (3, 1), "S2_vote": (1, 3)}  # (sql_max_attempts, sql_samples)
+DEFAULT_SQL_MODES = ("S0_no_retry", "S1_retry")
 REPORT_INTENT = "truy_van_tu_do"
 
 
@@ -99,7 +100,7 @@ def _intent(values: dict) -> str | None:
 
 async def run_sql_eval(session, questions: list[dict], db: Path, today: date, mode: str,
                        on_record=None) -> tuple[list[dict], str | None]:
-    session.s.sql_max_attempts = SQL_MODES[mode]
+    session.s.sql_max_attempts, session.s.sql_samples = SQL_MODES[mode]
     records = []
     with sqlite3.connect(f"file:{db}?mode=ro", uri=True) as conn:
         for q in questions:
@@ -122,6 +123,7 @@ async def run_sql_eval(session, questions: list[dict], db: Path, today: date, mo
             rec.update(intent=_intent(values), attempts=values.get("sql_attempts") or 0, sql=values.get("sql"),
                        ms=r.ms, reply=r.reply, error_code=report.get("error_code"))
             rec["routed"] = rec["attempts"] > 0
+            rec["votes"], rec["samples"] = values.get("sql_votes"), len(values.get("sql_drafts") or []) or 1
             rec["answer_ok"] = reply_has_numbers(r.reply, expected)
             if rec["routed"] and "rows" in report:
                 rec["match"] = result_match(report["rows"], expected, bool(q.get("ordered")))
@@ -145,6 +147,7 @@ def summarize_sql(records: list[dict]) -> dict:
         for r in rs:
             by_q.setdefault(r["id"], []).append(r["match"])
         k = min((len(v) for v in by_q.values()), default=0)
+        voted = any(r.get("votes") is not None for r in rs)
         errors: dict = {}
         for r in rs:
             if r["error_code"]:
@@ -163,5 +166,9 @@ def summarize_sql(records: list[dict]) -> dict:
             "k": k,
             "pass_all_k": _mean([float(all(v[:k])) for v in by_q.values()]),
             "pass_any_k": _mean([float(any(v[:k])) for v in by_q.values()]),
+            # vote modes: answers backed by >= 2 agreeing drafts (coverage) and their accuracy (risk)
+            "agree_rate": _mean([float((r.get("votes") or 0) >= 2) for r in routed]) if voted else None,
+            "ex_acc_agree": _mean([float(r["match"]) for r in routed if (r.get("votes") or 0) >= 2]) if voted else None,
+            "ex_acc_disagree": _mean([float(r["match"]) for r in routed if (r.get("votes") or 0) < 2]) if voted else None,
         }
     return out

@@ -39,6 +39,20 @@ def render_table(columns: list[str], rows: list[list], truncated: bool) -> str:
     return "\n".join(lines)
 
 
+def result_key(rows: list[list]) -> tuple:
+    """Vote key: numeric values only (column names and labels differ between drafts), rows unordered.
+
+    shortcut: a draft that adds extra numeric columns (subtotals) votes apart from one that returns only the
+    answer; compare per-row subsets if that splits too many votes.
+    """
+    def norm(v):
+        return round(v, 2) if abs(v) < 1 else round(v)
+    keyed = [tuple(sorted(norm(v) for v in r if _is_num(v))) for r in rows]
+    if not any(keyed):  # no numbers at all (a list of names): vote on the text
+        keyed = [tuple(sorted(str(v) for v in r)) for r in rows]
+    return tuple(sorted(keyed))
+
+
 def is_empty(rows: list[list]) -> bool:
     """Khong dong nao, hoac moi o deu NULL (SUM tren tap rong)."""
     return all(v is None for r in rows for v in r)

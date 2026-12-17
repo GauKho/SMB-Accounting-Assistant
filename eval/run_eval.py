@@ -22,7 +22,7 @@ from eval.e2e import build_samples, run_e2e, summarize_e2e
 
 from eval.invoices import COMPARED_FIELDS, GATE_MODES, run_invoices, summarize_invoices
 from eval.rag import RANK_MODES, run_rag, summarize_rag
-from eval.sql import SQL_MODES, run_sql_eval, summarize_sql
+from eval.sql import DEFAULT_SQL_MODES, SQL_MODES, run_sql_eval, summarize_sql
 from scripts.gen_invoices import SHOP_TAX_ID
 
 
@@ -76,9 +76,10 @@ def _rag_tables(summary: dict) -> str:
 
 def _sql_tables(summary: dict) -> str:
     return _table(["mode", "n", "routed to gen_sql", "EX (all)", "EX (routed)", "answer ok", "mean attempts", "errors",
-                   "ms mean", "ms p95", "k", "pass^k", "pass@k"],
+                   "ms mean", "ms p95", "k", "pass^k", "pass@k", "agree", "EX agree", "EX disagree"],
                   [[m, v["n"], v["routed"], v["ex_acc"], v["ex_acc_routed"], v["answer_ok"], v["mean_attempts"],
-                    json.dumps(v["errors"]), v["ms_mean"], v["ms_p95"], v["k"], v["pass_all_k"], v["pass_any_k"]]
+                    json.dumps(v["errors"]), v["ms_mean"], v["ms_p95"], v["k"], v["pass_all_k"], v["pass_any_k"],
+                    v["agree_rate"], v["ex_acc_agree"], v["ex_acc_disagree"]]
                    for m, v in summary.items()])
 
 
@@ -171,7 +172,7 @@ def build_parser() -> argparse.ArgumentParser:
     sq = sub.add_parser("sql", help="E3: free questions through the real agent (LLM)")
     sq.add_argument("--db", type=Path, default=Path("data/ledger_demo.db"))
     sq.add_argument("--questions", type=Path, default=Path("eval/sql_questions.jsonl"))
-    sq.add_argument("--modes", type=_sql_modes, default=list(SQL_MODES))
+    sq.add_argument("--modes", type=_sql_modes, default=list(DEFAULT_SQL_MODES))
     sq.add_argument("--limit", type=int, default=None)
     sq.add_argument("--repeats", type=int, default=1, help="runs per question and mode, for pass^k")
     sq.add_argument("--out-dir", type=Path, default=argparse.SUPPRESS)

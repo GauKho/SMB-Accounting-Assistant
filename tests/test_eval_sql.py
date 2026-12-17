@@ -164,3 +164,20 @@ def test_holdout_files_run_on_demo_db(path):
         for r in rows:
             assert {"id", "question", "expected_sql", "ordered", "kind"} <= set(r), r["id"]
             assert conn.execute(r["expected_sql"]).fetchall()[0][0] is not None, r["id"]
+
+
+def test_vote_summary_splits_agreeing_answers():
+    recs = [{"id": i, "mode": "S2_vote", "routed": True, "match": m, "attempts": 1, "error_code": None, "ms": 1,
+             "votes": v} for i, m, v in [("a", True, 3), ("b", True, 2), ("c", False, 1), ("d", False, 2)]]
+    s = sqle.summarize_sql(recs)["S2_vote"]
+    assert (s["agree_rate"], s["ex_acc_agree"], s["ex_acc_disagree"]) == (0.75, 2 / 3, 0.0)
+
+
+@pytest.mark.asyncio
+async def test_vote_mode_sets_samples_and_records_votes(tmp_path):
+    q = [{"id": "s1", "question": "?", "expected_sql": "SELECT SUM(total_amount) FROM entries", "ordered": False}]
+    state = {**_state([[450]]), "sql_votes": 2, "sql_drafts": [{}, {}, {}]}
+    session = FakeSession([state])
+    records, _ = await sqle.run_sql_eval(session, q, _db(tmp_path), date(2026, 12, 16), "S2_vote")
+    assert (session.s.sql_max_attempts, session.s.sql_samples) == (1, 3)
+    assert (records[0]["votes"], records[0]["samples"], records[0]["match"]) == (2, 3, True)

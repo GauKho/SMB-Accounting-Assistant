@@ -21,10 +21,13 @@ BAD = SqlDraft(sql="SELECT nope FROM v_entries", explain="sai cột")
 FAILED = "Chưa trả lời được câu này bằng truy vấn tự do (đã thử 3 lần). Thử hỏi gọn hơn."
 
 
-def _app(tmp_path, *, drafts=(), answers=(), commands=(FREE,), saver=None, n_entries=2, max_attempts=None):
+def _app(tmp_path, *, drafts=(), answers=(), commands=(FREE,), saver=None, n_entries=2, max_attempts=None,
+         samples=None):
     s = _settings()
     if max_attempts is not None:
         s.sql_max_attempts = max_attempts
+    if samples is not None:
+        s.sql_samples = samples
     tools = FakeTools(tmp_path / "ledger.db", s)
     cats = ["van_chuyen", "dien_nuoc", "thue_mat_bang", "van_phong_pham", "nguyen_vat_lieu"]
     for i in range(n_entries):
@@ -169,3 +172,45 @@ async def test_answer_prompts_format():
         text = _prompt(f"answer_report_{mode}").format(question="q", explain="e", table="t")
         assert "markdown" in text and "<question>q</question>" in text
     assert "không viết số" in _prompt("answer_report_comment").lower()
+
+
+# ------------------------------------------------------------------ self-consistency (sql_samples > 1)
+
+SAME = SqlDraft(sql="SELECT category AS dm, SUM(total_amount) AS t_dong FROM v_entries GROUP BY 1",
+                explain="cùng kết quả, viết khác")
+OTHER = SqlDraft(sql="SELECT SUM(total_amount) AS tong_dong FROM v_entries", explain="tổng tất cả")
+COUNT = SqlDraft(sql="SELECT COUNT(*) AS so_but_toan FROM v_entries", explain="đếm")
+WARN = "Các cách tính cho kết quả khác nhau"
+
+
+async def test_vote_keeps_the_result_most_drafts_agree_on(tmp_path):
+    app, tools, brain = _app(tmp_path, drafts=[OTHER, GOOD, SAME], answers=["Ổn."], samples=3, max_attempts=1)
+    out, _ = await _ask(app, "chi theo danh mục")
+    assert len(brain.sql_calls) == 3 and tools.count("run_report") == 3
+    assert out["sql_votes"] == 2 and out["sql"] == GOOD.sql and out["sql_explain"] == GOOD.explain
+    assert WARN not in out["reply"]
+
+
+async def test_no_agreement_answers_with_a_warning(tmp_path):
+    app, _, _ = _app(tmp_path, drafts=[GOOD, OTHER, COUNT], answers=["Ổn."], samples=3, max_attempts=1)
+    out, _ = await _ask(app, "chi theo danh mục")
+    assert out["sql_votes"] == 1 and out["sql"] == GOOD.sql and WARN in out["reply"]
+
+
+async def test_failed_drafts_do_not_vote(tmp_path):
+    app, _, _ = _app(tmp_path, drafts=[BAD, GOOD, BAD], answers=["Ổn."], samples=3, max_attempts=1)
+    out, _ = await _ask(app, "chi theo danh mục")
+    assert out["sql"] == GOOD.sql and out["sql_votes"] == 1
+
+
+async def test_all_drafts_failing_feeds_the_error_back(tmp_path):
+    app, _, brain = _app(tmp_path, drafts=[BAD, BAD, BAD, GOOD, SAME, OTHER], answers=["Ổn."], samples=3,
+                         max_attempts=2)
+    out, _ = await _ask(app, "chi theo danh mục")
+    assert brain.sql_calls[3]["previous"][0] == BAD.sql and out["sql_votes"] == 2 and out["sql_attempts"] == 2
+
+
+async def test_all_drafts_failing_once_gives_sql_failed(tmp_path):
+    app, _, _ = _app(tmp_path, drafts=[BAD, BAD, BAD], samples=3, max_attempts=1)
+    out, _ = await _ask(app, "câu khó")
+    assert out["outcome"] == "error:SQL_FAILED"

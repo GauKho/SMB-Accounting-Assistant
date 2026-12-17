@@ -6,6 +6,7 @@ reply are plain code; numbers never go through the LLM.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 from datetime import date, datetime, timedelta, timezone
@@ -13,7 +14,7 @@ from datetime import date, datetime, timedelta, timezone
 from langchain_core.runnables import RunnableConfig
 from langgraph.types import interrupt
 
-from agent.report_answer import (ANSWER_MAX_ROWS, comment_has_numbers, is_empty, numbers_match_table,
+from agent.report_answer import (ANSWER_MAX_ROWS, comment_has_numbers, is_empty, numbers_match_table, result_key,
                                  render_table)
 from agent.state import AgentState, Brain, ToolCaller, ToolFailure, TransientToolError, RETRYABLE
 from config import Settings
@@ -151,20 +152,48 @@ class Nodes:
             self._report_schema = str(await self._tool("report_schema", {}))
         failed = s.report if s.report and "error_code" in s.report else None
         previous = (s.sql, failed["error"]) if failed and s.sql else None
-        draft = await self.brain.gen_sql(s.text or "", s.periods, self._report_schema, self.s.report_dialect, previous)
-        log_event("gen_sql", sql=draft.sql, explain=draft.explain)
-        return {"sql": draft.sql, "sql_explain": draft.explain, "sql_attempts": s.sql_attempts + 1, "report": None}
+        n = max(1, self.s.sql_samples)
+        drafts = await asyncio.gather(*(
+            self.brain.gen_sql(s.text or "", s.periods, self._report_schema, self.s.report_dialect, previous)
+            for _ in range(n)))
+        for d in drafts:
+            log_event("gen_sql", sql=d.sql, explain=d.explain)
+        return {"sql": drafts[0].sql, "sql_explain": drafts[0].explain, "sql_attempts": s.sql_attempts + 1,
+                "report": None, "sql_drafts": [d.model_dump() for d in drafts] if n > 1 else [], "sql_votes": None}
+
+    async def _run_one(self, sql: str, attempt: int) -> dict:
+        """run_report output, {"error_code", "error"} for a bad query, or {"outcome"} for a tool failure."""
+        try:
+            return await self._tool("run_report", {"sql": sql})
+        except ToolFailure as e:
+            if e.code not in SQL_CODES:
+                return {"outcome": f"error:{e.code}"}
+            log_event("sql_failed", code=e.code, attempt=attempt)
+            return {"error_code": e.code, "error": str(e)}
 
     async def run_sql(self, s: AgentState) -> dict:
         log_event("stage", node="run_sql", attempt=s.sql_attempts)
-        try:
-            report = await self._tool("run_report", {"sql": s.sql})
-        except ToolFailure as e:
-            if e.code not in SQL_CODES:
-                return {"outcome": f"error:{e.code}", "tools_used": ["run_report"]}
-            log_event("sql_failed", code=e.code, attempt=s.sql_attempts)
-            return {"report": {"error_code": e.code, "error": str(e)}, "tools_used": ["run_report"]}
-        return {"report": report, "tools_used": ["run_report"]}
+        if not s.sql_drafts:
+            report = await self._run_one(s.sql, s.sql_attempts)
+            if "outcome" in report:
+                return {**report, "tools_used": ["run_report"]}
+            return {"report": report, "tools_used": ["run_report"]}
+        # self-consistency: run every draft, keep the result most drafts agree on
+        runs = [(d, await self._run_one(d["sql"], s.sql_attempts)) for d in s.sql_drafts]
+        if all("outcome" in r for _, r in runs):
+            return {**runs[0][1], "tools_used": ["run_report"]}
+        ok = [(d, r) for d, r in runs if "rows" in r]
+        if not ok:  # every draft failed: feed the first error back like a single draft
+            d, r = next((d, r) for d, r in runs if "error_code" in r)
+            return {"sql": d["sql"], "report": r, "tools_used": ["run_report"]}
+        groups: dict = {}
+        for d, r in ok:
+            groups.setdefault(result_key(r["rows"]), []).append((d, r))
+        best = max(groups.values(), key=len)  # ties: first group seen, i.e. the earliest draft
+        d, r = best[0]
+        log_event("sql_vote", votes=len(best), samples=len(runs), groups=len(groups))
+        return {"sql": d["sql"], "sql_explain": d["explain"], "report": r, "sql_votes": len(best),
+                "tools_used": ["run_report"]}
 
     def after_sql(self, s: AgentState) -> str:
         if s.outcome:
@@ -178,6 +207,8 @@ class Nodes:
         log_event("stage", node="answer_report")
         cols, rows, question = s.report["columns"], s.report["rows"], s.text or ""
         footer = f"Truy vấn: {s.sql_explain}"
+        if s.sql_votes is not None and s.sql_votes < 2:
+            footer += "\n⚠ Các cách tính cho kết quả khác nhau; hãy kiểm lại số liệu này."
         if is_empty(rows):
             return {"reply": f"Không có dữ liệu khớp câu hỏi.\n{footer}", "outcome": "no_data"}
         table = render_table(cols, rows, s.report.get("truncated", False))

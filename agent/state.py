@@ -53,6 +53,8 @@ class AgentState(BaseModel):
     sql: str | None = None  # truy_van_tu_do: last SELECT gen_sql wrote
     sql_explain: str | None = None
     sql_attempts: int = 0
+    sql_drafts: list[dict] = Field(default_factory=list)  # all drafts of the last try when sql_samples > 1
+    sql_votes: int | None = None  # drafts whose result matched the chosen one (out of len(sql_drafts))
     report: dict | None = None  # run_report output, or {"error_code", "error"}
 
 
