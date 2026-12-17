@@ -41,6 +41,8 @@ class QAResult(BaseModel):
     reply: str
     tools_used: list[str] = []
     outcome: str | None = None  # None, warn:UNSOURCED_NUMBER, warn:NO_CITATION, error:QA_LIMIT, error:LLM_UNAVAILABLE
+    rule_queries: list[str] = []  # search_rules queries the agent wrote, in call order
+    rule_hits: list[dict] = []  # {van_ban, dieu, khoan} of every passage search_rules returned
 
 
 class QA(Protocol):
@@ -121,6 +123,13 @@ def _text(content) -> str:
     return "".join(b.get("text", "") if isinstance(b, dict) else str(b) for b in content)
 
 
+def _blocks(content) -> list[str]:
+    """Tool output as separate texts: an MCP tool returning a list sends one JSON text block per item."""
+    if isinstance(content, str):
+        return [content]
+    return [b.get("text", "") if isinstance(b, dict) else str(b) for b in content]
+
+
 def _message(question: str, periods: list[DateRange]) -> str:
     lines = [f"- {fence(p.text)}: {p.date_from} đến {p.date_to}" for p in periods] or ["(không có: tính trên toàn bộ sổ)"]
     return "<periods>\n" + "\n".join(lines) + "\n</periods>\n<question>\n" + fence(question) + "\n</question>"
@@ -148,8 +157,13 @@ class AgentQA:
         tool_msgs = [m for m in msgs if isinstance(m, ToolMessage)]
         used = list(dict.fromkeys(m.name for m in tool_msgs))
         final = next((m for m in reversed(msgs) if isinstance(m, AIMessage)), None)
-        reply, outcome = check_reply(_text(final.content) if final else "", [_text(m.content) for m in tool_msgs],
+        reply, outcome = check_reply(_text(final.content) if final else "",
+                                     [b for m in tool_msgs for b in _blocks(m.content)],
                                      rules_called="search_rules" in used)
         if not used:
             reply, outcome = reply + "\n⚠ Trả lời không dựa trên tra sổ hay quy định, hãy kiểm lại.", outcome or "warn:NO_TOOL"
-        return QAResult(reply=reply, tools_used=used, outcome=outcome)
+        queries = [c["args"].get("query", "") for m in msgs if isinstance(m, AIMessage) for c in m.tool_calls
+                   if c["name"] == "search_rules"]
+        hits = [{k: h.get(k) for k in ("van_ban", "dieu", "khoan")}
+                for h in _rule_hits([b for m in tool_msgs if m.name == "search_rules" for b in _blocks(m.content)])]
+        return QAResult(reply=reply, tools_used=used, outcome=outcome, rule_queries=queries, rule_hits=hits)

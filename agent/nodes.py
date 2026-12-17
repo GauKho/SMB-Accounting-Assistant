@@ -142,7 +142,8 @@ class Nodes:
         if self.qa is None:
             return {"outcome": "error:QA_UNAVAILABLE"}
         res = await self.qa.answer(s.text or "", s.periods, config)
-        return {"reply": res.reply, "tools_used": res.tools_used, "outcome": res.outcome or "answered"}
+        return {"reply": res.reply, "tools_used": res.tools_used, "outcome": res.outcome or "answered",
+                "rule_queries": res.rule_queries, "rule_hits": res.rule_hits}
 
     # ------------------------------------------------------------ free question (SQL branch)
 

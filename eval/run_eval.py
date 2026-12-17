@@ -4,6 +4,7 @@
     python -m eval.run_eval rag [--modes R1_bm25,R2_dense,R3_hybrid,R3r_hybrid_rerank]
     python -m eval.run_eval sql [--modes S0_no_retry,S1_retry] [--limit N]     # real LLM (phase 4b)
     python -m eval.run_eval e2e [--n-xml 50 --n-pdf 50]                        # real LLM (phase 4b)
+    python -m eval.run_eval qa [--questions A.jsonl B.jsonl] [--repeats K]      # real LLM: answers to E1 questions
 
 Prints Markdown tables and writes eval/results/<sub>-<YYYYMMDD-HHMM>.json.
 """
@@ -22,6 +23,7 @@ from eval.e2e import build_samples, run_e2e, summarize_e2e
 
 from eval.invoices import COMPARED_FIELDS, GATE_MODES, run_invoices, summarize_invoices
 from eval.rag import RANK_MODES, run_rag, summarize_rag
+from eval.rag_answer import run_answer_eval, summarize_answers
 from eval.sql import DEFAULT_SQL_MODES, SQL_MODES, run_sql_eval, summarize_sql
 from scripts.gen_invoices import SHOP_TAX_ID
 
@@ -83,6 +85,12 @@ def _sql_tables(summary: dict) -> str:
                    for m, v in summary.items()])
 
 
+def _qa_tables(summary: dict) -> str:
+    keys = ("n", "routed_rules", "rules_called", "mean_rule_calls", "retr_recall", "cite_recall", "cite_precision",
+            "grounded", "ok", "k", "pass_all_k", "pass_any_k", "ms_mean", "ms_p95")
+    return _table(["loai", *keys], [[g, *(v[k] for k in keys)] for g, v in summary.items()])
+
+
 def _e2e_tables(summary: dict) -> str:
     keys = ("n", "clean", "intent_ok", "task_success", "silent_error", "review_rate", "category_acc", "errors",
             "ms_mean", "ms_p95")
@@ -120,6 +128,25 @@ async def _run_sql(args) -> tuple[list[dict], str | None]:
     return records, None
 
 
+async def _run_qa(args) -> tuple[list[dict], str | None]:
+    s = Settings()
+    s.database_path, s.checkpoint_path = args.db, args.out_dir / "checkpoints_eval_qa.db"
+    questions = [json.loads(l) for f in args.questions for l in f.read_text(encoding="utf-8").splitlines() if l.strip()]
+    questions = questions[: args.limit] if args.limit else questions
+    records = []
+    partial = _appender(args.out_dir / f"qa-{datetime.now():%Y%m%d-%H%M}.partial.jsonl")
+    async with open_session(s, ["ledger", "regulation"]) as session:
+        for rep in range(args.repeats):
+            def on_record(rec, rep=rep):
+                rec["rep"] = rep
+                partial(rec)
+            got, stopped = await run_answer_eval(session, questions, on_record=on_record)
+            records += got
+            if stopped:
+                return records, stopped
+    return records, None
+
+
 async def _run_e2e(args) -> tuple[list[dict], str | None, Path]:
     run_dir = args.out_dir / f"e2e-{datetime.now():%Y%m%d-%H%M}"
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -140,10 +167,14 @@ def _sql_modes(value: str) -> list[str]:
     return modes
 
 
+LLM_SUBS = frozenset({"sql", "e2e", "qa"})  # invoices --images uses a local VLM, not the LLM
+
+
 def _write(out_dir: Path, sub: str, summary: dict, records: list[dict]) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{sub}-{datetime.now():%Y%m%d-%H%M}.json"
-    path.write_text(json.dumps({"summary": summary, "records": records}, ensure_ascii=False, indent=1), encoding="utf-8")
+    doc = {"uses_llm": sub in LLM_SUBS, "summary": summary, "records": records}
+    path.write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
     return path
 
 
@@ -176,6 +207,13 @@ def build_parser() -> argparse.ArgumentParser:
     sq.add_argument("--limit", type=int, default=None)
     sq.add_argument("--repeats", type=int, default=1, help="runs per question and mode, for pass^k")
     sq.add_argument("--out-dir", type=Path, default=argparse.SUPPRESS)
+    qa = sub.add_parser("qa", help="answers to regulation questions through the real agent (LLM)")
+    qa.add_argument("--db", type=Path, default=Path("data/ledger_demo.db"))
+    qa.add_argument("--questions", type=Path, nargs="+",
+                    default=[Path("eval/regulation_questions.nd254.jsonl"), Path("eval/regulation_questions.nd254_b.jsonl")])
+    qa.add_argument("--limit", type=int, default=None)
+    qa.add_argument("--repeats", type=int, default=1, help="runs per question, for pass^k")
+    qa.add_argument("--out-dir", type=Path, default=argparse.SUPPRESS)
     ee = sub.add_parser("e2e", help="posting turns through the real agent (LLM) on a temporary ledger")
     ee.add_argument("--src", type=Path, default=Path("data/synth_invoices"))
     ee.add_argument("--n-xml", type=int, default=50)
@@ -209,6 +247,13 @@ def main(argv: list[str] | None = None) -> int:
         records, stopped = asyncio.run(_run_sql(args))
         summary = {**summarize_sql(records), "stopped": stopped}
         print(_sql_tables({k: v for k, v in summary.items() if k != "stopped"}))
+    elif args.sub == "qa":
+        if not args.db.exists():
+            print(f"{args.db} not found; run: python -m scripts.seed_ledger", file=sys.stderr)
+            return 2
+        records, stopped = asyncio.run(_run_qa(args))
+        summary = {**summarize_answers(records), "stopped": stopped}
+        print(_qa_tables({k: v for k, v in summary.items() if k != "stopped"}))
     else:
         records, stopped, run_dir = asyncio.run(_run_e2e(args))
         summary = {**summarize_e2e(records), "stopped": stopped, "run_dir": str(run_dir)}

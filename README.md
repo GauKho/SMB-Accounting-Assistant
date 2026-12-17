@@ -233,17 +233,29 @@ Each server is a FastMCP stdio process; the agent opens all three at start-up an
 
 ## Evaluation
 
-| Measure | Command |
-|---|---|
-| Photo reading by the VLM (10 fake photos; thresholds tax ID/number/amounts ≥ 9/10, date ≥ 8/10, ≤ 20 s/photo) | `$env:RUN_VLM_IT=1; .\.venv\Scripts\python -m pytest tests/test_vlm_it.py -s` |
-| Ledger questions with the real LLM (right tool, numbers match SQL) | `python -m scripts.smoke.smoke_qa` |
-| Regulation RAG | `python -m scripts.check_rag --questions eval/regulation_questions.nd254.jsonl` |
-| Speech WER, OCR/VLM comparison | `scripts/measure_wer.py`, `scripts/compare_ocr.py`, runbook [`notebooks/asr_ocr_compare.md`](notebooks/asr_ocr_compare.md) |
-| Supabase FileStore | `python -m scripts.smoke.smoke_supabase` (one fake invoice, tax ID 99…) |
+**At a glance: what uses an LLM.** The "LLM" column in the tables below follows these groups.
+
+| Group | Includes | Repeatable? | How to read the numbers |
+|---|---|---|---|
+| **No LLM** | `eval.run_eval invoices`, `eval.run_eval rag` (E1), `scripts.check_rag` | Yes: the same input always gives the same result, one run is enough | Quality of one component (invoice readers, rule checks, retriever), not of the final answer |
+| **LLM through the API** (`LLM_MODEL`) | `eval.run_eval sql` (E3), `eval.run_eval e2e`, `eval.run_eval qa`, `scripts.smoke.smoke_qa` | No: a reasoning model still varies at `temperature=0` | One run is one sample (30 questions can move by 3–4); run `--repeats 3` and read the mean, pass^k (right every time) and pass@k (right at least once) |
+| **Local models** (photo VLM, ASR, OCR) | `tests/test_vlm_it.py`, `eval.run_eval invoices --images`, `scripts/measure_wer.py`, `scripts/compare_ocr.py` | Nearly, but depends on GPU and model version | Photo or speech reading quality, separate from the LLM |
+
+For regulation questions the LLM steps in at three points E1 does not measure: routing (does `parse_intent` send the question to `hoi_quy_dinh`), writing the query sent to `search_rules` (and how many calls), and writing the answer (which articles it cites). E1 feeds the original question straight to the retriever, so E1 is retriever quality with a good query; `eval.run_eval qa` measures what the agent really does. Compare `qa`'s `retr_recall` (the agent's own queries) with E1 (the original question) to see whether the LLM helps or hurts retrieval, and `retr_recall` with `cite_recall` to see what the answer drops from what it found.
+
+From 2026-12-18 every `eval/results/*.json` file has a `uses_llm` field; for files in `eval/baselines/` written before that, see the "LLM" column in the tables below.
+
+| Measure | LLM | Command |
+|---|---|---|
+| Photo reading by the VLM (10 fake photos; thresholds tax ID/number/amounts ≥ 9/10, date ≥ 8/10, ≤ 20 s/photo) | Local model (VLM), no API LLM | `$env:RUN_VLM_IT=1; .\.venv\Scripts\python -m pytest tests/test_vlm_it.py -s` |
+| Ledger questions with the real LLM (right tool, numbers match SQL) | **Yes** | `python -m scripts.smoke.smoke_qa` |
+| Regulation RAG | No | `python -m scripts.check_rag --questions eval/regulation_questions.nd254.jsonl` |
+| Speech WER, OCR/VLM comparison | Local models (ASR, OCR, VLM), no API LLM | `scripts/measure_wer.py`, `scripts/compare_ocr.py`, runbook [`notebooks/asr_ocr_compare.md`](notebooks/asr_ocr_compare.md) |
+| Supabase FileStore | No | `python -m scripts.smoke.smoke_supabase` (one fake invoice, tax ID 99…) |
 
 Photo reading results (RTX 4050 6 GB, Qwen2-VL-2B bf16): tax ID, number, subtotal, VAT, total and date 10/10; symbol 9/10; 16 s per photo. The model comparison table is in [`notebooks/asr_ocr_compare.md`](notebooks/asr_ocr_compare.md).
 
-### Offline evaluation (phase 4a, no LLM)
+### No LLM: one component at a time, repeatable results (phase 4a)
 
 ```powershell
 .\.venv\Scripts\python -m eval.run_eval invoices   # 200 fake invoices, XML and text-layer PDF
@@ -273,7 +285,7 @@ The extra 26% in `G_default` are the 52 clean invoices above the 5,000,000 VND a
 
 `RAG_MIN_SCORE` stays 0.7: reranker scores split into about 0.99 and below 0.06, so every threshold from 0.3 to 0.9 keeps 98% of in-scope answers and refuses all 8 out-of-scope questions. Those 8 are far from invoices (traffic, wages, passports); questions close to the topic but not covered by the decree are still missing. Type `b` (6 questions) is the weak spot: graph retrieval (proposal section 12.2) targets it.
 
-**Regulation graph and `R4_graphrag` (2026-12-18).** `core/reg_graph.py` builds the graph from the index with a parser: 6 documents, 73 articles, 409 clauses; 107 reference edges (39 from TT 91 to NĐ 254), 6 replacement edges. `R4_graphrag` takes the hybrid candidates, adds the clauses one reference away from the top 10, then reranks. New questions in `eval/regulation_questions.nd254_b.jsonl`: 18 type `b` (11 linked by a reference, 7 only on the same topic) and 6 that depend on the effective date. Raw results: `eval/baselines/rag-r4-nd254-20261218-0115.json`, `eval/baselines/rag-r4-nd254b-20261218-0027.json`.
+**Regulation graph and `R4_graphrag` (2026-12-18, no LLM).** `core/reg_graph.py` builds the graph from the index with a parser: 6 documents, 73 articles, 409 clauses; 107 reference edges (39 from TT 91 to NĐ 254), 6 replacement edges. `R4_graphrag` takes the hybrid candidates, adds the clauses one reference away from the top 10, then reranks. New questions in `eval/regulation_questions.nd254_b.jsonl`: 18 type `b` (11 linked by a reference, 7 only on the same topic) and 6 that depend on the effective date. Raw results: `eval/baselines/rag-r4-nd254-20261218-0115.json`, `eval/baselines/rag-r4-nd254b-20261218-0027.json`.
 
 | Set | Mode | a hit@1 | a MRR | b hit@1 | b all articles in top 5 | date hit@1 |
 |---|---|---|---|---|---|---|
@@ -287,13 +299,14 @@ The extra 26% in `G_default` are the 52 clean invoices above the 5,000,000 VND a
 - The new `b` questions were written knowing the references and name both parts, so they are easier than real ones. The 6 date questions cannot separate the modes, since the index only holds documents still in force.
 - Where the graph can help on this corpus instead: attaching the referenced clause's text to a returned hit rather than making it compete for rank, and picking documents by the date that applies once the index holds documents no longer in force.
 
-### Evaluation with the real LLM (phase 4b)
+### LLM: the whole agent, results vary between runs (phase 4b)
 
 ```powershell
 $env:LOG_STDERR_LEVEL="WARNING"
 .\.venv\Scripts\python -m eval.run_eval sql   # 50 free questions on the demo ledger, S0_no_retry vs S1_retry
 .\.venv\Scripts\python -m eval.run_eval e2e   # 100 posting turns on a temporary ledger, simulated reviewer
 .\.venv\Scripts\python -m eval.run_eval sql --questions eval/sql_questions.holdout.jsonl --repeats 3   # 3 runs per question: pass^k, pass@k
+.\.venv\Scripts\python -m eval.run_eval qa --repeats 3   # answers to the 81 E1 regulation questions: citations, grounding, refusal
 ```
 
 A second held-out set, `eval/sql_questions.holdout2.jsonl` (30 questions), was kept sealed until the self-consistency run below, its first use; it is no longer unseen.

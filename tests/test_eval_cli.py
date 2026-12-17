@@ -23,6 +23,7 @@ def test_invoices_writes_json_and_table(monkeypatch, tmp_path, capsys):
     assert len(files) == 1
     data = json.loads(files[0].read_text(encoding="utf-8"))
     assert data["records"] == [REC_OK] and data["summary"]["xml"]["n"] == 1
+    assert data["uses_llm"] is False
 
 
 def test_rag_writes_tables(monkeypatch, tmp_path, capsys):
@@ -106,3 +107,11 @@ def test_e2e_uses_temp_ledger(monkeypatch, tmp_path):
     assert Path(s.files_dir).resolve().is_relative_to(tmp_path.resolve())
     assert captured["db"] == s.database_path and captured["servers"] == ["invoice", "ledger"]
     assert s.shop_tax_id == "9900000001"
+
+
+def test_qa_defaults_to_both_regulation_question_files():
+    from eval.run_eval import build_parser
+
+    args = build_parser().parse_args(["qa", "--repeats", "3"])
+    assert [p.name for p in args.questions] == ["regulation_questions.nd254.jsonl", "regulation_questions.nd254_b.jsonl"]
+    assert args.repeats == 3 and all(p.exists() for p in args.questions)

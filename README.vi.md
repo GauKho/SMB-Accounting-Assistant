@@ -233,17 +233,29 @@ Mỗi server là một tiến trình FastMCP stdio, agent mở cả ba lúc kh�
 
 ## Đánh giá
 
-| Đo | Lệnh |
-|---|---|
-| Đọc ảnh hóa đơn bằng VLM (10 ảnh giả, ngưỡng MST/số/tiền ≥ 9/10, ngày ≥ 8/10, ≤ 20 s/ảnh) | `$env:RUN_VLM_IT=1; .\.venv\Scripts\python -m pytest tests/test_vlm_it.py -s` |
-| Hỏi sổ với LLM thật (đúng tool, số khớp SQL) | `python -m scripts.smoke.smoke_qa` |
-| RAG quy định | `python -m scripts.check_rag --questions eval/regulation_questions.nd254.jsonl` |
-| WER giọng nói, so sánh OCR/VLM | `scripts/measure_wer.py`, `scripts/compare_ocr.py`, runbook [`notebooks/asr_ocr_compare.md`](notebooks/asr_ocr_compare.md) |
-| FileStore Supabase | `python -m scripts.smoke.smoke_supabase` (một hóa đơn giả MST 99…) |
+**Đọc nhanh: phần nào dùng LLM.** Cột "Dùng LLM" ở các bảng bên dưới theo quy ước này.
+
+| Loại | Gồm | Kết quả có lặp lại được không | Đọc số thế nào |
+|---|---|---|---|
+| **Không dùng LLM** | `eval.run_eval invoices`, `eval.run_eval rag` (E1), `scripts.check_rag` | Có: cùng đầu vào luôn ra cùng kết quả, chạy một lần là đủ | Chất lượng của một bộ phận (bộ đọc hóa đơn, luật kiểm tra, bộ tìm kiếm), không phải của câu trả lời cuối |
+| **Dùng LLM qua API** (`LLM_MODEL`) | `eval.run_eval sql` (E3), `eval.run_eval e2e`, `eval.run_eval qa`, `scripts.smoke.smoke_qa` | Không: model là model suy luận, `temperature=0` vẫn sinh khác nhau mỗi lần | Một lần chạy chỉ là một mẫu (30 câu có thể lệch 3–4 câu); chạy `--repeats 3`, đọc trung bình, pass^k (đúng mọi lần) và pass@k (đúng ít nhất một lần) |
+| **Dùng model chạy trên máy** (VLM đọc ảnh, ASR, OCR) | `tests/test_vlm_it.py`, `eval.run_eval invoices --images`, `scripts/measure_wer.py`, `scripts/compare_ocr.py` | Gần như có, nhưng phụ thuộc GPU và phiên bản model | Chất lượng đọc ảnh hoặc giọng nói, tách riêng khỏi LLM |
+
+Với câu hỏi quy định, LLM chen vào ba chỗ mà E1 không đo: chọn nhánh (`parse_intent` có đưa câu sang `hoi_quy_dinh` không), viết câu tìm kiếm gửi `search_rules` (và gọi mấy lần), viết câu trả lời (dẫn Điều nào). E1 đưa nguyên câu hỏi gốc vào bộ tìm kiếm, nên số E1 là chất lượng bộ tìm kiếm khi câu tìm kiếm tốt; `eval.run_eval qa` đo hành vi thật của agent. So `retr_recall` của `qa` (câu tìm kiếm do agent viết) với số E1 (câu hỏi gốc) để biết LLM giúp hay làm hại bước tìm kiếm; so `retr_recall` với `cite_recall` để biết câu trả lời bỏ sót gì đã tìm được.
+
+Từ 18/12/2026 mỗi file `eval/results/*.json` có trường `uses_llm`; các file trong `eval/baselines/` ghi trước ngày này thì xem cột "Dùng LLM" ở các bảng dưới.
+
+| Đo | Dùng LLM | Lệnh |
+|---|---|---|
+| Đọc ảnh hóa đơn bằng VLM (10 ảnh giả, ngưỡng MST/số/tiền ≥ 9/10, ngày ≥ 8/10, ≤ 20 s/ảnh) | Model trên máy (VLM), không gọi LLM qua API | `$env:RUN_VLM_IT=1; .\.venv\Scripts\python -m pytest tests/test_vlm_it.py -s` |
+| Hỏi sổ với LLM thật (đúng tool, số khớp SQL) | **Có** | `python -m scripts.smoke.smoke_qa` |
+| RAG quy định | Không | `python -m scripts.check_rag --questions eval/regulation_questions.nd254.jsonl` |
+| WER giọng nói, so sánh OCR/VLM | Model trên máy (ASR, OCR, VLM), không gọi LLM qua API | `scripts/measure_wer.py`, `scripts/compare_ocr.py`, runbook [`notebooks/asr_ocr_compare.md`](notebooks/asr_ocr_compare.md) |
+| FileStore Supabase | Không | `python -m scripts.smoke.smoke_supabase` (một hóa đơn giả MST 99…) |
 
 Kết quả đọc ảnh (RTX 4050 6 GB, Qwen2-VL-2B bf16): MST, số, trước thuế, thuế, tổng, ngày 10/10; ký hiệu 9/10; 16 giây mỗi ảnh. Bảng so sánh model ở [`notebooks/asr_ocr_compare.md`](notebooks/asr_ocr_compare.md).
 
-### Đánh giá không gọi LLM (phase 4a)
+### Không dùng LLM: đo từng bộ phận, kết quả lặp lại được (phase 4a)
 
 ```powershell
 .\.venv\Scripts\python -m eval.run_eval invoices   # 200 hóa đơn giả, XML và PDF có lớp chữ
@@ -273,7 +285,7 @@ Mỗi lần chạy in bảng Markdown và ghi `eval/results/<tên>-<giờ>.json`
 
 `RAG_MIN_SCORE` giữ 0,7: điểm reranker tách thành hai cụm, khoảng 0,99 và dưới 0,06, nên mọi ngưỡng từ 0,3 đến 0,9 đều giữ 98% câu trong phạm vi và từ chối cả 8 câu ngoài phạm vi. 8 câu này xa chủ đề hóa đơn (giao thông, lương, hộ chiếu); còn thiếu câu gần chủ đề mà nghị định không quy định. Loại `b` (6 câu) là điểm yếu: truy hồi theo graph (mục 12.2 của proposal) nhắm vào loại này.
 
-**Graph quy định và `R4_graphrag` (18/12/2026).** `core/reg_graph.py` dựng graph từ chỉ mục bằng parser: 6 văn bản, 73 Điều, 409 Khoản; 107 cạnh dẫn chiếu (39 từ TT 91 sang NĐ 254), 6 cạnh thay thế. `R4_graphrag` lấy ứng viên hybrid, thêm các Khoản cách một dẫn chiếu của 10 ứng viên đầu, rồi rerank. Bộ câu thêm `eval/regulation_questions.nd254_b.jsonl`: 18 câu `b` (11 có dẫn chiếu giữa hai Điều, 7 chỉ cùng chủ đề) và 6 câu theo ngày áp dụng. Kết quả gốc: `eval/baselines/rag-r4-nd254-20261218-0115.json`, `eval/baselines/rag-r4-nd254b-20261218-0027.json`.
+**Graph quy định và `R4_graphrag` (18/12/2026, không dùng LLM).** `core/reg_graph.py` dựng graph từ chỉ mục bằng parser: 6 văn bản, 73 Điều, 409 Khoản; 107 cạnh dẫn chiếu (39 từ TT 91 sang NĐ 254), 6 cạnh thay thế. `R4_graphrag` lấy ứng viên hybrid, thêm các Khoản cách một dẫn chiếu của 10 ứng viên đầu, rồi rerank. Bộ câu thêm `eval/regulation_questions.nd254_b.jsonl`: 18 câu `b` (11 có dẫn chiếu giữa hai Điều, 7 chỉ cùng chủ đề) và 6 câu theo ngày áp dụng. Kết quả gốc: `eval/baselines/rag-r4-nd254-20261218-0115.json`, `eval/baselines/rag-r4-nd254b-20261218-0027.json`.
 
 | Bộ câu | Chế độ | a hit@1 | a MRR | b hit@1 | b đủ các Điều trong top 5 | theo ngày hit@1 |
 |---|---|---|---|---|---|---|
@@ -287,13 +299,14 @@ Mỗi lần chạy in bảng Markdown và ghi `eval/results/<tên>-<giờ>.json`
 - Câu `b` mới được viết khi đã biết các dẫn chiếu và nêu rõ cả hai ý cần tìm, nên dễ hơn câu thật. 6 câu theo ngày chưa phân biệt được chế độ nào vì kho chỉ có văn bản còn hiệu lực.
 - Graph trên kho này có ích ở chỗ khác: gắn nội dung Khoản được dẫn chiếu vào kết quả trả về thay vì để nó tranh hạng, và chọn văn bản theo ngày áp dụng khi kho có cả văn bản đã hết hiệu lực.
 
-### Đánh giá với LLM thật (phase 4b)
+### Dùng LLM: đo cả agent, kết quả thay đổi giữa các lần chạy (phase 4b)
 
 ```powershell
 $env:LOG_STDERR_LEVEL="WARNING"
 .\.venv\Scripts\python -m eval.run_eval sql   # 50 câu hỏi tự do trên sổ demo, S0_no_retry so với S1_retry
 .\.venv\Scripts\python -m eval.run_eval e2e   # 100 lượt ghi sổ trên sổ tạm, người duyệt giả lập
 .\.venv\Scripts\python -m eval.run_eval sql --questions eval/sql_questions.holdout.jsonl --repeats 3   # mỗi câu 3 lần: pass^k, pass@k
+.\.venv\Scripts\python -m eval.run_eval qa --repeats 3   # câu trả lời cho 81 câu hỏi quy định E1: trích dẫn đúng, có căn cứ, từ chối
 ```
 
 Bộ câu kiểm tra thứ hai `eval/sql_questions.holdout2.jsonl` (30 câu) được để dành đến lần đo self-consistency bên dưới, là lần dùng đầu tiên; từ đó nó không còn là bộ chưa xem.

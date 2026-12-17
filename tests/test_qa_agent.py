@@ -138,6 +138,8 @@ async def test_qa_rules_answer_needs_citation(ledger_db):
                                           AIMessage(content="Không được tính chi phí.")], seen=[])
         res = await AgentQA(model, ledger_tools).answer("thiếu MST người mua?", [])
         assert res.tools_used == ["search_rules"] and res.outcome == "warn:NO_CITATION"
+        assert res.rule_queries == ["thiếu MST người mua"]
+        assert res.rule_hits == [{k: RULE_HIT[k] for k in ("van_ban", "dieu", "khoan")}]
 
 
 async def test_qa_has_no_write_tools(ledger_db):
@@ -223,3 +225,18 @@ async def test_check_reply_accepts_invoice_numbers_cited_as_is():
     out = [json.dumps({"entries": [{"invoice_number": "78804725", "total_amount": 36542000}], "total": 1})]
     reply = "Hóa đơn số 78804725, tổng 36.542.000 ₫."
     assert check_reply(reply, out, rules_called=False) == (reply, None)
+
+
+async def test_qa_reads_each_mcp_text_block_of_a_list_result(ledger_db):
+    """A real MCP tool returning a list sends one JSON text block per item; joined, they are not JSON."""
+    second = {**RULE_HIT, "dieu": "9", "chunk_id": "y"}
+    blocks = [{"type": "text", "text": json.dumps(h, ensure_ascii=False)} for h in (RULE_HIT, second)]
+    rules = StructuredTool.from_function(name="search_rules", description="search regulations",
+                                         func=lambda query, top_k=5: blocks)
+    async with _ledger_tools(ledger_db) as ledger_tools:
+        tools = [t for t in ledger_tools if t.name != "search_rules"] + [rules]
+        model = ScriptedChatModel(script=[call("search_rules", {"query": "thiếu MST người mua"}),
+                                          AIMessage(content="Không được tính chi phí.")], seen=[])
+        res = await AgentQA(model, tools).answer("thiếu MST người mua?", [])
+    assert [h["dieu"] for h in res.rule_hits] == ["Điều 10", "9"]
+    assert res.outcome == "warn:NO_CITATION"
