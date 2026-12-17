@@ -146,3 +146,21 @@ def test_reply_has_numbers():
     assert sqle.reply_has_numbers("Chiếm 37,1%.", [(37.0,)])
     assert not sqle.reply_has_numbers("Không có dữ liệu.", [(5,)])
     assert sqle.reply_has_numbers("Tháng 2026-11 cao nhất: 553.444.440 đồng", [("2026-11", 553444440)])
+
+
+def test_pass_k_counts_questions_right_in_every_run():
+    recs = [{"id": i, "mode": "S0_no_retry", "routed": True, "match": m, "attempts": 1, "error_code": None, "ms": 1}
+            for i, m in [("a", True), ("b", True), ("a", True), ("b", False)]]
+    s = sqle.summarize_sql(recs)["S0_no_retry"]
+    assert (s["k"], s["pass_all_k"], s["pass_any_k"], s["ex_acc"]) == (2, 0.5, 1.0, 0.75)
+
+
+@pytest.mark.skipif(not DEMO.exists(), reason="demo ledger not seeded")
+@pytest.mark.parametrize("path", ["eval/sql_questions.holdout.jsonl", "eval/sql_questions.holdout2.jsonl"])
+def test_holdout_files_run_on_demo_db(path):
+    rows = [json.loads(l) for l in Path(path).read_text(encoding="utf-8").splitlines() if l.strip()]
+    assert len(rows) == 30 and len({r["id"] for r in rows}) == 30
+    with sqlite3.connect(f"file:{DEMO}?mode=ro", uri=True) as conn:
+        for r in rows:
+            assert {"id", "question", "expected_sql", "ordered", "kind"} <= set(r), r["id"]
+            assert conn.execute(r["expected_sql"]).fetchall()[0][0] is not None, r["id"]

@@ -279,7 +279,10 @@ The extra 26% in `G_default` are the 52 clean invoices above the 5,000,000 VND a
 $env:LOG_STDERR_LEVEL="WARNING"
 .\.venv\Scripts\python -m eval.run_eval sql   # 50 free questions on the demo ledger, S0_no_retry vs S1_retry
 .\.venv\Scripts\python -m eval.run_eval e2e   # 100 posting turns on a temporary ledger, simulated reviewer
+.\.venv\Scripts\python -m eval.run_eval sql --questions eval/sql_questions.holdout.jsonl --repeats 3   # 3 runs per question: pass^k, pass@k
 ```
+
+A second held-out set, `eval/sql_questions.holdout2.jsonl` (30 questions), is kept sealed: not run yet, to be used only when an independent measurement is needed after the first held-out set has been looked at for fixes.
 
 Each record is appended to a `*.partial.jsonl` file as it finishes, so a stopped run keeps what it measured. Runs of 17/12/2026, model `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning`, one run per question. "Before" is the first run; "after" is the run after three prompt fixes; "after round 2" is the run after the item-question and category fixes (below). Raw results are kept in `eval/baselines/` (before: `sql-20261217-0209.rescored.json`, `e2e-20261217-0225.json`; after: `sql-20261217-0353.json`, `e2e-20261217-0301.json`; after round 2: `sql-20261217-1308.json`, `e2e-20261217-1209.json`).
 

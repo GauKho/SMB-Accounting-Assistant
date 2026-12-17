@@ -76,9 +76,10 @@ def _rag_tables(summary: dict) -> str:
 
 def _sql_tables(summary: dict) -> str:
     return _table(["mode", "n", "routed to gen_sql", "EX (all)", "EX (routed)", "answer ok", "mean attempts", "errors",
-                   "ms mean", "ms p95"],
+                   "ms mean", "ms p95", "k", "pass^k", "pass@k"],
                   [[m, v["n"], v["routed"], v["ex_acc"], v["ex_acc_routed"], v["answer_ok"], v["mean_attempts"],
-                    json.dumps(v["errors"]), v["ms_mean"], v["ms_p95"]] for m, v in summary.items()])
+                    json.dumps(v["errors"]), v["ms_mean"], v["ms_p95"], v["k"], v["pass_all_k"], v["pass_any_k"]]
+                   for m, v in summary.items()])
 
 
 def _e2e_tables(summary: dict) -> str:
@@ -106,12 +107,16 @@ async def _run_sql(args) -> tuple[list[dict], str | None]:
     partial = _appender(args.out_dir / f"sql-{datetime.now():%Y%m%d-%H%M}.partial.jsonl")
     async with open_session(s, ["ledger"]) as session:
         for mode in args.modes:
-            got, stopped = await run_sql_eval(session, questions, args.db, date.today(), mode,
-                                              on_record=partial)
-            records += got
-            if stopped:
-                break
-    return records, stopped
+            for rep in range(args.repeats):
+                def on_record(rec, rep=rep):
+                    rec["rep"] = rep  # same dict as in `got`
+                    partial(rec)
+                got, stopped = await run_sql_eval(session, questions, args.db, date.today(), mode,
+                                                  on_record=on_record)
+                records += got
+                if stopped:
+                    return records, stopped
+    return records, None
 
 
 async def _run_e2e(args) -> tuple[list[dict], str | None, Path]:
@@ -168,6 +173,7 @@ def build_parser() -> argparse.ArgumentParser:
     sq.add_argument("--questions", type=Path, default=Path("eval/sql_questions.jsonl"))
     sq.add_argument("--modes", type=_sql_modes, default=list(SQL_MODES))
     sq.add_argument("--limit", type=int, default=None)
+    sq.add_argument("--repeats", type=int, default=1, help="runs per question and mode, for pass^k")
     sq.add_argument("--out-dir", type=Path, default=argparse.SUPPRESS)
     ee = sub.add_parser("e2e", help="posting turns through the real agent (LLM) on a temporary ledger")
     ee.add_argument("--src", type=Path, default=Path("data/synth_invoices"))

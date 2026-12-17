@@ -279,7 +279,10 @@ Mỗi lần chạy in bảng Markdown và ghi `eval/results/<tên>-<giờ>.json`
 $env:LOG_STDERR_LEVEL="WARNING"
 .\.venv\Scripts\python -m eval.run_eval sql   # 50 câu hỏi tự do trên sổ demo, S0_no_retry so với S1_retry
 .\.venv\Scripts\python -m eval.run_eval e2e   # 100 lượt ghi sổ trên sổ tạm, người duyệt giả lập
+.\.venv\Scripts\python -m eval.run_eval sql --questions eval/sql_questions.holdout.jsonl --repeats 3   # mỗi câu 3 lần: pass^k, pass@k
 ```
+
+Bộ câu kiểm tra thứ hai `eval/sql_questions.holdout2.jsonl` (30 câu) đang để dành: chưa chạy, chỉ dùng khi cần một lần đo độc lập sau khi bộ thứ nhất đã bị xem lỗi để sửa.
 
 Mỗi câu xong được ghi ngay vào file `*.partial.jsonl`, nên lần chạy bị dừng giữa chừng vẫn giữ phần đã đo. Các lần chạy ngày 17/12/2026, model `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning`, mỗi câu chạy một lần. "Trước" là lần chạy đầu; "sau" là lần chạy sau ba sửa prompt; "sau vòng 2" là lần chạy sau sửa câu mặt hàng và phân loại danh mục (bên dưới). Kết quả gốc lưu ở `eval/baselines/` (trước: `sql-20261217-0209.rescored.json`, `e2e-20261217-0225.json`; sau: `sql-20261217-0353.json`, `e2e-20261217-0301.json`; sau vòng 2: `sql-20261217-1308.json`, `e2e-20261217-1209.json`).
 

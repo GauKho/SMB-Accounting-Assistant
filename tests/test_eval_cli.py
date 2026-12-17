@@ -78,6 +78,10 @@ def test_sql_subcommand_modes(monkeypatch, tmp_path, capsys):
                  encoding="utf-8")
     code = cli.main(["sql", "--db", str(db), "--questions", str(q), "--out-dir", str(tmp_path)])
     assert code == 0 and seen == ["S0_no_retry", "S1_retry"]
+    seen.clear()
+    assert cli.main(["sql", "--db", str(db), "--questions", str(q), "--out-dir", str(tmp_path), "--modes", "S1_retry",
+                     "--repeats", "3"]) == 0
+    assert seen == ["S1_retry"] * 3
     assert "| mode |" in capsys.readouterr().out
     assert len(list(tmp_path.glob("sql-*.json"))) == 1
 

@@ -141,6 +141,10 @@ def summarize_sql(records: list[dict]) -> dict:
         rs = [r for r in records if r["mode"] == mode]
         routed = [r for r in rs if r["routed"]]
         ms = sorted(r["ms"] for r in rs if r["ms"] is not None)
+        by_q: dict = {}
+        for r in rs:
+            by_q.setdefault(r["id"], []).append(r["match"])
+        k = min((len(v) for v in by_q.values()), default=0)
         errors: dict = {}
         for r in rs:
             if r["error_code"]:
@@ -155,5 +159,9 @@ def summarize_sql(records: list[dict]) -> dict:
             "errors": errors,
             "ms_mean": _mean(ms),
             "ms_p95": ms[min(len(ms) - 1, int(0.95 * len(ms)))] if ms else None,
+            # pass^k: right in every run of the question; pass@k: right in at least one (first k runs each)
+            "k": k,
+            "pass_all_k": _mean([float(all(v[:k])) for v in by_q.values()]),
+            "pass_any_k": _mean([float(any(v[:k])) for v in by_q.values()]),
         }
     return out
