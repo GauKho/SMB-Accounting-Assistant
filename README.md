@@ -273,6 +273,20 @@ The extra 26% in `G_default` are the 52 clean invoices above the 5,000,000 VND a
 
 `RAG_MIN_SCORE` stays 0.7: reranker scores split into about 0.99 and below 0.06, so every threshold from 0.3 to 0.9 keeps 98% of in-scope answers and refuses all 8 out-of-scope questions. Those 8 are far from invoices (traffic, wages, passports); questions close to the topic but not covered by the decree are still missing. Type `b` (6 questions) is the weak spot: graph retrieval (proposal section 12.2) targets it.
 
+**Regulation graph and `R4_graphrag` (2026-12-18).** `core/reg_graph.py` builds the graph from the index with a parser: 6 documents, 73 articles, 409 clauses; 107 reference edges (39 from TT 91 to NĐ 254), 6 replacement edges. `R4_graphrag` takes the hybrid candidates, adds the clauses one reference away from the top 10, then reranks. New questions in `eval/regulation_questions.nd254_b.jsonl`: 18 type `b` (11 linked by a reference, 7 only on the same topic) and 6 that depend on the effective date. Raw results: `eval/baselines/rag-r4-nd254-20261218-0115.json`, `eval/baselines/rag-r4-nd254b-20261218-0027.json`.
+
+| Set | Mode | a hit@1 | a MRR | b hit@1 | b all articles in top 5 | date hit@1 |
+|---|---|---|---|---|---|---|
+| original (57) | `R3r_hybrid_rerank` | 0.95 | 0.98 | 0.50 | 0.67 | – |
+| original (57) | `R4_graphrag` | 0.95 | 0.98 | 0.50 | 0.67 | – |
+| new (24) | `R3r_hybrid_rerank` | – | – | 0.72 | 0.78 | 1.00 |
+| new (24) | `R4_graphrag` | – | – | 0.72 | 0.78 | 1.00 |
+
+- R4 changes nothing: the top 5 equals R3r's on 80 of 81 questions; the other one (q20, out of scope) differs only at position 5. It does not hurt type `a`, so no router is needed; it does not help type `b` either, so `search_rules` stays on R3r.
+- Why: R4 adds 1–9 clauses per question, but the reranker puts them at rank 11 or lower. With 2 documents and 409 chunks, the article needed is already among the ~30 hybrid candidates; type `b` misses come from the reranker placing the second article at rank 6–12, not from missing candidates.
+- The new `b` questions were written knowing the references and name both parts, so they are easier than real ones. The 6 date questions cannot separate the modes, since the index only holds documents still in force.
+- Where the graph can help on this corpus instead: attaching the referenced clause's text to a returned hit rather than making it compete for rank, and picking documents by the date that applies once the index holds documents no longer in force.
+
 ### Evaluation with the real LLM (phase 4b)
 
 ```powershell

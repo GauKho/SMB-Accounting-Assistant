@@ -273,6 +273,20 @@ Mỗi lần chạy in bảng Markdown và ghi `eval/results/<tên>-<giờ>.json`
 
 `RAG_MIN_SCORE` giữ 0,7: điểm reranker tách thành hai cụm, khoảng 0,99 và dưới 0,06, nên mọi ngưỡng từ 0,3 đến 0,9 đều giữ 98% câu trong phạm vi và từ chối cả 8 câu ngoài phạm vi. 8 câu này xa chủ đề hóa đơn (giao thông, lương, hộ chiếu); còn thiếu câu gần chủ đề mà nghị định không quy định. Loại `b` (6 câu) là điểm yếu: truy hồi theo graph (mục 12.2 của proposal) nhắm vào loại này.
 
+**Graph quy định và `R4_graphrag` (18/12/2026).** `core/reg_graph.py` dựng graph từ chỉ mục bằng parser: 6 văn bản, 73 Điều, 409 Khoản; 107 cạnh dẫn chiếu (39 từ TT 91 sang NĐ 254), 6 cạnh thay thế. `R4_graphrag` lấy ứng viên hybrid, thêm các Khoản cách một dẫn chiếu của 10 ứng viên đầu, rồi rerank. Bộ câu thêm `eval/regulation_questions.nd254_b.jsonl`: 18 câu `b` (11 có dẫn chiếu giữa hai Điều, 7 chỉ cùng chủ đề) và 6 câu theo ngày áp dụng. Kết quả gốc: `eval/baselines/rag-r4-nd254-20261218-0115.json`, `eval/baselines/rag-r4-nd254b-20261218-0027.json`.
+
+| Bộ câu | Chế độ | a hit@1 | a MRR | b hit@1 | b đủ các Điều trong top 5 | theo ngày hit@1 |
+|---|---|---|---|---|---|---|
+| cũ (57 câu) | `R3r_hybrid_rerank` | 0,95 | 0,98 | 0,50 | 0,67 | – |
+| cũ (57 câu) | `R4_graphrag` | 0,95 | 0,98 | 0,50 | 0,67 | – |
+| mới (24 câu) | `R3r_hybrid_rerank` | – | – | 0,72 | 0,78 | 1,00 |
+| mới (24 câu) | `R4_graphrag` | – | – | 0,72 | 0,78 | 1,00 |
+
+- R4 không đổi kết quả: top 5 giống R3r ở 80/81 câu; câu còn lại (q20, ngoài phạm vi) chỉ khác ở vị trí 5. Không làm hại loại `a`, nên không cần bộ định tuyến; cũng không giúp loại `b`, nên `search_rules` vẫn dùng R3r.
+- Lý do: R4 thêm 1–9 Khoản mỗi câu, nhưng reranker xếp chúng từ hạng 11 trở xuống. Với kho 2 văn bản, 409 đoạn, Điều cần tìm đã nằm sẵn trong khoảng 30 ứng viên hybrid; câu `b` trượt vì reranker xếp Điều thứ hai ở hạng 6–12, không phải vì thiếu ứng viên.
+- Câu `b` mới được viết khi đã biết các dẫn chiếu và nêu rõ cả hai ý cần tìm, nên dễ hơn câu thật. 6 câu theo ngày chưa phân biệt được chế độ nào vì kho chỉ có văn bản còn hiệu lực.
+- Graph trên kho này có ích ở chỗ khác: gắn nội dung Khoản được dẫn chiếu vào kết quả trả về thay vì để nó tranh hạng, và chọn văn bản theo ngày áp dụng khi kho có cả văn bản đã hết hiệu lực.
+
 ### Đánh giá với LLM thật (phase 4b)
 
 ```powershell
