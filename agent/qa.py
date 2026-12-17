@@ -15,6 +15,7 @@ from langchain.agents.middleware.model_call_limit import ModelCallLimitExceededE
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from pydantic import BaseModel
 
+from agent.brain import fence
 from core.periods import DateRange
 
 PROMPT = (Path(__file__).parent / "prompts" / "qa_agent.md").read_text(encoding="utf-8")
@@ -121,8 +122,8 @@ def _text(content) -> str:
 
 
 def _message(question: str, periods: list[DateRange]) -> str:
-    lines = [f"- {p.text}: {p.date_from} đến {p.date_to}" for p in periods] or ["(không có: tính trên toàn bộ sổ)"]
-    return "<periods>\n" + "\n".join(lines) + "\n</periods>\n<question>\n" + question + "\n</question>"
+    lines = [f"- {fence(p.text)}: {p.date_from} đến {p.date_to}" for p in periods] or ["(không có: tính trên toàn bộ sổ)"]
+    return "<periods>\n" + "\n".join(lines) + "\n</periods>\n<question>\n" + fence(question) + "\n</question>"
 
 
 class AgentQA:
