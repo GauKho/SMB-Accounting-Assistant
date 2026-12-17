@@ -281,7 +281,7 @@ $env:LOG_STDERR_LEVEL="WARNING"
 .\.venv\Scripts\python -m eval.run_eval e2e   # 100 posting turns on a temporary ledger, simulated reviewer
 ```
 
-Each record is appended to a `*.partial.jsonl` file as it finishes, so a stopped run keeps what it measured. Runs of 17/12/2026, model `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning`, one run per question. "Before" is the first run; "after" is the run after three prompt fixes (below). Raw results are kept in `eval/baselines/` (before: `sql-20261217-0209.rescored.json`, `e2e-20261217-0225.json`; after: `sql-20261217-0353.json`, `e2e-20261217-0301.json`).
+Each record is appended to a `*.partial.jsonl` file as it finishes, so a stopped run keeps what it measured. Runs of 17/12/2026, model `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning`, one run per question. "Before" is the first run; "after" is the run after three prompt fixes; "after round 2" is the run after the item-question and category fixes (below). Raw results are kept in `eval/baselines/` (before: `sql-20261217-0209.rescored.json`, `e2e-20261217-0225.json`; after: `sql-20261217-0353.json`, `e2e-20261217-0301.json`; after round 2: `sql-20261217-1308.json`, `e2e-20261217-1209.json`).
 
 **Free questions (E3, `eval/sql_questions.jsonl`)**
 
@@ -293,6 +293,8 @@ Each record is appended to a `*.partial.jsonl` file as it finishes, so a stopped
 | `S1_retry` before | 44% | 28% | 64% | 52% | 38 s / 123 s |
 | `S0_no_retry` after | 84% | 66% | 79% | 70% | 32 s / 65 s |
 | `S1_retry` after | 82% | 60% | 73% | 66% | 31 s / 78 s |
+| `S0_no_retry` after round 2 | 82% | 74% | 90% | 74% | 32 s / 62 s |
+| `S1_retry` after round 2 | 82% | 72% | 88% | 74% | 39 s / 127 s |
 
 The three fixes:
 1. `parse_intent.md`: counting with a condition, averages, top N, the largest or smallest single invoice and money thresholds go to `truy_van_tu_do`. Before, all 10 counting and ranking questions went to `qa_agent`; after, 7–9 of them reach `gen_sql` and match.
@@ -300,8 +302,16 @@ The three fixes:
 3. `gen_sql.md`: ratio columns stay in 0..1 and are not `ROUND`ed (rounding turned 0.37 into 0).
 
 - Retry still adds nothing: on the 39 questions routed to SQL in both modes, S0 matches 31 and S1 29; the 6 questions where the modes disagree split 3/3, which is run-to-run noise.
-- What is left: item questions (5–6 of 13 match) — totals per item without `GROUP BY`, items joined to invoices so invoice amounts are counted once per line, `COUNT` where a quantity was asked.
-- The rules were written from this question set's failures, and there is no held-out set, so the "after" numbers are likely optimistic. The examples in the prompt were chosen not to repeat any eval question.
+- After those three fixes, item questions matched only 5 of 13: totals per item without `GROUP BY`, items joined to invoices so invoice amounts are counted once per line, `COUNT` where a quantity was asked.
+
+Round 2:
+4. `gen_sql.md`: item questions read only `v_invoice_items` (the view already has date, category and vendor); item money is `SUM(amount)`, quantity is `SUM(quantity)`; ranking, counting or thresholds per item use `GROUP BY description` with the threshold in `HAVING`; never `JOIN` `v_entries` with `v_invoice_items` (amounts get counted once per line); a question naming a category filters `category = 'code'`, not `LIKE` on the category name.
+5. `classify.md`: a short description of the categories that get confused: office supplies are office goods the business uses itself, even when the seller is an office-equipment company; goods purchased are goods bought for resale; premises rent covers rent and the fees that come with the rented space, and invoices from real-estate or building-management companies are not "other services". The prompt's examples (notebooks, file folders, parking fees...) do not repeat any item name in the eval invoices.
+
+- Item questions 5/13 → 7–8/13; SQL joining the two views dropped from 14 (both modes together) to 0. Routed questions matching 79%/73% → 90%/88%.
+- Retry still adds nothing: on the 40 questions routed to SQL in both modes, S0 matches 36 and S1 35.
+- What is left: s11 (premises rent as a share of spending) now filters the wrong code, `van_phong_pham`, in both modes and still `ROUND`s the ratio; "how many invoice lines have water charges" filters by category instead of item name; each mode still has 9 questions that never reach SQL (sent to `qa_agent`, read as a regulation question, or a period it cannot parse such as "6 tháng cuối năm 2026"). Three of those are item questions (laser ink, loading fees, tax consulting) that `parse_intent` sends to `truy_van_tong_hop`, so what remains for item questions is routing, not SQL.
+- The rules (both rounds) were written from this question set's failures, and there is no held-out set, so the "after" numbers are likely optimistic. The examples in the prompt were chosen not to repeat any eval question. Each question ran once, so a gap of a few points may be noise.
 - Grader fix: the first report counted "ratio not multiplied by 100" as a model error, but `gen_sql.md` asks for ratios in 0..1. `result_match` now accepts a 0..1 value for a percentage; rescoring the first run with it changed nothing (its two ratio misses were rounded to 0).
 
 **Posting end to end (100 invoices: 50 XML, 50 PDF; 49 clean after re-checking with today's date)**
@@ -310,10 +320,11 @@ The three fixes:
 |---|---|---|---|---|---|---|
 | before | 93% | 97% | 0% | 70% | 76% (35/46 written) | 9 s / 15 s |
 | after | 100% | 100% | 0% | 75% | 78% (38/49 written) | 8 s / 13 s |
+| after round 2 | 100% | 100% | 0% | 75% | 98% (48/49 written) | 10 s / 16 s |
 
 - Before, all 7 intent misses came from one wording, "hạch toán hóa đơn này giúp mình", read as an edit (`sua_ban_ghi`); `parse_intent.md` now names "hạch toán" for posting and requires an edit to say what changes. The review rate rises because those 5 invoices now reach the gate.
-- No faulty invoice was written in either run: the simulated reviewer rejected every faulty one at the review step.
-- Category is untouched by these fixes; misses are mostly office supplies (6) and premises rent (4). XML 68%, PDF 88%.
+- No faulty invoice was written in any of the three runs: the simulated reviewer rejected every faulty one at the review step.
+- The first three fixes did not touch category; misses then were mostly office supplies (6, filed as goods purchased) and premises rent (4, filed as other services), XML 68%, PDF 88%. After the `classify.md` fix (round 2) all 10 are right; one miss is left: an invoice with only "Phí bốc xếp" (loading fee) from a freight company filed as other services instead of transport. XML 96%, PDF 100%.
 
 ## Testing
 

@@ -281,7 +281,7 @@ $env:LOG_STDERR_LEVEL="WARNING"
 .\.venv\Scripts\python -m eval.run_eval e2e   # 100 lượt ghi sổ trên sổ tạm, người duyệt giả lập
 ```
 
-Mỗi câu xong được ghi ngay vào file `*.partial.jsonl`, nên lần chạy bị dừng giữa chừng vẫn giữ phần đã đo. Các lần chạy ngày 17/12/2026, model `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning`, mỗi câu chạy một lần. "Trước" là lần chạy đầu; "sau" là lần chạy sau ba sửa prompt (bên dưới). Kết quả gốc lưu ở `eval/baselines/` (trước: `sql-20261217-0209.rescored.json`, `e2e-20261217-0225.json`; sau: `sql-20261217-0353.json`, `e2e-20261217-0301.json`).
+Mỗi câu xong được ghi ngay vào file `*.partial.jsonl`, nên lần chạy bị dừng giữa chừng vẫn giữ phần đã đo. Các lần chạy ngày 17/12/2026, model `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning`, mỗi câu chạy một lần. "Trước" là lần chạy đầu; "sau" là lần chạy sau ba sửa prompt; "sau vòng 2" là lần chạy sau sửa câu mặt hàng và phân loại danh mục (bên dưới). Kết quả gốc lưu ở `eval/baselines/` (trước: `sql-20261217-0209.rescored.json`, `e2e-20261217-0225.json`; sau: `sql-20261217-0353.json`, `e2e-20261217-0301.json`; sau vòng 2: `sql-20261217-1308.json`, `e2e-20261217-1209.json`).
 
 **Câu hỏi tự do (E3, `eval/sql_questions.jsonl`)**
 
@@ -293,6 +293,8 @@ Mỗi câu xong được ghi ngay vào file `*.partial.jsonl`, nên lần chạy
 | `S1_retry` trước | 44% | 28% | 64% | 52% | 38 s / 123 s |
 | `S0_no_retry` sau | 84% | 66% | 79% | 70% | 32 s / 65 s |
 | `S1_retry` sau | 82% | 60% | 73% | 66% | 31 s / 78 s |
+| `S0_no_retry` sau vòng 2 | 82% | 74% | 90% | 74% | 32 s / 62 s |
+| `S1_retry` sau vòng 2 | 82% | 72% | 88% | 74% | 39 s / 127 s |
 
 Ba sửa:
 1. `parse_intent.md`: đếm theo điều kiện, trung bình, top N, hóa đơn lớn nhất/nhỏ nhất và ngưỡng tiền đi vào `truy_van_tu_do`. Trước đó cả 10 câu đếm/xếp hạng đi sang `qa_agent`; sau sửa 7–9 câu vào `gen_sql` và khớp.
@@ -300,8 +302,16 @@ Ba sửa:
 3. `gen_sql.md`: cột tỉ lệ giữ giá trị 0..1, không `ROUND` (làm tròn biến 0,37 thành 0).
 
 - Thử lại vẫn không giúp: trên 39 câu cả hai chế độ đều vào nhánh SQL, S0 khớp 31, S1 khớp 29; 6 câu hai chế độ cho kết quả khác nhau chia đều 3/3, tức là nhiễu giữa các lần chạy.
-- Còn lại: câu về mặt hàng (khớp 5–6/13) — tính tổng theo mặt hàng mà không `GROUP BY`, nối mặt hàng với hóa đơn nên tiền hóa đơn bị cộng lặp theo số dòng hàng, dùng `COUNT` khi câu hỏi hỏi số lượng.
-- Các luật được viết từ chính lỗi của bộ câu hỏi này và chưa có bộ câu hỏi riêng để kiểm tra, nên số "sau" có thể cao hơn thực tế. Ví dụ trong prompt được chọn để không trùng câu nào trong bộ eval.
+- Sau ba sửa đó, câu về mặt hàng chỉ khớp 5/13: tính tổng theo mặt hàng mà không `GROUP BY`, nối mặt hàng với hóa đơn nên tiền hóa đơn bị cộng lặp theo số dòng hàng, dùng `COUNT` khi câu hỏi hỏi số lượng.
+
+Vòng sửa 2:
+4. `gen_sql.md`: câu mặt hàng chỉ đọc `v_invoice_items` (view đã có ngày, danh mục, nhà cung cấp); tiền mặt hàng là `SUM(amount)`, số lượng là `SUM(quantity)`; xếp hạng, đếm, so ngưỡng theo mặt hàng thì `GROUP BY description`, ngưỡng đặt trong `HAVING`; không `JOIN` `v_entries` với `v_invoice_items` (cộng lặp tiền); câu nêu danh mục lọc `category = 'mã'`, không `LIKE` tên danh mục.
+5. `classify.md`: mô tả ngắn từng danh mục hay nhầm: văn phòng phẩm là đồ dùng văn phòng tự dùng, kể cả khi người bán là công ty thiết bị văn phòng; hàng hóa mua vào là hàng để bán lại; thuê mặt bằng gồm tiền thuê và các phí đi theo chỗ thuê, hóa đơn của công ty bất động sản/quản lý tòa nhà không phải dịch vụ khác. Ví dụ trong prompt (sổ tay, bìa hồ sơ, phí gửi xe...) không trùng tên hàng trong bộ hóa đơn eval.
+
+- Câu mặt hàng khớp 5/13 → 7–8/13; số câu SQL nối hai view giảm từ 14 (tính cả hai chế độ) xuống 0. Câu vào nhánh SQL khớp 79%/73% → 90%/88%.
+- Thử lại vẫn không giúp: trên 40 câu cả hai chế độ đều vào nhánh SQL, S0 khớp 36, S1 khớp 35.
+- Còn lại: câu s11 (thuê mặt bằng chiếm bao nhiêu phần trăm) giờ lọc sai mã `van_phong_pham` ở cả hai chế độ và vẫn `ROUND` tỉ lệ; câu "bao nhiêu dòng hóa đơn có tiền nước" lọc theo danh mục thay vì tên hàng; mỗi chế độ vẫn có 9 câu không vào nhánh SQL (đi `qa_agent`, bị hiểu là hỏi quy định, hoặc không hiểu khoảng thời gian như "6 tháng cuối năm 2026"); trong đó có 3 câu mặt hàng (mực in, phí bốc xếp, tư vấn thuế) bị `parse_intent` đưa sang `truy_van_tong_hop`, nên phần còn lại của câu mặt hàng là lỗi định tuyến chứ không còn là lỗi SQL.
+- Các luật (cả hai vòng) được viết từ chính lỗi của bộ câu hỏi này và chưa có bộ câu hỏi riêng để kiểm tra, nên số "sau" có thể cao hơn thực tế. Ví dụ trong prompt được chọn để không trùng câu nào trong bộ eval. Mỗi câu chỉ chạy một lần, nên chênh lệch vài điểm % có thể chỉ là nhiễu.
 - Sửa bộ chấm: báo cáo đầu tính "tỉ lệ không nhân 100" là lỗi của model, nhưng `gen_sql.md` yêu cầu tỉ lệ từ 0 đến 1. `result_match` giờ chấp nhận giá trị 0..1 cho đáp án phần trăm; chấm lại lần chạy đầu không đổi kết quả (hai câu tỉ lệ sai vì bị làm tròn thành 0).
 
 **Ghi sổ đầu-cuối (100 hóa đơn: 50 XML, 50 PDF; 49 hóa đơn sạch khi kiểm lại theo ngày chạy)**
@@ -310,10 +320,11 @@ Ba sửa:
 |---|---|---|---|---|---|---|
 | trước | 93% | 97% | 0% | 70% | 76% (35/46 bút toán đã ghi) | 9 s / 15 s |
 | sau | 100% | 100% | 0% | 75% | 78% (38/49 bút toán đã ghi) | 8 s / 13 s |
+| sau vòng 2 | 100% | 100% | 0% | 75% | 98% (48/49 bút toán đã ghi) | 10 s / 16 s |
 
 - Trước khi sửa, cả 7 lượt hiểu sai lệnh đều từ một cách nói, "hạch toán hóa đơn này giúp mình", bị hiểu thành sửa bút toán (`sua_ban_ghi`); `parse_intent.md` giờ ghi rõ "hạch toán" là ghi sổ và lệnh sửa phải nói đổi gì. Tỉ lệ phải duyệt tăng vì 5 hóa đơn đó giờ đi tới bước gate.
-- Cả hai lần chạy đều không ghi hóa đơn lỗi nào: người duyệt giả lập từ chối mọi hóa đơn lỗi ở bước duyệt.
-- Phân loại danh mục không nằm trong các sửa này; sai nhiều nhất ở văn phòng phẩm (6) và thuê mặt bằng (4). XML 68%, PDF 88%.
+- Cả ba lần chạy đều không ghi hóa đơn lỗi nào: người duyệt giả lập từ chối mọi hóa đơn lỗi ở bước duyệt.
+- Ba sửa đầu không đụng tới phân loại danh mục; khi đó sai nhiều nhất ở văn phòng phẩm (6, thành hàng hóa mua vào) và thuê mặt bằng (4, thành dịch vụ khác), XML 68%, PDF 88%. Sau sửa `classify.md` (vòng 2) cả 10 lượt đó đúng; còn 1 lượt sai: hóa đơn chỉ có "Phí bốc xếp" của công ty giao nhận bị xếp vào dịch vụ khác thay vì vận chuyển. XML 96%, PDF 100%.
 
 ## Kiểm thử
 

@@ -14,7 +14,10 @@ Quy tắc:
 - Chỉ một câu SELECT (được dùng WITH, UNION, subquery). Không INSERT/UPDATE/DELETE/DROP/PRAGMA/ATTACH.
 - Đặt alias tiếng Việt không dấu cho mọi cột tính toán. Cột tiền kết thúc bằng _dong: _dong phải là phần cuối cùng của tên (tong_chi_thang_nay_dong đúng; tong_chi_dong_thang_nay sai). Cột tỉ lệ kết thúc bằng _ti_le, giá trị từ 0 đến 1 (ví dụ phan_tram_ti_le), không nhân 100.
 - Lọc tên mặt hàng (description) hoặc nhà cung cấp (vendor) bằng LIKE '%từ khóa%' với từ khóa chính trong câu hỏi, không dùng = (tên trong sổ dài hơn và viết hoa khác câu hỏi).
-- Câu hỏi về mặt hàng (tên hàng, số lượng, đơn giá, số mặt hàng) dùng v_invoice_items; đếm mặt hàng là đếm description, không phải đếm hóa đơn.
+- Câu hỏi về mặt hàng (tên hàng, số lượng, đơn giá, số mặt hàng) chỉ đọc v_invoice_items. View này đã có entry_date, category, vendor nên không cần JOIN. Tiền của mặt hàng là SUM(amount); số lượng đã mua là SUM(quantity), không phải COUNT(*).
+- Xếp hạng, đếm hay so ngưỡng theo mặt hàng (mặt hàng nào nhiều nhất, N mặt hàng rẻ nhất, mấy mặt hàng vượt X đồng): GROUP BY description rồi SUM(amount); ngưỡng tiền của mặt hàng đặt trong HAVING. Đếm mặt hàng là đếm description khác nhau, không đếm hóa đơn hay dòng hàng.
+- Không JOIN v_entries với v_invoice_items: một hóa đơn có nhiều dòng hàng nên total_amount, subtotal, vat_amount của v_entries bị cộng lặp theo số dòng. Câu hỏi về hóa đơn, danh mục, nhà cung cấp chỉ đọc v_entries; nếu cần lọc hóa đơn theo mặt hàng thì dùng id IN (SELECT entry_id FROM v_invoice_items WHERE ...).
+- Câu hỏi nêu danh mục thì lọc category = 'mã danh mục' (mã là tên danh mục không dấu nối bằng _, ví dụ vận chuyển → van_chuyen); không LIKE tên danh mục trên description hay vendor.
 - Tỉ lệ để nguyên số thập phân 0..1: không ROUND cột _ti_le (ROUND làm 0,37 thành 0).
 - Tiền là số nguyên đồng. Ngày dạng YYYY-MM-DD; tháng lấy bằng substr(entry_date, 1, 7).
 - Sắp xếp kết quả cho dễ đọc; không quá 200 dòng.
