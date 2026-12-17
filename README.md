@@ -314,6 +314,23 @@ Round 2:
 - The rules (both rounds) were written from this question set's failures, and there is no held-out set, so the "after" numbers are likely optimistic. The examples in the prompt were chosen not to repeat any eval question. Each question ran once, so a gap of a few points may be noise.
 - Grader fix: the first report counted "ratio not multiplied by 100" as a model error, but `gen_sql.md` asks for ratios in 0..1. `result_match` now accepts a 0..1 value for a percentage; rescoring the first run with it changed nothing (its two ratio misses were rounded to 0).
 
+**Held-out questions (`eval/sql_questions.holdout.jsonl`, 30 questions) and round 3**
+
+30 new questions, the same 5 kinds as the original set but other periods, items, vendors and wording, written after round 2. Their failures are not used to write rules: round 3 fixes only what was left on the original set, and this set only measures. One exception to know: h21 ("6 tháng đầu năm 2026") was written knowing the period parser could not read "6 tháng cuối năm" (s09 of the original set). Raw results: `eval/baselines/sql-holdout-20261217-1618.json` (before round 3), `sql-holdout-20261217-1650.json` (after round 3).
+
+| Mode | Routed to `gen_sql` | Result matches (all 30) | Result matches (routed) | Answer has the numbers | Mean / p95 time |
+|---|---|---|---|---|---|
+| `S0_no_retry` before round 3 | 83% | 60% | 72% | 43% | 43 s / 136 s |
+| `S1_retry` before round 3 | 70% | 50% | 71% | 57% | 39 s / 67 s |
+| `S0_no_retry` after round 3 | 87% | 60% | 69% | 70% | 30 s / 64 s |
+| `S1_retry` after round 3 | 83% | 70% | 84% | 70% | 33 s / 72 s |
+
+- With the same prompts (after round 2) the original set matches 74%/72% and the held-out set 60%/50%: the original set overstates accuracy by about 15–20 points, as feared, since its rules were written from its own failures.
+- Round 3 (from original-set failures): `core/periods.py` reads "6 tháng đầu/cuối năm" and "nửa đầu/cuối năm" (first/second half of the year) and drops the prefixes "trong", "cả", "mỗi tháng" ("mỗi tháng năm 2026" = the year 2026); `parse_intent.md` sends totals, quantities or prices of one named item, sums over several categories and per-category averages to `truy_van_tu_do`, and a question computing tax already in the ledger is not a regulation question; `gen_sql.md` has a table of everyday names → category codes, ratios divide the same money column, and a named item is filtered by item name rather than its whole category; the `vat_rate` column note says NULL means not subject to VAT (KCT).
+- After round 3: S1 50% → 70%, S0 stays at 60%; answers with the numbers 43%/57% → 70%/70%. Results swing a lot: in S0, 8 questions went from wrong to right and 8 from right to wrong. S0 loses mostly to SQL syntax errors (a missing parenthesis or `FROM`; 3 of its 4 ratio misses) with no retry; S1 recovers them. One question (h09, a share of invoice count) was computed on money, possibly because of the new "same money column" rule.
+- On the held-out set, retry (S1) beats S0 for the first time after round 3 (70% vs 60%), but with 30 questions run once a 3-question gap may still be noise.
+- The original set has not been re-measured after round 3: that run was stopped for low memory after 13 of 100 records.
+
 **Posting end to end (100 invoices: 50 XML, 50 PDF; 49 clean after re-checking with today's date)**
 
 | Run | Intent right | Task success | Written wrong without asking | Sent to review | Category right | Mean / p95 time |

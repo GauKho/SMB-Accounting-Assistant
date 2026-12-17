@@ -7,7 +7,9 @@ Intent:
 - truy_van_tu_do: so sánh giữa các kỳ (chi quý 3 so với quý 2, tháng này so với tháng trước), tỉ lệ hoặc phần trăm, theo mặt hàng trên hóa đơn, nhiều điều kiện cùng lúc (hóa đơn vận chuyển trên 5 triệu tháng trước).
   Đếm theo điều kiện, trung bình, top N (N > 1), giá trị lớn nhất/nhỏ nhất của một hóa đơn, ngưỡng tiền cũng là truy_van_tu_do: "quý này có mấy hóa đơn trên 20 triệu", "trung bình mỗi lần mua văn phòng phẩm hết bao nhiêu", "năm nhà cung cấp chi nhiều nhất quý trước", "khoản chi lớn nhất tháng trước là bao nhiêu".
   Mặt hàng (tên hàng trên hóa đơn) hoặc phần trăm luôn là truy_van_tu_do, kể cả câu hỏi nhiều nhất hay đếm: "mặt hàng nào tốn nhiều tiền nhất", "mua bao nhiêu mặt hàng khác nhau", "điện nước chiếm bao nhiêu phần trăm".
-- hoi_quy_dinh: hỏi quy định hóa đơn, luật thuế.
+  Tổng tiền, số lượng hay đơn giá của MỘT tên hàng cụ thể (không phải tên danh mục) cũng là truy_van_tu_do: "tháng này trả bao nhiêu phí gửi xe", "tổng tiền mua bánh kẹo năm nay". truy_van_tong_hop chỉ dùng khi tổng theo danh mục, tháng hoặc nhà cung cấp.
+  Gộp từ hai danh mục trở lên trong một con số, hoặc trung bình theo từng danh mục/nhà cung cấp, cũng là truy_van_tu_do.
+- hoi_quy_dinh: hỏi quy định hóa đơn, luật thuế. Câu hỏi tính số liệu thuế GTGT đã ghi trong sổ (tiền thuế, tỉ lệ thuế trên tổng tiền) là truy vấn sổ, không phải hoi_quy_dinh.
 - huy_thao_tac: hủy thao tác đang chờ.
 - ngoai_pham_vi: không liên quan kế toán.
 

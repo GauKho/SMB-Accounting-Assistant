@@ -40,6 +40,7 @@ def _dm(text: str, default_year: int) -> date | None:
 
 def _range(text: str, today: date) -> tuple[date, date] | None:
     t, y = fold_text(text), today.year
+    t = re.sub(r"^(?:trong|ca|moi thang|cac thang)\s+(?=nam|thang|quy)", "", t)  # "mỗi tháng năm 2026" = the year
     if t == "hom nay":
         return today, today
     if t == "hom qua":
@@ -74,6 +75,9 @@ def _range(text: str, today: date) -> tuple[date, date] | None:
         return date(y, 1, 1), date(y, 12, 31)
     if t in ("nam ngoai", "nam truoc"):
         return date(y - 1, 1, 1), date(y - 1, 12, 31)
+    if m := re.fullmatch(r"(?:6 thang|nua) (dau|cuoi) nam(?: (nay|\d{4}))?", t):
+        year = int(m[2]) if m[2] and m[2] != "nay" else y
+        return (date(year, 1, 1), date(year, 6, 30)) if m[1] == "dau" else (date(year, 7, 1), date(year, 12, 31))
     if m := re.fullmatch(r"nam (\d{4})", t):
         return date(int(m[1]), 1, 1), date(int(m[1]), 12, 31)
     if m := re.fullmatch(r"(\d{1,3}) ngay (?:qua|gan day)", t):

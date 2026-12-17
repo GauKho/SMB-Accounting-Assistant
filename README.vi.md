@@ -314,6 +314,23 @@ Vòng sửa 2:
 - Các luật (cả hai vòng) được viết từ chính lỗi của bộ câu hỏi này và chưa có bộ câu hỏi riêng để kiểm tra, nên số "sau" có thể cao hơn thực tế. Ví dụ trong prompt được chọn để không trùng câu nào trong bộ eval. Mỗi câu chỉ chạy một lần, nên chênh lệch vài điểm % có thể chỉ là nhiễu.
 - Sửa bộ chấm: báo cáo đầu tính "tỉ lệ không nhân 100" là lỗi của model, nhưng `gen_sql.md` yêu cầu tỉ lệ từ 0 đến 1. `result_match` giờ chấp nhận giá trị 0..1 cho đáp án phần trăm; chấm lại lần chạy đầu không đổi kết quả (hai câu tỉ lệ sai vì bị làm tròn thành 0).
 
+**Bộ câu kiểm tra riêng (`eval/sql_questions.holdout.jsonl`, 30 câu) và vòng sửa 3**
+
+30 câu mới, cùng 5 loại như bộ cũ nhưng khác kỳ, mặt hàng, nhà cung cấp và cách hỏi, viết sau vòng 2. Lỗi của bộ này không được dùng để viết luật: vòng 3 chỉ sửa theo lỗi còn lại của bộ cũ, bộ này chỉ để đo. Ngoại lệ cần biết: câu h21 ("6 tháng đầu năm 2026") được viết khi đã biết bộ hiểu khoảng thời gian chưa đọc được "6 tháng cuối năm" (s09 của bộ cũ). Kết quả gốc: `eval/baselines/sql-holdout-20261217-1618.json` (trước vòng 3), `sql-holdout-20261217-1650.json` (sau vòng 3).
+
+| Chế độ | Vào nhánh `gen_sql` | Kết quả khớp (cả 30) | Kết quả khớp (câu vào nhánh SQL) | Câu trả lời đủ số liệu | Thời gian TB / p95 |
+|---|---|---|---|---|---|
+| `S0_no_retry` trước vòng 3 | 83% | 60% | 72% | 43% | 43 s / 136 s |
+| `S1_retry` trước vòng 3 | 70% | 50% | 71% | 57% | 39 s / 67 s |
+| `S0_no_retry` sau vòng 3 | 87% | 60% | 69% | 70% | 30 s / 64 s |
+| `S1_retry` sau vòng 3 | 83% | 70% | 84% | 70% | 33 s / 72 s |
+
+- Với cùng prompt (sau vòng 2), bộ cũ khớp 74%/72% còn bộ mới 60%/50%: số đo trên bộ cũ cao hơn thực tế khoảng 15–20 điểm, đúng như đã lo vì luật được viết từ lỗi của chính bộ đó.
+- Vòng sửa 3 (theo lỗi bộ cũ): `core/periods.py` đọc được "6 tháng đầu/cuối năm", "nửa đầu/cuối năm" và bỏ tiền tố "trong", "cả", "mỗi tháng" ("mỗi tháng năm 2026" = năm 2026); `parse_intent.md` đưa tổng tiền/số lượng/đơn giá của một tên hàng cụ thể, gộp nhiều danh mục và trung bình theo danh mục vào `truy_van_tu_do`, câu tính tiền thuế trong sổ không phải hỏi quy định; `gen_sql.md` có bảng tên thường gọi → mã danh mục, tỉ lệ chia cùng một cột tiền, câu nêu tên hàng thì lọc theo tên hàng chứ không theo cả danh mục; ghi chú cột `vat_rate` nói NULL là không chịu thuế (KCT).
+- Sau vòng 3: S1 50% → 70%, S0 giữ 60%; câu trả lời đủ số liệu 43%/57% → 70%/70%. Kết quả dao động mạnh: ở S0 có 8 câu từ sai thành đúng và 8 câu từ đúng thành sai. S0 mất điểm chủ yếu vì SQL sai cú pháp (thiếu ngoặc, thiếu `FROM`; 3 trong 4 câu tỉ lệ sai) mà không được thử lại; S1 sửa được các lỗi này. Một câu (h09, tỉ lệ theo số hóa đơn) bị tính theo tiền, có thể do luật mới "tử và mẫu cùng cột tiền".
+- Trên bộ mới, thử lại (S1) lần đầu cao hơn S0 sau vòng 3 (70% so với 60%), nhưng với 30 câu chạy một lần thì chênh 3 câu vẫn có thể là nhiễu.
+- Chưa đo bộ cũ sau vòng 3: lần chạy bị dừng vì máy thiếu RAM sau 13/100 bản ghi.
+
 **Ghi sổ đầu-cuối (100 hóa đơn: 50 XML, 50 PDF; 49 hóa đơn sạch khi kiểm lại theo ngày chạy)**
 
 | Lần chạy | Hiểu đúng lệnh | Hoàn thành đúng | Ghi sai mà không hỏi | Phải duyệt | Danh mục đúng | Thời gian TB / p95 |
