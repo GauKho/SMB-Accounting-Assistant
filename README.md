@@ -496,6 +496,19 @@ No document in the corpus repeals the others. They have not been checked against
 | d (8 questions) refused at threshold 0.7 | 100% | 88% |
 
 Điều 26 Luật Quản lý thuế takes rank 1 on 2 type b questions (b12, b14) and pushes the expected article down one rank on 2 others (b01, b02); the count with both articles in the top 5 is unchanged. q56 ("straight-line depreciation of fixed assets") now matches Điều 51 NĐ 186/2025 (public assets used for business) at 0.776, though that article does not answer it. The lowest in-scope score is 0.943, so `RAG_MIN_SCORE` moves from 0.7 to 0.85, midway between the two. The threshold was picked on this same question set; a separate test set with near-topic questions is needed to confirm it. Raw results: `eval/baselines/rag-corpus15-nd254-20261219-0132.json`, `eval/baselines/rag-corpus15-nd254b-20261219-0134.json`. The old index is backed up in `data/rag/baai_bge_m3.bak-20261219` and `data/rag/records.db.bak-20261219`. Answers (`qa`) have not been measured on the new corpus yet.
+
+**Holdout question set, E1 (2026-12-19, no LLM).** `eval/regulation_questions.holdout.jsonl` has 41 questions (18 a, 12 b, 3 by date, 8 near-topic d), written from the regulation text and committed before any run (`4dad333`). `R3r_hybrid_rerank` results:
+- a: hit@5 100%, hit@1 72%.
+- b: both articles in the top 5 for 92%. hb01 has Điều 26 Luật Quản lý thuế at rank 13.
+- By date: 100%.
+- d: 88% refused.
+
+The 0.85 threshold does not hold on this set:
+- h17 ("how do fees and charges differ") finds Điều 3 Luật Phí và lệ phí at rank 1 but scores only 0.74, so it is refused.
+- hb09 loses Điều 3 (0.737).
+- hd06 ("which expenses are deductible for corporate income tax") matches Điều 23 NĐ 181 on VAT input deduction at 0.958, above many in-scope questions, so no threshold blocks it.
+
+In-scope questions answered: 97% at 0.7, 91% at 0.8–0.9. Out-of-scope questions refused: 88% at every threshold from 0.4. The reranker score does not separate near-topic questions, so recognizing that "the regulations do not cover this" has to happen at the answer step. Raw result: `eval/baselines/rag-holdout-20261219-0206.json`.
 - The new rules come from this set's own failures and there is no separate regulation set to check them, so 100% is optimistic. The prompt examples ("xuất nhầm hóa đơn cho khách", "bán cho khách lẻ", "chữ ký số của người bán", "làm mất hóa đơn đầu vào") share no topic with any eval question.
 
 **Posting end to end (100 invoices: 50 XML, 50 PDF; 49 clean after re-checking with today's date)**

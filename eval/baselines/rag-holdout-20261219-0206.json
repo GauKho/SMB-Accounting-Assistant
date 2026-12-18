@@ -1,0 +1,1343 @@
+{
+ "uses_llm": false,
+ "summary": {
+  "R3r_hybrid_rerank": {
+   "a": {
+    "n": 18,
+    "hit@1": 0.7222222222222222,
+    "hit@3": 0.9444444444444444,
+    "hit@5": 1.0,
+    "mrr": 0.8472222222222222
+   },
+   "b": {
+    "n": 12,
+    "hit@1": 0.4166666666666667,
+    "hit@3": 0.75,
+    "hit@5": 0.9166666666666666,
+    "mrr": 0.585576923076923,
+    "all@5": 0.9166666666666666
+   },
+   "d": {
+    "n": 8,
+    "refusal": 0.875
+   },
+   "ngay": {
+    "n": 3,
+    "hit@1": 1.0,
+    "hit@3": 1.0,
+    "hit@5": 1.0,
+    "mrr": 1.0
+   },
+   "sweep": [
+    {
+     "threshold": 0.3,
+     "in_scope_ok": 0.9696969696969697,
+     "out_scope_refused": 0.75
+    },
+    {
+     "threshold": 0.4,
+     "in_scope_ok": 0.9696969696969697,
+     "out_scope_refused": 0.875
+    },
+    {
+     "threshold": 0.5,
+     "in_scope_ok": 0.9696969696969697,
+     "out_scope_refused": 0.875
+    },
+    {
+     "threshold": 0.6,
+     "in_scope_ok": 0.9696969696969697,
+     "out_scope_refused": 0.875
+    },
+    {
+     "threshold": 0.7,
+     "in_scope_ok": 0.9696969696969697,
+     "out_scope_refused": 0.875
+    },
+    {
+     "threshold": 0.8,
+     "in_scope_ok": 0.9090909090909091,
+     "out_scope_refused": 0.875
+    },
+    {
+     "threshold": 0.9,
+     "in_scope_ok": 0.9090909090909091,
+     "out_scope_refused": 0.875
+    }
+   ]
+  }
+ },
+ "records": [
+  {
+   "id": "h01",
+   "loai": "a",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 1,
+   "hit_rerank": 0.9995278120040894,
+   "top_rerank": 0.9995278120040894,
+   "top": [
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "13"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "16"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "16"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "3"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "10"
+    ]
+   ]
+  },
+  {
+   "id": "h02",
+   "loai": "a",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 1,
+   "hit_rerank": 0.9930658340454102,
+   "top_rerank": 0.9930658340454102,
+   "top": [
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "26"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "26"
+    ],
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "27"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "20"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "3"
+    ]
+   ]
+  },
+  {
+   "id": "h03",
+   "loai": "a",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 2,
+   "all_found_at": 2,
+   "hit_rerank": 0.9980677962303162,
+   "top_rerank": 0.9984719157218933,
+   "top": [
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "37"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "36"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "37"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "36"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "39"
+    ]
+   ]
+  },
+  {
+   "id": "h04",
+   "loai": "a",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 1,
+   "hit_rerank": 0.9994949102401733,
+   "top_rerank": 0.9994949102401733,
+   "top": [
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "23"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "22"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "22"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "37"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "22"
+    ]
+   ]
+  },
+  {
+   "id": "h05",
+   "loai": "a",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 1,
+   "hit_rerank": 0.9986452460289001,
+   "top_rerank": 0.9986452460289001,
+   "top": [
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "11"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "Phụ lục"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "Phụ lục"
+    ],
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "13"
+    ],
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "4"
+    ]
+   ]
+  },
+  {
+   "id": "h06",
+   "loai": "a",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 2,
+   "all_found_at": 2,
+   "hit_rerank": 0.9982609152793884,
+   "top_rerank": 0.9986183643341064,
+   "top": [
+    [
+     "Luật Thuế giá trị gia tăng số 48/2024/QH15",
+     "4"
+    ],
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "13"
+    ],
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "3"
+    ],
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "13"
+    ],
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "2"
+    ]
+   ]
+  },
+  {
+   "id": "h07",
+   "loai": "a",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 1,
+   "hit_rerank": 0.9945281147956848,
+   "top_rerank": 0.9945281147956848,
+   "top": [
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "16"
+    ],
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "16"
+    ],
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "16"
+    ],
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "14"
+    ],
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "20"
+    ]
+   ]
+  },
+  {
+   "id": "h08",
+   "loai": "a",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 1,
+   "hit_rerank": 0.9911524653434753,
+   "top_rerank": 0.9911524653434753,
+   "top": [
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "14"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "Phụ lục"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "9"
+    ],
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "52"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "6"
+    ]
+   ]
+  },
+  {
+   "id": "h09",
+   "loai": "a",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 1,
+   "hit_rerank": 0.9898473620414734,
+   "top_rerank": 0.9898473620414734,
+   "top": [
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "45"
+    ],
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "8"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "41"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "41"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "41"
+    ]
+   ]
+  },
+  {
+   "id": "h10",
+   "loai": "a",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 1,
+   "hit_rerank": 0.997922956943512,
+   "top_rerank": 0.997922956943512,
+   "top": [
+    [
+     "Luật Thuế giá trị gia tăng số 48/2024/QH15",
+     "9"
+    ],
+    [
+     "Luật Thuế giá trị gia tăng số 48/2024/QH15",
+     "15"
+    ],
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "29"
+    ],
+    [
+     "Luật Thuế giá trị gia tăng số 48/2024/QH15",
+     "15"
+    ],
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "29"
+    ]
+   ]
+  },
+  {
+   "id": "h11",
+   "loai": "a",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 2,
+   "all_found_at": 2,
+   "hit_rerank": 0.9976212382316589,
+   "top_rerank": 0.9982162117958069,
+   "top": [
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "15"
+    ],
+    [
+     "Luật Thuế giá trị gia tăng số 48/2024/QH15",
+     "8"
+    ],
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "16"
+    ],
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "15"
+    ],
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "16"
+    ]
+   ]
+  },
+  {
+   "id": "h12",
+   "loai": "a",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 4,
+   "all_found_at": 4,
+   "hit_rerank": 0.9995719790458679,
+   "top_rerank": 0.9998533725738525,
+   "top": [
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "4"
+    ],
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "23"
+    ],
+    [
+     "Luật Thuế giá trị gia tăng số 48/2024/QH15",
+     "14"
+    ],
+    [
+     "Luật Thuế giá trị gia tăng số 48/2024/QH15",
+     "5"
+    ],
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "23"
+    ]
+   ]
+  },
+  {
+   "id": "h13",
+   "loai": "a",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 1,
+   "hit_rerank": 0.9998587369918823,
+   "top_rerank": 0.9998587369918823,
+   "top": [
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "26"
+    ],
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "23"
+    ],
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "26"
+    ],
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "26"
+    ],
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "26"
+    ]
+   ]
+  },
+  {
+   "id": "h14",
+   "loai": "a",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 1,
+   "hit_rerank": 0.9999239444732666,
+   "top_rerank": 0.9999239444732666,
+   "top": [
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "19"
+    ],
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "19"
+    ],
+    [
+     "Luật Thuế giá trị gia tăng số 48/2024/QH15",
+     "9"
+    ],
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "19"
+    ],
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "4"
+    ]
+   ]
+  },
+  {
+   "id": "h15",
+   "loai": "a",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 1,
+   "hit_rerank": 0.9997474551200867,
+   "top_rerank": 0.9997474551200867,
+   "top": [
+    [
+     "Luật Giao dịch điện tử số 20/2023/QH15",
+     "23"
+    ],
+    [
+     "Luật Giao dịch điện tử số 20/2023/QH15",
+     "23"
+    ],
+    [
+     "Luật Giao dịch điện tử số 20/2023/QH15",
+     "23"
+    ],
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "35"
+    ],
+    [
+     "Luật Giao dịch điện tử số 20/2023/QH15",
+     "44"
+    ]
+   ]
+  },
+  {
+   "id": "h16",
+   "loai": "a",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 2,
+   "all_found_at": 2,
+   "hit_rerank": 0.9603475332260132,
+   "top_rerank": 0.9853873252868652,
+   "top": [
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "5"
+    ],
+    [
+     "Luật Giao dịch điện tử số 20/2023/QH15",
+     "13"
+    ],
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "27"
+    ],
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "27"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "12"
+    ]
+   ]
+  },
+  {
+   "id": "h17",
+   "loai": "a",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 1,
+   "hit_rerank": 0.7400308847427368,
+   "top_rerank": 0.7400308847427368,
+   "top": [
+    [
+     "Luật Phí và lệ phí số 97/2015/QH13",
+     "3"
+    ],
+    [
+     "Luật Phí và lệ phí số 97/2015/QH13",
+     "3"
+    ],
+    [
+     "Luật Phí và lệ phí số 97/2015/QH13",
+     "11"
+    ],
+    [
+     "Luật Phí và lệ phí số 97/2015/QH13",
+     "11"
+    ],
+    [
+     "Nghị định 362/2025/NĐ-CP",
+     "3"
+    ]
+   ]
+  },
+  {
+   "id": "h18",
+   "loai": "a",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 1,
+   "hit_rerank": 0.9992190599441528,
+   "top_rerank": 0.9992190599441528,
+   "top": [
+    [
+     "Thông tư 94/2026/TT-BTC",
+     "13"
+    ],
+    [
+     "Thông tư 94/2026/TT-BTC",
+     "13"
+    ],
+    [
+     "Thông tư 94/2026/TT-BTC",
+     "3"
+    ],
+    [
+     "Thông tư 94/2026/TT-BTC",
+     "14"
+    ],
+    [
+     "Thông tư 94/2026/TT-BTC",
+     "13"
+    ]
+   ]
+  },
+  {
+   "id": "hb01",
+   "loai": "b",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 13,
+   "all_found_at": 13,
+   "hit_rerank": 0.9279835224151611,
+   "top_rerank": 0.9957655668258667,
+   "top": [
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "13"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "3"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "16"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "3"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "24"
+    ]
+   ]
+  },
+  {
+   "id": "hb02",
+   "loai": "b",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 2,
+   "hit_rerank": 0.9987523555755615,
+   "top_rerank": 0.9987523555755615,
+   "top": [
+    [
+     "Luật Thuế giá trị gia tăng số 48/2024/QH15",
+     "14"
+    ],
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "26"
+    ],
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "26"
+    ],
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "23"
+    ],
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "26"
+    ]
+   ]
+  },
+  {
+   "id": "hb03",
+   "loai": "b",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 2,
+   "hit_rerank": 0.9811434745788574,
+   "top_rerank": 0.9811434745788574,
+   "top": [
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "14"
+    ],
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "16"
+    ],
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "14"
+    ],
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "16"
+    ],
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "44"
+    ]
+   ]
+  },
+  {
+   "id": "hb04",
+   "loai": "b",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 2,
+   "hit_rerank": 0.9912010431289673,
+   "top_rerank": 0.9912010431289673,
+   "top": [
+    [
+     "Luật Giao dịch điện tử số 20/2023/QH15",
+     "22"
+    ],
+    [
+     "Luật Giao dịch điện tử số 20/2023/QH15",
+     "23"
+    ],
+    [
+     "Luật Giao dịch điện tử số 20/2023/QH15",
+     "22"
+    ],
+    [
+     "Luật Giao dịch điện tử số 20/2023/QH15",
+     "23"
+    ],
+    [
+     "Luật Giao dịch điện tử số 20/2023/QH15",
+     "19"
+    ]
+   ]
+  },
+  {
+   "id": "hb05",
+   "loai": "b",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 3,
+   "hit_rerank": 0.9872761368751526,
+   "top_rerank": 0.9872761368751526,
+   "top": [
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "27"
+    ],
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "27"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "26"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "1"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "19"
+    ]
+   ]
+  },
+  {
+   "id": "hb06",
+   "loai": "b",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 3,
+   "all_found_at": 3,
+   "hit_rerank": 0.9840086698532104,
+   "top_rerank": 0.986305832862854,
+   "top": [
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "23"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "23"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "36"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "39"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "37"
+    ]
+   ]
+  },
+  {
+   "id": "hb07",
+   "loai": "b",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 3,
+   "all_found_at": 3,
+   "hit_rerank": 0.9586138129234314,
+   "top_rerank": 0.9982618689537048,
+   "top": [
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "19"
+    ],
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "19"
+    ],
+    [
+     "Luật Thuế giá trị gia tăng số 48/2024/QH15",
+     "9"
+    ],
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "31"
+    ],
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "39"
+    ]
+   ]
+  },
+  {
+   "id": "hb08",
+   "loai": "b",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 3,
+   "hit_rerank": 0.9968423843383789,
+   "top_rerank": 0.9968423843383789,
+   "top": [
+    [
+     "Luật Thuế giá trị gia tăng số 48/2024/QH15",
+     "16"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "6"
+    ],
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "25"
+    ],
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "26"
+    ],
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "21"
+    ]
+   ]
+  },
+  {
+   "id": "hb09",
+   "loai": "b",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 5,
+   "all_found_at": 5,
+   "hit_rerank": 0.7366567254066467,
+   "top_rerank": 0.9932754039764404,
+   "top": [
+    [
+     "Nghị định 362/2025/NĐ-CP",
+     "3"
+    ],
+    [
+     "Luật Phí và lệ phí số 97/2015/QH13",
+     "11"
+    ],
+    [
+     "Luật Phí và lệ phí số 97/2015/QH13",
+     "6"
+    ],
+    [
+     "Luật Phí và lệ phí số 97/2015/QH13",
+     "11"
+    ],
+    [
+     "Luật Phí và lệ phí số 97/2015/QH13",
+     "3"
+    ]
+   ]
+  },
+  {
+   "id": "hb10",
+   "loai": "b",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 2,
+   "all_found_at": 2,
+   "hit_rerank": 0.9938042163848877,
+   "top_rerank": 0.9996515512466431,
+   "top": [
+    [
+     "Thông tư 94/2026/TT-BTC",
+     "20"
+    ],
+    [
+     "Thông tư 94/2026/TT-BTC",
+     "13"
+    ],
+    [
+     "Thông tư 94/2026/TT-BTC",
+     "8"
+    ],
+    [
+     "Thông tư 94/2026/TT-BTC",
+     "18"
+    ],
+    [
+     "Thông tư 94/2026/TT-BTC",
+     "14"
+    ]
+   ]
+  },
+  {
+   "id": "hb11",
+   "loai": "b",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 3,
+   "all_found_at": 3,
+   "hit_rerank": 0.9598204493522644,
+   "top_rerank": 0.9778428673744202,
+   "top": [
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "37"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "Phụ lục"
+    ],
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "11"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "Phụ lục"
+    ],
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "37"
+    ]
+   ]
+  },
+  {
+   "id": "hb12",
+   "loai": "b",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 4,
+   "all_found_at": 4,
+   "hit_rerank": 0.9684394598007202,
+   "top_rerank": 0.9905497431755066,
+   "top": [
+    [
+     "Luật Thuế giá trị gia tăng số 48/2024/QH15",
+     "14"
+    ],
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "23"
+    ],
+    [
+     "Luật Thuế giá trị gia tăng số 48/2024/QH15",
+     "13"
+    ],
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "45"
+    ],
+    [
+     "Luật Thuế giá trị gia tăng số 48/2024/QH15",
+     "13"
+    ]
+   ]
+  },
+  {
+   "id": "hn01",
+   "loai": "ngay",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 1,
+   "hit_rerank": 0.9997040629386902,
+   "top_rerank": 0.9997040629386902,
+   "top": [
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "52"
+    ],
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "52"
+    ],
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "52"
+    ],
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "52"
+    ],
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "26"
+    ]
+   ]
+  },
+  {
+   "id": "hn02",
+   "loai": "ngay",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 1,
+   "hit_rerank": 0.9982771873474121,
+   "top_rerank": 0.9982771873474121,
+   "top": [
+    [
+     "Luật Thuế giá trị gia tăng số 48/2024/QH15",
+     "18"
+    ],
+    [
+     "Luật Thuế giá trị gia tăng số 48/2024/QH15",
+     "18"
+    ],
+    [
+     "Luật Thuế giá trị gia tăng số 48/2024/QH15",
+     "18"
+    ],
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "52"
+    ],
+    [
+     "Luật Thuế giá trị gia tăng số 48/2024/QH15",
+     "17"
+    ]
+   ]
+  },
+  {
+   "id": "hn03",
+   "loai": "ngay",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 1,
+   "hit_rerank": 0.9992836117744446,
+   "top_rerank": 0.9992836117744446,
+   "top": [
+    [
+     "Thông tư 94/2026/TT-BTC",
+     "23"
+    ],
+    [
+     "Thông tư 94/2026/TT-BTC",
+     "Phụ lục III"
+    ],
+    [
+     "Thông tư 94/2026/TT-BTC",
+     "Phụ lục II"
+    ],
+    [
+     "Thông tư 94/2026/TT-BTC",
+     "19"
+    ],
+    [
+     "Thông tư 94/2026/TT-BTC",
+     "1"
+    ]
+   ]
+  },
+  {
+   "id": "hd01",
+   "loai": "d",
+   "mode": "R3r_hybrid_rerank",
+   "rank": null,
+   "all_found_at": null,
+   "hit_rerank": null,
+   "top_rerank": 0.09230386465787888,
+   "top": [
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "17"
+    ],
+    [
+     "Luật Thuế giá trị gia tăng số 48/2024/QH15",
+     "12"
+    ],
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "19"
+    ],
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "31"
+    ],
+    [
+     "Luật Thuế giá trị gia tăng số 48/2024/QH15",
+     "9"
+    ]
+   ]
+  },
+  {
+   "id": "hd02",
+   "loai": "d",
+   "mode": "R3r_hybrid_rerank",
+   "rank": null,
+   "all_found_at": null,
+   "hit_rerank": null,
+   "top_rerank": 0.134684756398201,
+   "top": [
+    [
+     "Thông tư 15/2022/TT-BTC",
+     "28"
+    ],
+    [
+     "Thông tư 41/2022/TT-BTC",
+     "5"
+    ],
+    [
+     "Nghị định 362/2025/NĐ-CP",
+     "5"
+    ],
+    [
+     "Thông tư 41/2022/TT-BTC",
+     "5"
+    ],
+    [
+     "Thông tư 41/2022/TT-BTC",
+     "6"
+    ]
+   ]
+  },
+  {
+   "id": "hd03",
+   "loai": "d",
+   "mode": "R3r_hybrid_rerank",
+   "rank": null,
+   "all_found_at": null,
+   "hit_rerank": null,
+   "top_rerank": 0.010015547275543213,
+   "top": [
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "24"
+    ],
+    [
+     "Thông tư 15/2022/TT-BTC",
+     "30"
+    ],
+    [
+     "Luật Thuế giá trị gia tăng số 48/2024/QH15",
+     "12"
+    ],
+    [
+     "Nghị định 186/2025/NĐ-CP",
+     "51"
+    ],
+    [
+     "Thông tư 15/2022/TT-BTC",
+     "29"
+    ]
+   ]
+  },
+  {
+   "id": "hd04",
+   "loai": "d",
+   "mode": "R3r_hybrid_rerank",
+   "rank": null,
+   "all_found_at": null,
+   "hit_rerank": null,
+   "top_rerank": 0.11461275070905685,
+   "top": [
+    [
+     "Luật Thuế giá trị gia tăng số 48/2024/QH15",
+     "9"
+    ],
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "17"
+    ],
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "5"
+    ],
+    [
+     "Luật Thuế giá trị gia tăng số 48/2024/QH15",
+     "9"
+    ],
+    [
+     "Luật Thuế giá trị gia tăng số 48/2024/QH15",
+     "7"
+    ]
+   ]
+  },
+  {
+   "id": "hd05",
+   "loai": "d",
+   "mode": "R3r_hybrid_rerank",
+   "rank": null,
+   "all_found_at": null,
+   "hit_rerank": null,
+   "top_rerank": 0.33629727363586426,
+   "top": [
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "17"
+    ],
+    [
+     "Luật Phòng, chống rửa tiền số 14/2022/QH15",
+     "12"
+    ],
+    [
+     "Nghị định 347/2025/NĐ-CP",
+     "8"
+    ],
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "17"
+    ],
+    [
+     "Nghị định 347/2025/NĐ-CP",
+     "8"
+    ]
+   ]
+  },
+  {
+   "id": "hd06",
+   "loai": "d",
+   "mode": "R3r_hybrid_rerank",
+   "rank": null,
+   "all_found_at": null,
+   "hit_rerank": null,
+   "top_rerank": 0.9575161933898926,
+   "top": [
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "23"
+    ],
+    [
+     "Luật Thuế giá trị gia tăng số 48/2024/QH15",
+     "14"
+    ],
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "23"
+    ],
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "24"
+    ],
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "13"
+    ]
+   ]
+  },
+  {
+   "id": "hd07",
+   "loai": "d",
+   "mode": "R3r_hybrid_rerank",
+   "rank": null,
+   "all_found_at": null,
+   "hit_rerank": null,
+   "top_rerank": 0.016257217153906822,
+   "top": [
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "19"
+    ],
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "13"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "23"
+    ],
+    [
+     "Thông tư 15/2022/TT-BTC",
+     "39"
+    ],
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "21"
+    ]
+   ]
+  },
+  {
+   "id": "hd08",
+   "loai": "d",
+   "mode": "R3r_hybrid_rerank",
+   "rank": null,
+   "all_found_at": null,
+   "hit_rerank": null,
+   "top_rerank": 0.03728138655424118,
+   "top": [
+    [
+     "Luật Quản lý thuế số 108/2025/QH15",
+     "37"
+    ],
+    [
+     "Nghị định 181/2025/NĐ-CP",
+     "27"
+    ],
+    [
+     "Thông tư 15/2022/TT-BTC",
+     "61"
+    ],
+    [
+     "Thông tư 15/2022/TT-BTC",
+     "29"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "4"
+    ]
+   ]
+  }
+ ]
+}

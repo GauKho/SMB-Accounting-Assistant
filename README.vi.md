@@ -496,6 +496,19 @@ Các văn bản còn lại chưa thấy văn bản nào trong kho bãi bỏ. Vi�
 | d (8 câu) từ chối đúng ở ngưỡng 0,7 | 100% | 88% |
 
 Điều 26 Luật Quản lý thuế chiếm hạng 1 ở 2 câu loại b (b12, b14) và đẩy Điều cần tìm lùi một hạng ở 2 câu khác (b01, b02); số câu đủ cả hai Điều trong top 5 không đổi. Câu q56 ("khấu hao tài sản cố định theo phương pháp đường thẳng") giờ khớp với Điều 51 NĐ 186/2025 (tài sản công dùng vào kinh doanh), điểm 0,776, trong khi Điều này không trả lời câu hỏi. Câu trong phạm vi có điểm thấp nhất là 0,943, nên `RAG_MIN_SCORE` đổi từ 0,7 lên 0,85, cách đều hai bên. Ngưỡng chọn trên chính bộ câu này, cần bộ câu kiểm riêng có câu gần chủ đề để xác nhận. Kết quả gốc: `eval/baselines/rag-corpus15-nd254-20261219-0132.json`, `eval/baselines/rag-corpus15-nd254b-20261219-0134.json`. Kho cũ sao lưu ở `data/rag/baai_bge_m3.bak-20261219` và `data/rag/records.db.bak-20261219`. Chưa đo lại câu trả lời (`qa`) trên kho mới.
+
+**Bộ câu kiểm riêng, E1 (19/12/2026, không dùng LLM).** `eval/regulation_questions.holdout.jsonl` có 41 câu (18 a, 12 b, 3 theo ngày, 8 d gần chủ đề), viết từ nội dung văn bản và commit trước khi chạy (`4dad333`). Kết quả `R3r_hybrid_rerank`:
+- a: hit@5 100%, hit@1 72%.
+- b: đủ cả hai Điều trong top 5 là 92%. Riêng hb01 có Điều 26 Luật Quản lý thuế ở hạng 13.
+- Theo ngày: 100%.
+- d: từ chối đúng 88%.
+
+Ngưỡng 0,85 không đứng vững trên bộ này:
+- h17 ("phí và lệ phí khác nhau thế nào") tìm đúng Điều 3 Luật Phí và lệ phí ở hạng 1 nhưng điểm chỉ 0,74, nên bị từ chối.
+- hb09 mất Điều 3 (0,737).
+- hd06 ("khoản chi được trừ khi tính thuế TNDN") khớp Điều 23 NĐ 181 về khấu trừ thuế GTGT với điểm 0,958, cao hơn nhiều câu trong phạm vi, nên không ngưỡng nào chặn được.
+
+Câu trong phạm vi được trả lời: 97% ở ngưỡng 0,7, còn 91% ở 0,8–0,9. Câu ngoài phạm vi bị từ chối: 88% ở mọi ngưỡng từ 0,4. Điểm reranker không tách được câu gần chủ đề, nên việc nhận ra "văn bản không quy định" phải nằm ở bước trả lời. Kết quả gốc: `eval/baselines/rag-holdout-20261219-0206.json`.
 - Luật mới được viết từ chính lỗi của bộ câu này và chưa có bộ câu quy định riêng để kiểm, nên 100% là mức lạc quan. Ví dụ trong prompt ("xuất nhầm hóa đơn cho khách", "bán cho khách lẻ", "chữ ký số của người bán", "làm mất hóa đơn đầu vào") không trùng chủ đề câu nào trong các bộ eval.
 
 **Ghi sổ đầu-cuối (100 hóa đơn: 50 XML, 50 PDF; 49 hóa đơn sạch khi kiểm lại theo ngày chạy)**
