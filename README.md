@@ -438,6 +438,7 @@ Errors by step:
 | ledger questions (110) | 98% | 98% | unchanged |
 
 - No ledger question moved to regulations. 2 tax-ratio questions (s12, g10: "thuế GTGT chiếm bao nhiêu phần trăm …") go to `hoi_quy_dinh` in every run, before and after; this is also why g10 was wrong in every self-consistency run.
+- Two fixes for these questions were tried and dropped: (1) the rule "a question with a concrete period that asks for money, a total or a percentage is a ledger question, even about VAT", plus "asking the tax rate for a kind of goods is hoi_quy_dinh": s12 and g10 became right but g11 and h10 (also ratios by tax rate) moved to `hoi_quy_dinh`, ledger questions still 98% (`eval/baselines/route-20261218-1530.json`); (2) the first rule alone: ledger questions 98.5% but errors spread to s26 and s39 in the item and multi-condition groups (`route-20261218-1546.json`). Both only moved the errors, so the prompt stays as above; ratio questions that mention tax are still open.
 - The new rules come from this set's own failures and there is no separate regulation set to check them, so 100% is optimistic. The prompt examples ("xuất nhầm hóa đơn cho khách", "bán cho khách lẻ", "chữ ký số của người bán", "làm mất hóa đơn đầu vào") share no topic with any eval question.
 
 **Posting end to end (100 invoices: 50 XML, 50 PDF; 49 clean after re-checking with today's date)**

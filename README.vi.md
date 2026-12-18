@@ -438,6 +438,7 @@ Tách lỗi theo bước:
 | câu hỏi sổ (110 câu) | 98% | 98% | không đổi |
 
 - Câu hỏi sổ không bị kéo sang nhánh quy định thêm. 2 câu tỉ lệ thuế (s12, g10: "thuế GTGT chiếm bao nhiêu phần trăm …") vẫn sang `hoi_quy_dinh` ở mọi lần, cả trước và sau; đây cũng là lý do g10 sai ở mọi lần trong lần đo self-consistency.
+- Đã thử hai cách sửa cho hai câu này rồi bỏ: (1) luật "câu có kỳ thời gian cụ thể và hỏi tiền, tổng hay phần trăm là hỏi số liệu, kể cả khi nói về thuế GTGT", kèm câu "hỏi mức thuế suất cho một loại hàng là hoi_quy_dinh": s12, g10 đã đúng nhưng g11 và h10 (cũng là câu tỉ lệ theo thuế suất) lại sang `hoi_quy_dinh`, câu hỏi sổ vẫn 98% (`eval/baselines/route-20261218-1530.json`); (2) chỉ giữ luật thứ nhất: câu hỏi sổ 98,5% nhưng lỗi rải ra s26, s39 ở nhóm mặt hàng và nhiều điều kiện (`route-20261218-1546.json`). Cả hai chỉ dời lỗi sang câu khác, nên prompt giữ như trên; câu tỉ lệ có chữ "thuế" vẫn là lỗi mở.
 - Luật mới được viết từ chính lỗi của bộ câu này và chưa có bộ câu quy định riêng để kiểm, nên 100% là mức lạc quan. Ví dụ trong prompt ("xuất nhầm hóa đơn cho khách", "bán cho khách lẻ", "chữ ký số của người bán", "làm mất hóa đơn đầu vào") không trùng chủ đề câu nào trong các bộ eval.
 
 **Ghi sổ đầu-cuối (100 hóa đơn: 50 XML, 50 PDF; 49 hóa đơn sạch khi kiểm lại theo ngày chạy)**
