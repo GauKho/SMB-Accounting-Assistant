@@ -393,12 +393,12 @@ Round 2:
 
 **Answers to regulation questions (LLM, `eval.run_eval qa --repeats 3`, 2026-12-18)**
 
-The 81 E1 questions (original 57 and `nd254_b` 24), 3 runs each through the real agent. Raw results `eval/baselines/qa-20261218-0338.rescored.json` (re-scored after fixing how an article is paired with the nearest document name; same answers, no new LLM run).
+The 81 E1 questions (original 57 and `nd254_b` 24), 3 runs each through the real agent. Raw results `eval/baselines/qa-20261218-0338.rescored.json` (re-scored after fixing how an article is paired with the nearest document name and reading appendix citations, except form names such as "Mẫu số 04/SS-HĐĐT Phụ lục III"; same answers, no new LLM run).
 
 | Type | Runs | Routed to regulations | Called `search_rules` | Retrieval recall (agent's own query) | Citation recall | Citation precision | Grounded citations | Right | pass^3 | pass@3 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| a | 129 | 88% | 88% | 85% | 20% | 65% | 97% | 20% | 9% | 37% |
-| b | 72 | 99% | 97% | 71% | 4% | 50% | 55% | 0% | 0% | 0% |
+| a | 129 | 88% | 88% | 85% | 20% | 63% | 94% | 20% | 9% | 37% |
+| b | 72 | 99% | 97% | 71% | 4% | 42% | 62% | 0% | 0% | 0% |
 | date | 18 | 100% | 100% | 72% | 6% | 50% | 50% | 6% | 0% | 17% |
 | d (out of scope) | 24 | 38% | 29% | – | – | – | – | 100% | 100% | 100% |
 
@@ -406,10 +406,12 @@ Errors by step:
 
 - Routing: 16 of 129 type a runs did not go to regulations (8 `ngoai_pham_vi`, 5 `sua_ban_ghi`, 3 `truy_van_tong_hop`).
 - Retrieval: when the agent called `search_rules`, type a found the article needed 96% of the time (E1 with the original question: 100% in the top 5), type b 73% (E1: 67–78% with every article). The agent always calls `search_rules` exactly once, even for two-part questions.
-- Answer writing: the main failure. Only 44 of 201 in-scope answers write "Điều N"; the rest answer the point without citing an article, although the prompt asks for it. When an article is written, type a cites the right one 81% of the time and 97% of cited articles were retrieved.
+- Answer writing: the main failure. Only 44 of 201 in-scope answers write "Điều N"; the rest answer the point without citing an article, although the prompt asks for it. When something is cited, type a cites the right article 79% of the time and 94% of cited articles were retrieved.
 - Type b: most cited articles that were not retrieved are articles named inside a retrieved passage (e.g. TT 91 Article 9 refers to "Điều 6 Nghị định số 254"): the model cites from the text, it does not invent.
 - Type d is 100% right only because no article is cited; with the model rarely citing anything, this says little.
 - 11 regulation answers got a false "⚠ Số liệu … không có trong kết quả tra sổ" (e.g. "1 tỷ" taken from the regulation): the number check only counts ledger results as sources.
+
+**Fix after this run (2026-12-18): citations written by code.** `qa_agent` must end with the `TraLoi` tool (LangChain `ToolStrategy`, forced `tool_choice`): `answer` is the reply, `sources` the `chunk_id`s of the `search_rules` passages the reply relies on. Code keeps the `chunk_id`s that this turn's search really returned, drops the rest, and writes the line "Căn cứ: khoản 1 Điều 9 Nghị định 254/2026/NĐ-CP; ..." itself. So the citation line is always among the retrieved passages; the model can only pick the wrong passage. A plain-text answer (no `TraLoi` call) still works as before. The number check counts numbers in regulation passages (and amending text) as sourced, which ends false warnings such as "1 tỷ". The eval adds `with_sources` (share of runs with at least one valid source) and `bad_sources` (sources the model named that were not retrieved). Trial on 4 questions: the 3 routed to regulations all end with a correct citation line; full numbers wait for a `--repeats 3` run.
 
 **Posting end to end (100 invoices: 50 XML, 50 PDF; 49 clean after re-checking with today's date)**
 

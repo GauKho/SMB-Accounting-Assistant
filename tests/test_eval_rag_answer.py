@@ -20,6 +20,11 @@ def test_cited_articles_pairs_each_article_with_its_document():
              "NĐ 254 Điều 10 quy định nội dung hóa đơn.")
     assert ra.cited_articles(reply) == {("254", "16"), ("91", "4"), ("91", "5"), ("91", "9"), ("254", "10")}
     assert ra.cited_articles("Điều 6 quy định đối tượng.") == {(None, "6")}
+    assert ra.cited_articles("Căn cứ: mục 2 Phụ lục Nghị định 254/2026/NĐ-CP; khoản 1 Phụ lục I Thông tư 91/2026/TT-BTC.") \
+        == {("254", "Phụ lục"), ("91", "Phụ lục I")}
+    assert ra.cited_articles("Gửi Mẫu số 04/SS-HĐĐT Phụ lục III kèm theo Thông tư 91/2026/TT-BTC.") == set()
+    assert ra.cited_articles("theo mẫu 04/SS-HĐĐT (hoặc 01/TB-RSĐT Phụ lục IV).") == set()
+    assert ra.cited_articles("Thông tư 91/2026/TT-BTC Phụ lục I quy định ký hiệu.") == {("91", "Phụ lục I")}
     assert ra.cited_articles("theo Nghị định 254/2026/NĐ-CP (Điều 3, Khoản 8) và Thông tư 91/2026/TT-BTC "
                              "(Điều 8, Khoản 1).") == {("254", "3"), ("91", "8")}
     assert ra.cited_articles("Không tìm thấy quy định phù hợp.") == set()
@@ -65,15 +70,18 @@ async def test_run_and_summarize():
           {"id": "d1", "question": "q", "out_of_scope": True}]
     good = {"reply": "Theo Điều 9 Nghị định 254/2026/NĐ-CP.", "command": {"intent": "hoi_quy_dinh"},
             "tools_used": ["search_rules"], "rule_queries": ["thời điểm lập hóa đơn"],
-            "rule_hits": [{"van_ban": ND, "dieu": "9", "khoan": "1"}]}
+            "rule_hits": [{"van_ban": ND, "dieu": "9", "khoan": "1", "chunk_id": "nd:9:1"}],
+            "rule_sources": ["nd:9:1", "nd:99:1"]}
     refused = {"reply": "Không tìm thấy quy định phù hợp.", "command": {"intent": "hoi_quy_dinh"},
                "tools_used": ["search_rules"], "rule_queries": ["hộ chiếu"], "rule_hits": []}
     seen = []
     records, stopped = await ra.run_answer_eval(FakeSession([good, refused]), qs, on_record=seen.append)
     assert stopped is None and seen == records
     assert [r["ok"] for r in records] == [True, True] and records[0]["queries"] == ["thời điểm lập hóa đơn"]
+    assert (records[0]["n_sources"], records[0]["bad_sources"]) == (1, 1)
     summary = ra.summarize_answers(records)
     assert summary["a"]["cite_recall"] == 1.0 and summary["a"]["routed_rules"] == 1.0 and summary["d"]["ok"] == 1.0
+    assert summary["a"]["with_sources"] == 1.0 and summary["d"]["with_sources"] == 0.0
 
 
 @pytest.mark.asyncio

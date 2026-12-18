@@ -39,6 +39,7 @@ class AgentState(BaseModel):
     tools_used: list[str] = Field(default_factory=list)  # read tools qa_agent called
     rule_queries: list[str] = Field(default_factory=list)  # search_rules queries qa_agent wrote
     rule_hits: list[dict] = Field(default_factory=list)  # {van_ban, dieu, khoan} search_rules returned
+    rule_sources: list[str] = Field(default_factory=list)  # chunk_ids qa_agent named as its sources
     invoice: Invoice | None = None
     category: CategoryPick | None = None
     checks: list[CheckResult] = Field(default_factory=list)

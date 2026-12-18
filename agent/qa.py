@@ -12,8 +12,9 @@ import openai
 from langchain.agents import create_agent
 from langchain.agents.middleware import ModelCallLimitMiddleware
 from langchain.agents.middleware.model_call_limit import ModelCallLimitExceededError
+from langchain.agents.structured_output import ToolStrategy
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from agent.brain import fence
 from core.periods import DateRange
@@ -37,12 +38,21 @@ def default_model(settings):
                       temperature=0, name="answer-question")
 
 
+class TraLoi(BaseModel):
+    """Câu trả lời cuối cho người dùng. Gọi đúng một lần, sau khi đã tra đủ."""
+
+    answer: str = Field(description="câu trả lời bằng tiếng Việt cho người dùng")
+    sources: list[str] = Field(default_factory=list, description=(
+        "chunk_id của các đoạn search_rules mà câu trả lời dựa vào; để trống khi không dùng quy định"))
+
+
 class QAResult(BaseModel):
     reply: str
     tools_used: list[str] = []
     outcome: str | None = None  # None, warn:UNSOURCED_NUMBER, warn:NO_CITATION, error:QA_LIMIT, error:LLM_UNAVAILABLE
     rule_queries: list[str] = []  # search_rules queries the agent wrote, in call order
-    rule_hits: list[dict] = []  # {van_ban, dieu, khoan} of every passage search_rules returned
+    rule_hits: list[dict] = []  # {van_ban, dieu, khoan, chunk_id} of every passage search_rules returned
+    rule_sources: list[str] = []  # chunk_ids the model gave as sources, as given (some may not be retrieved)
 
 
 class QA(Protocol):
@@ -53,8 +63,17 @@ def _digits(token: str) -> str:
     return re.sub(r"[.,]", "", token)
 
 
+def _text_numbers(text: str) -> set[str]:
+    """Amounts written in a regulation passage ("5.000.000", "01 tỷ"), as integer strings."""
+    out = {_digits(t) for t in _NUMBER_RE.findall(text)}
+    out |= {str(round(float(n.replace(",", ".")) * _SCALE[u.lower()])) for n, u in _SCALED_RE.findall(text)}
+    return out
+
+
 def _collect(data, out: set, ids: set) -> None:
     if isinstance(data, dict):
+        if isinstance(data.get("text"), str) and ("chunk_id" in data or "chunk_ids" in data):
+            out |= _text_numbers(data["text"])  # a regulation passage (or its amending text) is a source too
         for k, v in data.items():
             if k in SOURCE_KEYS and isinstance(v, (int, float)) and not isinstance(v, bool):
                 out.add(str(int(v)))
@@ -78,6 +97,23 @@ def _rule_hits(tool_outputs: list[str]) -> list[dict]:
             if isinstance(item, dict) and item.get("van_ban") and item.get("dieu"):
                 hits.append(item)
     return hits
+
+
+def cite_label(hit: dict) -> str:
+    """"khoản 1 Điều 9 Nghị định 254/2026/NĐ-CP", "mục 2 Phụ lục Nghị định 254/2026/NĐ-CP"."""
+    dieu = re.sub(r"^Điều\s+", "", str(hit.get("dieu") or ""))
+    khoan = str(hit.get("khoan") or "")
+    part = f"Điều {dieu}" if dieu[:1].isdigit() else dieu
+    if khoan and khoan != "0":
+        part = f"{'khoản' if dieu[:1].isdigit() else 'mục'} {khoan} {part}"
+    return f"{part} {hit.get('van_ban') or ''}".strip()
+
+
+def add_sources(reply: str, sources: list[str], hits: list[dict]) -> str:
+    """Append "Căn cứ: ..." built by code from the sources that search_rules really returned; others are dropped."""
+    by_id = {h.get("chunk_id"): h for h in hits}
+    labels = list(dict.fromkeys(cite_label(by_id[c]) for c in sources if c in by_id))
+    return f"{reply}\nCăn cứ: {'; '.join(labels)}." if labels else reply
 
 
 def check_reply(reply: str, tool_outputs: list[str], rules_called: bool) -> tuple[str, str | None]:
@@ -141,8 +177,10 @@ class AgentQA:
     def __init__(self, model, tools: list, max_model_calls: int = MAX_MODEL_CALLS):
         self.max_model_calls = max_model_calls
         self.tool_names = [t.name for t in tools]
+        # The answer ends with a forced TraLoi call: the model names its sources, code writes the citation line.
         self.agent = create_agent(model, tools, system_prompt=PROMPT, middleware=[
-            ModelCallLimitMiddleware(run_limit=max_model_calls, exit_behavior="error")])
+            ModelCallLimitMiddleware(run_limit=max_model_calls, exit_behavior="error")],
+            response_format=ToolStrategy(TraLoi, tool_message_content="Đã gửi câu trả lời."))
 
     async def answer(self, question: str, periods: list[DateRange], config: dict | None = None) -> QAResult:
         try:
@@ -154,16 +192,20 @@ class AgentQA:
             return QAResult(reply="Chưa trả lời được câu này (LLM không phản hồi). Thử hỏi gọn hơn.",
                             outcome="error:LLM_UNAVAILABLE")
         msgs = out["messages"]
-        tool_msgs = [m for m in msgs if isinstance(m, ToolMessage)]
+        tool_msgs = [m for m in msgs if isinstance(m, ToolMessage) and m.name in self.tool_names]  # not TraLoi
         used = list(dict.fromkeys(m.name for m in tool_msgs))
+        structured = out.get("structured_response")
         final = next((m for m in reversed(msgs) if isinstance(m, AIMessage)), None)
-        reply, outcome = check_reply(_text(final.content) if final else "",
+        text = structured.answer if structured else (_text(final.content) if final else "")
+        sources = list(structured.sources) if structured else []
+        all_hits = _rule_hits([b for m in tool_msgs if m.name == "search_rules" for b in _blocks(m.content)])
+        reply, outcome = check_reply(add_sources(text, sources, all_hits),
                                      [b for m in tool_msgs for b in _blocks(m.content)],
                                      rules_called="search_rules" in used)
         if not used:
             reply, outcome = reply + "\n⚠ Trả lời không dựa trên tra sổ hay quy định, hãy kiểm lại.", outcome or "warn:NO_TOOL"
         queries = [c["args"].get("query", "") for m in msgs if isinstance(m, AIMessage) for c in m.tool_calls
                    if c["name"] == "search_rules"]
-        hits = [{k: h.get(k) for k in ("van_ban", "dieu", "khoan")}
-                for h in _rule_hits([b for m in tool_msgs if m.name == "search_rules" for b in _blocks(m.content)])]
-        return QAResult(reply=reply, tools_used=used, outcome=outcome, rule_queries=queries, rule_hits=hits)
+        hits = [{k: h.get(k) for k in ("van_ban", "dieu", "khoan", "chunk_id")} for h in all_hits]
+        return QAResult(reply=reply, tools_used=used, outcome=outcome, rule_queries=queries, rule_hits=hits,
+                        rule_sources=sources)

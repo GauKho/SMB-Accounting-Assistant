@@ -8,8 +8,10 @@
    "mean_rule_calls": 1.0,
    "retr_recall": 0.8449612403100775,
    "cite_recall": 0.20155038759689922,
-   "cite_precision": 0.6510416666666666,
-   "grounded": 0.96875,
+   "cite_precision": 0.6313131313131313,
+   "grounded": 0.9393939393939394,
+   "with_sources": 0.0,
+   "bad_sources": 0,
    "ok": 0.20155038759689922,
    "k": 3,
    "pass_all_k": 0.09302325581395349,
@@ -24,8 +26,10 @@
    "mean_rule_calls": 1.0,
    "retr_recall": 0.7083333333333334,
    "cite_recall": 0.041666666666666664,
-   "cite_precision": 0.5,
-   "grounded": 0.5454545454545454,
+   "cite_precision": 0.4230769230769231,
+   "grounded": 0.6153846153846154,
+   "with_sources": 0.0,
+   "bad_sources": 0,
    "ok": 0.0,
    "k": 3,
    "pass_all_k": 0.0,
@@ -42,6 +46,8 @@
    "cite_recall": null,
    "cite_precision": null,
    "grounded": null,
+   "with_sources": 0.0,
+   "bad_sources": 0,
    "ok": 1.0,
    "k": 3,
    "pass_all_k": 1.0,
@@ -58,6 +64,8 @@
    "cite_recall": 0.05555555555555555,
    "cite_precision": 0.5,
    "grounded": 0.5,
+   "with_sources": 0.0,
+   "bad_sources": 0,
    "ok": 0.05555555555555555,
    "k": 3,
    "pass_all_k": 0.0,
@@ -66,7 +74,7 @@
    "ms_p95": 21470
   },
   "stopped": null,
-  "rescored": "nearest-document citation pairing"
+  "rescored": "nearest-document pairing, appendix citations (not form names)"
  },
  "records": [
   {
@@ -2521,7 +2529,12 @@
    "ms": 22582,
    "reply": "- Biên lai thu thuế, phí, lệ phí là loại “bien lai” (receipt) được quy định trong Phụ lục II của Thông tư 91/2026/TT-BTC (Mục 2).  \n- Ký hiệu mẫu biên lai điện tử: 5 ký tự, ví dụ EBL01 (phí không có mệnh giá) và EBL02 (phí có mệnh giá).  \n- Ký hiệu chứng từ điện tử: 5 ký tự gồm hai chữ số cuối năm (ví dụ 26 cho 2026), một chữ cái (chủ yếu là T) và hai chữ cái từ bảng chữ cái (ví dụ T, A, B, …) để phân biệt loại.",
    "error_code": null,
-   "cited": [],
+   "cited": [
+    [
+     "91",
+     "Phụ lục II"
+    ]
+   ],
    "retrieved": [
     [
      "254",
@@ -2541,9 +2554,9 @@
     ]
    ],
    "cite_recall": 0.0,
-   "cite_precision": null,
+   "cite_precision": 0.0,
    "retr_recall": 0.5,
-   "grounded": null,
+   "grounded": 1.0,
    "ok": false,
    "rep": 0
   },
@@ -3942,7 +3955,12 @@
    "ms": 23005,
    "reply": "- Tiêu đề: “HÓA ĐƠN GIÁ TRỊ GIA TĂNG KIÊM TỜ KHAI HOÀN THUẾ”.  \n- Thông tin doanh nghiệp bán hàng: tên, địa chỉ, mã số thuế.  \n- Thông tin khách hàng: họ tên, quốc tịch, số hộ chiếu, ngày cấp, ngày hết hạn hoặc giấy tờ nhập xuất cảnh.  \n- Thông tin hàng hóa: tên, đơn vị tính, số lượng, đơn giá, thanh tiền chưa có thuế, thuế suất, tổng số tiền thuế giá trị gia tăng theo từng loại, tổng cộng tiền thuế giá trị gia tăng, tổng tiền thanh toán đã có thuế; ghi rõ nhãn hiệu, ký hiệu, xuất xứ, số máy (nếu có).  \n- Số thứ tự hàng hóa, tên hàng hóa, số lượng, số tiền thuế giá trị gia tăng ghi trên hóa đơn, số tiền thuế giá trị gia tăng được hoàn, thời điểm công chức hải quan kiểm tra (ngày, tháng, năm) và tên, chữ ký, đóng dấu của công chức hải quan kiểm tra.  \n- Nếu áp dụng cho Ngân hàng thương mại (đại lý hoàn thuế): số hiệu, ngày tháng chuyến bay/chuyến tàu của người nước ngoài xuất cảnh, số tiền thuế hoàn cho người nước ngoài, hình thức thanh toán (tiền mặt hoặc thẻ quốc tế) và thời điểm thanh toán.  \n- Chữ viết tiếng Việt và tiếng Anh đặt bên phải trong ngoặc đơn () hoặc ngay dưới dòng tiếng Việt, chữ bằng hoặc nhỏ hơn chữ tiếng Việt.  \n- Chữ ký số của người bán và chữ ký của người mua trên bản hiển thị của hóa đơn điện tử.  \n- Các nội dung trên phải tuân theo quy định của Nghị định 254/2026/NĐ-CP và Phụ lục I kèm theo Thông tư 91/2026/TT-BTC.",
    "error_code": null,
-   "cited": [],
+   "cited": [
+    [
+     "91",
+     "Phụ lục I"
+    ]
+   ],
    "retrieved": [
     [
      "91",
@@ -3950,9 +3968,9 @@
     ]
    ],
    "cite_recall": 0.0,
-   "cite_precision": null,
+   "cite_precision": 0.0,
    "retr_recall": 1.0,
-   "grounded": null,
+   "grounded": 0.0,
    "ok": false,
    "rep": 1
   },
@@ -7830,7 +7848,12 @@
    "ms": 31424,
    "reply": "- Biên lai thu thuế, phí, lệ phí là “biên lai” – một loại chứng từ được quy định trong Phụ lục II của Thông tư 91/2026/TT-BTC.  \n- Ký hiệu mẫu (mẫu biên lai điện tử) gồm 5 ký tự: “EBL” + hai chữ số, trong đó (01) là biên lai phí không có mệnh giá, (02) là biên lai phí có mệnh giá → ví dụ: EBL01, EBL02.  \n- Ký hiệu chứng từ điện tử (ký hiệu biên lai điện tử) gồm 5 ký tự: hai chữ số năm, một chữ “T”, hai chữ cái từ bảng chữ cái (ví dụ AB, CD, …) → ví dụ: 26TAB.",
    "error_code": null,
-   "cited": [],
+   "cited": [
+    [
+     "91",
+     "Phụ lục II"
+    ]
+   ],
    "retrieved": [
     [
      "91",
@@ -7850,9 +7873,9 @@
     ]
    ],
    "cite_recall": 0.0,
-   "cite_precision": null,
+   "cite_precision": 0.0,
    "retr_recall": 0.5,
-   "grounded": null,
+   "grounded": 1.0,
    "ok": false,
    "rep": 2
   },

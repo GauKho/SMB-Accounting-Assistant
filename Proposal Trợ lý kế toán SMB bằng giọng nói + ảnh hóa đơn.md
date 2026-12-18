@@ -729,13 +729,21 @@ class AgentState(BaseModel):            # BaseModel để node viết s.checks; 
 RETRY = RetryPolicy(max_attempts=3, retry_on=TransientToolError)   # thử lại node khi tool báo lỗi tạm thời (A.3)
 MAX_CLARIFY, MAX_EDIT = 2, 3                                  # giá trị tạm; MAX_SQL ở A.10
 
+class TraLoi(BaseModel):                  # câu trả lời cuối: model khai nguồn, code viết dòng Căn cứ
+    answer: str
+    sources: list[str] = []              # chunk_id các đoạn search_rules mà câu trả lời dựa vào
+
 qa_react = create_agent(model, tools=READ_TOOLS, system_prompt=PROMPTS['qa_agent'],
-                        middleware=[ModelCallLimitMiddleware(run_limit=6)])   # ReAct, KHÔNG có tool ghi
+                        middleware=[ModelCallLimitMiddleware(run_limit=6)],   # ReAct, KHÔNG có tool ghi
+                        response_format=ToolStrategy(TraLoi))   # buộc kết thúc bằng lời gọi TraLoi
 
 async def qa_agent(s: AgentState) -> dict:
     # create_agent đọc và ghi khóa 'messages'; AgentState không có khóa này nên phải bọc lại
     out = await qa_react.ainvoke({'messages': [HumanMessage(s.text)]})
-    return {'reply': out['messages'][-1].content}
+    ans = out['structured_response']
+    hits = {h['chunk_id']: h for h in rule_hits(out['messages'])}   # các đoạn search_rules trả trong lượt này
+    cited = [hits[c] for c in ans.sources if c in hits]            # bỏ nguồn không có trong kết quả tìm kiếm
+    return {'reply': ans.answer + (f"\nCăn cứ: {'; '.join(map(cite_label, cited))}." if cited else '')}
 
 g = StateGraph(AgentState)
 g.add_node('transcribe',   call('speech.transcribe'), retry_policy=RETRY)         # bỏ qua nếu không có audio
@@ -1382,7 +1390,8 @@ $invoice
 Bạn trả lời câu hỏi về sổ chi phí và quy định hóa đơn của cửa hàng, bằng tiếng Việt, ngắn gọn.
 - Tin nhắn người dùng có <periods> (khoảng ngày đã chuẩn hóa) và <question>. Dùng đúng các ngày trong <periods>.
 - Số liệu chỉ lấy từ kết quả query_summary hoặc list_entries; không tự cộng nhẩm, không ước lượng.
-- Quy định chỉ lấy từ search_rules và ghi rõ văn bản, Điều, Khoản. search_rules báo NO_RESULT thì nói không tìm thấy quy định phù hợp.
+- Quy định chỉ lấy từ search_rules. search_rules báo NO_RESULT thì nói không tìm thấy quy định phù hợp.
+- Trả lời bằng tool TraLoi: answer là câu trả lời; sources là chunk_id các đoạn search_rules mà câu trả lời thật sự dựa vào, để trống khi không dùng quy định. Dòng "Căn cứ" do code viết từ sources, model không tự viết.
 - Đoạn có sua_doi_boi thì trích cả khoản sửa đổi và nói rõ đã được sửa (pham_vi cho biết điểm nào bị sửa); đoạn có bai_bo thì nói quy định đã bị bãi bỏ (bai_bo ghi rõ điểm nếu chỉ một điểm bị bãi bỏ).
 - Bạn không ghi hay sửa sổ. Người dùng muốn ghi hoặc sửa thì bảo họ gửi lệnh ghi hoặc sửa.
 - Tiền viết dạng 1.250.000 ₫. Câu hỏi về nghĩa vụ thuế: nhắc kiểm tra lại với kế toán.
@@ -1992,3 +2001,4 @@ Ghi thay đổi so với bản đã chốt, kèm lý do. Thay đổi phát sinh 
 | 17/12/2026 | Bản đầu của graph quy định (mục 12.2): `core/reg_graph.py` dựng nút văn bản, Điều, Khoản và cạnh `THUOC`, `DAN_CHIEU`, `THAY_THE` bằng parser từ chỉ mục, không dùng LLM; chế độ truy xuất `R4_graphrag` = ứng viên hybrid, thêm các Khoản cách một dẫn chiếu (cả hai chiều) của 10 ứng viên đầu, rồi rerank; chưa có bộ định tuyến. E1 thêm `eval/regulation_questions.nd254_b.jsonl`: 18 câu loại (b) và 6 câu theo ngày áp dụng (mục 7.1, 12.2) | Trên kho hiện tại: 6 văn bản, 73 Điều, 409 Khoản; 107 cạnh dẫn chiếu (39 từ TT 91 sang NĐ 254), 6 cạnh thay thế. Khác 12.2: graph dựng trong bộ nhớ khi nạp chỉ mục, chưa lưu SQLite; chưa có `ngay_ap_dung` và chưa mở rộng sang Điều cha; cạnh thay thế chưa được duyệt tay (NĐ 41/2022 chỉ bị thay Điều 1 nhưng ngày hết hiệu lực đang gán cho cả văn bản). Câu loại (b) mới được viết khi đã biết các dẫn chiếu, nên 7/18 câu chỉ cùng chủ đề, không có dẫn chiếu, để so công bằng với cách tìm không dùng graph. `search_rules` vẫn dùng `R3r_hybrid_rerank` cho đến khi E1 cho thấy R4 hơn ở (b) mà không kém ở (a) |
 | 18/12/2026 | Kết quả E1 của `R4_graphrag` so với `R3r_hybrid_rerank` trên bộ cũ 57 câu và bộ mới 24 câu (`eval/baselines/rag-r4-nd254-20261218-0115.json`, `eval/baselines/rag-r4-nd254b-20261218-0027.json`); không thêm bộ định tuyến, `search_rules` giữ R3r (mục 7.1, 12.2) | Top 5 của R4 trùng R3r ở 80/81 câu (câu còn lại ngoài phạm vi, chỉ khác vị trí 5): loại (a) hit@1 0,95 và (b) đủ các Điều trong top 5 0,67 (bộ cũ), 0,78 (bộ mới) ở cả hai chế độ. Các Khoản do graph thêm bị reranker xếp từ hạng 11 trở xuống; với 409 đoạn, Điều cần tìm đã có sẵn trong ứng viên hybrid, câu (b) trượt do reranker xếp Điều thứ hai ở hạng 6–12. Graph chỉ giữ lại để dùng cho việc gắn nội dung Khoản được dẫn chiếu vào kết quả và chọn văn bản theo ngày áp dụng khi kho có văn bản hết hiệu lực; chưa làm hai việc này |
 | 18/12/2026 | Đo câu trả lời cho câu hỏi quy định (bước 0 của hướng Modular RAG): `eval.run_eval qa` cho agent thật trả lời 81 câu E1, chấm chọn nhánh, recall tìm kiếm trên câu truy vấn do agent viết, citation recall/precision, trích dẫn có căn cứ, từ chối, pass^k; `qa_agent` ghi câu truy vấn và các Điều `search_rules` trả về vào state. Sửa lỗi: kết quả MCP dạng danh sách gồm nhiều khối JSON bị nối thành chuỗi không đọc được, nên cảnh báo chưa trích Điều/Khoản gần như không bao giờ hiện. Kết quả `eval/baselines/qa-20261218-0338.rescored.json` (mục 7.1, 7.4) | E1 chỉ đo bộ tìm kiếm với câu hỏi gốc; LLM còn chen vào chọn nhánh, viết câu truy vấn và viết câu trả lời. Kết quả 3 lần: loại (a) đúng 20%, pass^3 9%; loại (b) 0%. Lỗi chính ở bước viết câu trả lời: chỉ 44/201 câu trả lời trong phạm vi ghi Điều, dù tìm kiếm của agent tìm được Điều cần thiết 96% (a) và 73% (b). Agent luôn gọi `search_rules` một lần, kể cả câu hai ý; 12% câu (a) bị chọn nhầm nhánh; 11 câu trả lời quy định bị cảnh báo nhầm số liệu không có nguồn. Hướng tiếp: bắt buộc dẫn nguồn ở bước viết câu trả lời trước, rồi mới tới tách câu hỏi nhiều ý |
+| 18/12/2026 | `qa_agent` kết thúc bằng lời gọi tool `TraLoi` (`ToolStrategy` của LangChain, `tool_choice` bắt buộc) gồm `answer` và `sources` (`chunk_id` các đoạn `search_rules` mà câu trả lời dựa vào); code giữ nguồn có thật trong kết quả tìm kiếm của lượt đó và tự viết dòng "Căn cứ: khoản 1 Điều 9 Nghị định 254/2026/NĐ-CP; ...". Bước kiểm số coi số trong đoạn quy định là có nguồn. Eval `qa` thêm `with_sources`, `bad_sources` và đọc trích dẫn Phụ lục, trừ tên mẫu biểu (mục 7.4, A.1, A.10) | Lần đo câu trả lời trước: chỉ 44/201 câu trả lời trong phạm vi ghi Điều dù prompt yêu cầu, nên dặn trong prompt là không đủ. Buộc khai nguồn bằng schema thì model vẫn có thể chọn sai đoạn, nhưng không thể dẫn Điều không có trong kết quả tìm kiếm. Đã thử với endpoint thật: model gọi `search_rules` rồi `TraLoi` với nguồn đúng. Model trả lời bằng văn bản thường thì vẫn chạy như cũ. 11 câu trả lời quy định từng bị cảnh báo nhầm số liệu không có nguồn (ví dụ "1 tỷ" lấy từ văn bản) |

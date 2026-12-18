@@ -10,6 +10,8 @@ articles the question expects. Article keys are (document number, Điều), e.g.
 - retr_recall: share of expected articles that search_rules returned, whatever the reply says; separates a
   retrieval miss (the agent's own queries) from an answer that drops what it had.
 - ok: in scope, every expected article cited and nothing cited ungrounded; out of scope, no article cited.
+- with_sources: share of runs that called search_rules where the model named at least one retrieved passage as
+  a source (qa_agent then writes the "Căn cứ: ..." line); bad_sources: sources it named that were not retrieved.
 """
 
 from __future__ import annotations
@@ -23,6 +25,9 @@ from agent.session import is_quota_error
 # distinct numbers; key by number/year when two indexed documents share a number.
 _DOC = re.compile(r"(?:Nghị\s+định|NĐ|Thông\s+tư|TT)(?:-[A-ZĐ]+)?\s+(?:số\s+)?(\d+)(?:/\d{4})?|(\d+)/\d{4}/(?:NĐ|TT)",
                   re.IGNORECASE)
+_APPENDIX = re.compile(r"Phụ\s+lục(?:\s+([IVX]+)\b)?", re.IGNORECASE)
+# "Mẫu số 04/SS-HĐĐT Phụ lục III", "01/TB-RSĐT Phụ lục IV" name a form, not a legal basis; "91/2026/TT-BTC" is no form
+_FORM_BEFORE = re.compile(r"(?:Mẫu\s+(?:số\s+)?\S+|\b\d{2}/[A-ZĐ]\S*)\s*$", re.IGNORECASE)
 _DIEU = re.compile(r"Điều\s+(\d+[a-z]?)((?:\s*(?:,|và|hoặc)\s*(?:Điều\s+)?\d+[a-z]?\b)*)", re.IGNORECASE)
 _SEGMENT = re.compile(r"\n|(?<=[.;:!?])\s+(?=[A-ZĐ\-•])")
 
@@ -41,8 +46,10 @@ def cited_articles(reply: str) -> set[tuple[str | None, str]]:
     last_doc = None
     for seg in _SEGMENT.split(text):
         docs = [(m.start(), m.end(), m.group(1) or m.group(2)) for m in _DOC.finditer(seg)]
-        for m in _DIEU.finditer(seg):
-            nums = [m.group(1)] + re.findall(r"\d+[a-z]?", m.group(2) or "")
+        refs = [(m, [m.group(1)] + re.findall(r"\d+[a-z]?", m.group(2) or "")) for m in _DIEU.finditer(seg)]
+        refs += [(m, ["Phụ lục" + (f" {m.group(1).upper()}" if m.group(1) else "")]) for m in _APPENDIX.finditer(seg)
+                 if not _FORM_BEFORE.search(seg[:m.start()])]
+        for m, nums in refs:
             near = [(start - m.end() if start >= m.end() else m.start() - end + 0.5, d) for start, end, d in docs]
             doc = min(near)[1] if near else last_doc
             for n in nums:
@@ -86,7 +93,7 @@ async def run_answer_eval(session, questions: list[dict], on_record=None) -> tup
     for q in questions:
         rec = {"id": q["id"], "loai": q.get("loai") or ("d" if q.get("out_of_scope") else "a"), "intent": None,
                "rules_called": False, "n_rule_calls": 0, "queries": [], "outcome": None, "ms": None, "reply": None,
-               "error_code": None}
+               "error_code": None, "sources": [], "n_sources": 0, "bad_sources": 0}
         try:
             r = await session.start(q["question"], user="eval_qa")
         except Exception as e:
@@ -103,7 +110,11 @@ async def run_answer_eval(session, questions: list[dict], on_record=None) -> tup
         rec.update(intent=cmd.get("intent") if isinstance(cmd, dict) else getattr(cmd, "intent", None),
                    rules_called="search_rules" in (values.get("tools_used") or []), n_rule_calls=len(queries),
                    queries=queries, outcome=values.get("outcome"), ms=r.ms, reply=r.reply)
-        rec.update(score_answer(q, r.reply or "", values.get("rule_hits") or []))
+        hits = values.get("rule_hits") or []
+        sources, ids = values.get("rule_sources") or [], {h.get("chunk_id") for h in hits}
+        rec.update(sources=sources, n_sources=len({c for c in sources if c in ids}),
+                   bad_sources=len([c for c in sources if c not in ids]))
+        rec.update(score_answer(q, r.reply or "", hits))
         records.append(rec)
         if on_record:
             on_record(rec)
@@ -133,6 +144,8 @@ def summarize_answers(records: list[dict]) -> dict:
             "cite_recall": _mean([r.get("cite_recall") for r in rs]),
             "cite_precision": _mean([r.get("cite_precision") for r in rs]),
             "grounded": _mean([r.get("grounded") for r in rs]),
+            "with_sources": _mean([float(r.get("n_sources", 0) > 0) for r in rs if r["rules_called"]]),
+            "bad_sources": sum(r.get("bad_sources", 0) for r in rs),
             "ok": _mean([float(bool(r.get("ok"))) for r in rs]),
             "k": k,
             "pass_all_k": _mean([float(all(v[:k])) for v in by_q.values()]),

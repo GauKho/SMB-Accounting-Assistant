@@ -139,7 +139,7 @@ async def test_qa_rules_answer_needs_citation(ledger_db):
         res = await AgentQA(model, ledger_tools).answer("thiếu MST người mua?", [])
         assert res.tools_used == ["search_rules"] and res.outcome == "warn:NO_CITATION"
         assert res.rule_queries == ["thiếu MST người mua"]
-        assert res.rule_hits == [{k: RULE_HIT[k] for k in ("van_ban", "dieu", "khoan")}]
+        assert res.rule_hits == [{k: RULE_HIT[k] for k in ("van_ban", "dieu", "khoan", "chunk_id")}]
 
 
 async def test_qa_has_no_write_tools(ledger_db):
@@ -240,3 +240,57 @@ async def test_qa_reads_each_mcp_text_block_of_a_list_result(ledger_db):
         res = await AgentQA(model, tools).answer("thiếu MST người mua?", [])
     assert [h["dieu"] for h in res.rule_hits] == ["Điều 10", "9"]
     assert res.outcome == "warn:NO_CITATION"
+
+
+ND9 = {"source": "254_2026_ND-CP_713085", "van_ban": "Nghị định 254/2026/NĐ-CP", "dieu": "9", "khoan": "1",
+       "chunk_id": "254_2026_ND-CP_713085:9:1", "text": "Thời điểm lập hóa đơn bán hàng hóa là thời điểm chuyển giao.",
+       "score": 0.99}
+TT4 = {"source": "91_2026_TT-BTC_699151", "van_ban": "Thông tư 91/2026/TT-BTC", "dieu": "4", "khoan": "6",
+       "chunk_id": "91_2026_TT-BTC_699151:4:6", "text": "Chuyển dữ liệu theo bảng tổng hợp.", "score": 0.95}
+
+
+def _rules_tool(*hits):
+    blocks = [{"type": "text", "text": json.dumps(h, ensure_ascii=False)} for h in hits]
+    return StructuredTool.from_function(name="search_rules", description="search regulations",
+                                        func=lambda query, top_k=5: blocks)
+
+
+async def test_qa_code_writes_citation_line_from_retrieved_sources(ledger_db):
+    async with _ledger_tools(ledger_db) as ledger_tools:
+        tools = [t for t in ledger_tools if t.name != "search_rules"] + [_rules_tool(ND9, TT4)]
+        model = ScriptedChatModel(script=[
+            call("search_rules", {"query": "thời điểm lập hóa đơn"}),
+            call("TraLoi", {"answer": "Lập hóa đơn khi chuyển giao hàng hóa.",
+                            "sources": [ND9["chunk_id"], "254_2026_ND-CP_713085:99:1", ND9["chunk_id"]]}, 1),
+        ], seen=[])
+        res = await AgentQA(model, tools).answer("bán hàng thì lập hóa đơn khi nào?", [])
+    assert res.reply == "Lập hóa đơn khi chuyển giao hàng hóa.\nCăn cứ: khoản 1 Điều 9 Nghị định 254/2026/NĐ-CP."
+    assert res.outcome is None and res.tools_used == ["search_rules"]
+    assert res.rule_sources == [ND9["chunk_id"], "254_2026_ND-CP_713085:99:1", ND9["chunk_id"]]
+
+
+async def test_qa_structured_answer_without_sources_is_flagged(ledger_db):
+    async with _ledger_tools(ledger_db) as ledger_tools:
+        tools = [t for t in ledger_tools if t.name != "search_rules"] + [_rules_tool(ND9)]
+        model = ScriptedChatModel(script=[call("search_rules", {"query": "thời điểm lập hóa đơn"}),
+                                          call("TraLoi", {"answer": "Lập khi chuyển giao.", "sources": []}, 1)],
+                                  seen=[])
+        res = await AgentQA(model, tools).answer("lập hóa đơn khi nào?", [])
+    assert res.reply.startswith("Lập khi chuyển giao.\n⚠") and res.outcome == "warn:NO_CITATION"
+
+
+async def test_cite_label_forms():
+    from agent.qa import cite_label
+
+    assert cite_label(ND9) == "khoản 1 Điều 9 Nghị định 254/2026/NĐ-CP"
+    assert cite_label({**ND9, "dieu": "Điều 9", "khoan": "0"}) == "Điều 9 Nghị định 254/2026/NĐ-CP"
+    assert cite_label({**ND9, "dieu": "Phụ lục", "khoan": "2"}) == "mục 2 Phụ lục Nghị định 254/2026/NĐ-CP"
+
+
+async def test_check_reply_counts_amounts_written_in_regulation_text():
+    hit = json.dumps({**ND9, "text": "Hộ kinh doanh có doanh thu năm trên 01 tỷ đồng; phạt 5.000.000 đồng."},
+                     ensure_ascii=False)
+    good = "Doanh thu trên 1 tỷ đồng thì phải dùng; mức phạt 5.000.000 ₫. (Điều 9 Nghị định 254/2026/NĐ-CP)"
+    assert check_reply(good, [hit], rules_called=True) == (good, None)
+    bad = "Mức phạt 7.000.000 ₫ (Điều 9 Nghị định 254/2026/NĐ-CP)."
+    assert check_reply(bad, [hit], rules_called=True)[1] == "warn:UNSOURCED_NUMBER"
