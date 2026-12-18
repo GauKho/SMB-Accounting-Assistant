@@ -56,7 +56,8 @@ class QAResult(BaseModel):
 
 
 class QA(Protocol):
-    async def answer(self, question: str, periods: list[DateRange], config: dict | None = None) -> QAResult: ...
+    async def answer(self, question: str, periods: list[DateRange], config: dict | None = None,
+                     rules_first: bool = False) -> QAResult: ...
 
 
 def _digits(token: str) -> str:
@@ -177,14 +178,24 @@ class AgentQA:
     def __init__(self, model, tools: list, max_model_calls: int = MAX_MODEL_CALLS):
         self.max_model_calls = max_model_calls
         self.tool_names = [t.name for t in tools]
+        self.rules = next((t for t in tools if t.name == "search_rules"), None)
         # The answer ends with a forced TraLoi call: the model names its sources, code writes the citation line.
         self.agent = create_agent(model, tools, system_prompt=PROMPT, middleware=[
             ModelCallLimitMiddleware(run_limit=max_model_calls, exit_behavior="error")],
             response_format=ToolStrategy(TraLoi, tool_message_content="Đã gửi câu trả lời."))
 
-    async def answer(self, question: str, periods: list[DateRange], config: dict | None = None) -> QAResult:
+    async def _rules_first(self, question: str, config: dict | None) -> list:
+        """search_rules on the question as asked, shown to the agent as its own first call: its own queries keep one
+        part of a two-part question and miss more articles (E1 on the question 100% vs 94% for type a)."""
+        call = {"type": "tool_call", "id": "rules_first", "name": "search_rules", "args": {"query": question}}
+        return [AIMessage(content="", tool_calls=[call]), await self.rules.ainvoke(call, config=config)]
+
+    async def answer(self, question: str, periods: list[DateRange], config: dict | None = None,
+                     rules_first: bool = False) -> QAResult:
         try:
-            out = await self.agent.ainvoke({"messages": [HumanMessage(_message(question, periods))]}, config=config)
+            seed = await self._rules_first(question, config) if rules_first and self.rules else []
+            out = await self.agent.ainvoke({"messages": [HumanMessage(_message(question, periods)), *seed]},
+                                           config=config)
         except ModelCallLimitExceededError:
             return QAResult(reply=f"Chưa trả lời được câu này (agent dừng sau {self.max_model_calls} bước). Thử hỏi gọn hơn.",
                             outcome="error:QA_LIMIT")

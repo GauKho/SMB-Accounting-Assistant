@@ -451,6 +451,19 @@ Tách lỗi theo bước:
 - Loại a tăng 81% → 90% hoàn toàn nhờ sửa chọn nhánh: tính riêng lượt vào đúng nhánh thì không đổi.
 - Luật tách ý không có tác dụng: 67/72 lượt loại b vẫn chỉ gọi search_rules một lần, và 4/5 lượt gọi hai lần vẫn sai (một lượt gửi hai lần cùng một truy vấn). Đã bỏ luật này khỏi prompt. Câu theo ngày giảm 2 lượt, trong mức dao động của 6 câu.
 - Điều cần cho loại b: 87 trích đúng, 13 tìm thấy nhưng không trích, 44 không tìm thấy. Muốn tăng loại b phải tách câu bằng code trước khi tìm kiếm, và kiểm tra trước (không cần LLM) xem tìm riêng từng ý có ra Điều thứ hai không.
+
+**Tìm thêm bằng nguyên câu hỏi (`eval/baselines/qa-20261218-2005.json`, 3 lần mỗi câu).** Với câu `hoi_quy_dinh`, code gọi `search_rules` bằng nguyên câu hỏi trước khi agent chạy và đưa kết quả vào hội thoại như lần gọi tool đầu của agent; agent vẫn được tìm thêm. So với lần đo ngay trước (`qa-20261218-1732`):
+
+| Loại | Điều cần trích có trong kết quả tìm kiếm | Citation recall | Đúng | pass^3 | Thời gian trung bình |
+|---|---|---|---|---|---|
+| a | 94% → 100% | 91% → 97% | 90% → 97% | 79% → 91% | 23 → 29 giây |
+| b | 67% → 88% | 60% → 76% | 25% → 54% | 17% → 42% | 35 → 31 giây |
+| theo ngày | 78% → 100% | 78% → 100% | 78% → 100% | 50% → 100% | 20 → 22 giây |
+| d (ngoài phạm vi) | – | – | 100% → 100% | 100% → 100% | 9 → 7 giây |
+
+- Agent không tìm thêm lần nào (`mean_rule_calls` = 1,00, chính là lần tìm bằng câu gốc), nên nhánh câu hỏi quy định thực chất thành luồng tuyến tính: tìm bằng câu gốc → rerank → `TraLoi`. Điều này khớp với kết quả của Gao và cộng sự, "Modular RAG" (ACM TOIS 44(7), bài 164, 2026): viết lại truy vấn gây trôi nghĩa khi câu gốc đã rõ, và với model nhỏ thì luồng tuyến tính có tăng cường truy vấn hiệu quả hơn vòng lặp do agent tự quyết.
+- Loại b: trong 144 Điều cần trích, 110 trích đúng, 18 tìm thấy nhưng không trích, 16 không tìm thấy. Lỗi lớn nhất giờ là bước chọn nguồn, không còn là tìm kiếm. 4 lượt loại a sai (q16, q27 trích sai Điều; q23, q37 không có nguồn).
+- Loại a chậm thêm khoảng 6 giây mỗi lượt vì tìm và rerank bằng câu dài.
 - Luật mới được viết từ chính lỗi của bộ câu này và chưa có bộ câu quy định riêng để kiểm, nên 100% là mức lạc quan. Ví dụ trong prompt ("xuất nhầm hóa đơn cho khách", "bán cho khách lẻ", "chữ ký số của người bán", "làm mất hóa đơn đầu vào") không trùng chủ đề câu nào trong các bộ eval.
 
 **Ghi sổ đầu-cuối (100 hóa đơn: 50 XML, 50 PDF; 49 hóa đơn sạch khi kiểm lại theo ngày chạy)**

@@ -10,7 +10,7 @@ from pathlib import Path
 import httpx
 import pytest
 from langchain_core.messages import AIMessage, ToolMessage
-from langchain_core.tools import StructuredTool
+from langchain_core.tools import StructuredTool, ToolException
 from langgraph.checkpoint.memory import InMemorySaver
 
 from agent.graph import build_graph
@@ -294,3 +294,27 @@ async def test_check_reply_counts_amounts_written_in_regulation_text():
     assert check_reply(good, [hit], rules_called=True) == (good, None)
     bad = "Mức phạt 7.000.000 ₫ (Điều 9 Nghị định 254/2026/NĐ-CP)."
     assert check_reply(bad, [hit], rules_called=True)[1] == "warn:UNSOURCED_NUMBER"
+
+
+async def test_qa_rules_first_searches_the_question_before_the_agent(ledger_db):
+    async with _ledger_tools(ledger_db) as ledger_tools:
+        tools = [t for t in ledger_tools if t.name != "search_rules"] + [_rules_tool(ND9)]
+        model = ScriptedChatModel(script=[call("TraLoi", {"answer": "Lập khi chuyển giao.",
+                                                          "sources": [ND9["chunk_id"]]})], seen=[])
+        res = await AgentQA(model, tools).answer("bán hàng thì lập hóa đơn khi nào?", [], rules_first=True)
+    assert res.rule_queries == ["bán hàng thì lập hóa đơn khi nào?"] and res.tools_used == ["search_rules"]
+    assert res.reply.endswith("Căn cứ: khoản 1 Điều 9 Nghị định 254/2026/NĐ-CP.") and res.outcome is None
+    assert any(isinstance(m, ToolMessage) and ND9["chunk_id"] in str(m.content) for m in model.seen[0])
+
+
+async def test_qa_rules_first_no_result_reaches_the_model(ledger_db):
+    def none(query, top_k=5):
+        raise ToolException("NO_RESULT: không có điều khoản đủ liên quan")
+
+    async with _ledger_tools(ledger_db) as ledger_tools:
+        rules = StructuredTool.from_function(name="search_rules", description="s", func=none, handle_tool_error=True)
+        tools = [t for t in ledger_tools if t.name != "search_rules"] + [rules]
+        model = ScriptedChatModel(script=[call("TraLoi", {"answer": "Không tìm thấy quy định.", "sources": []})],
+                                  seen=[])
+        res = await AgentQA(model, tools).answer("đổi hộ chiếu?", [], rules_first=True)
+    assert res.reply.startswith("Không tìm thấy quy định.") and res.rule_hits == []

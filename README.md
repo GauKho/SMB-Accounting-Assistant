@@ -451,6 +451,19 @@ Errors by step:
 - Type a's rise from 81% to 90% comes entirely from the routing fix: counting only runs routed to regulations, it is unchanged.
 - The split rule did nothing: 67 of 72 type b runs still call search_rules once, and 4 of the 5 runs that called twice are still wrong (one sent the same query twice). The rule was removed from the prompt. Date questions lost 2 runs, within the noise of 6 questions.
 - Articles needed for type b: 87 cited, 13 retrieved but not cited, 44 never retrieved. Raising type b needs the question split in code before retrieval, and first a check (no LLM) that searching each part separately finds the second article.
+
+**Searching with the question as asked (`eval/baselines/qa-20261218-2005.json`, 3 runs each).** For `hoi_quy_dinh` questions, code calls `search_rules` with the question as asked before the agent runs and puts the result in the conversation as the agent's first tool call; the agent may still search more. Against the run just before (`qa-20261218-1732`):
+
+| Type | Needed articles retrieved | Citation recall | Right | pass^3 | Mean time |
+|---|---|---|---|---|---|
+| a | 94% → 100% | 91% → 97% | 90% → 97% | 79% → 91% | 23 → 29 s |
+| b | 67% → 88% | 60% → 76% | 25% → 54% | 17% → 42% | 35 → 31 s |
+| date | 78% → 100% | 78% → 100% | 78% → 100% | 50% → 100% | 20 → 22 s |
+| d (out of scope) | – | – | 100% → 100% | 100% → 100% | 9 → 7 s |
+
+- The agent never searched again (`mean_rule_calls` = 1.00, the search with the question itself), so the regulation branch in effect became a linear flow: search with the question → rerank → `TraLoi`. This matches Gao et al., "Modular RAG" (ACM TOIS 44(7), article 164, 2026): query rewriting drifts when the original question is already precise, and with small models a linear flow with query enhancement beats agent-driven loops.
+- Type b: of 144 needed articles, 110 cited, 18 retrieved but not cited, 16 never retrieved. The biggest loss is now choosing sources, not retrieval. 4 type a runs are wrong (q16, q27 cite the wrong article; q23, q37 have no source).
+- Type a takes about 6 s longer per run, from retrieving and reranking with the longer question.
 - The new rules come from this set's own failures and there is no separate regulation set to check them, so 100% is optimistic. The prompt examples ("xuất nhầm hóa đơn cho khách", "bán cho khách lẻ", "chữ ký số của người bán", "làm mất hóa đơn đầu vào") share no topic with any eval question.
 
 **Posting end to end (100 invoices: 50 XML, 50 PDF; 49 clean after re-checking with today's date)**

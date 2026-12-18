@@ -75,7 +75,7 @@ async def test_session_trace_names(tmp_path, monkeypatch):
         last_trace_id = "t1"
 
     class FakeQA:
-        async def answer(self, question, periods, config=None):
+        async def answer(self, question, periods, config=None, rules_first=False):
             return QAResult(reply="ok")
 
     monkeypatch.setenv("LOG_DIR", str(tmp_path / "logs"))

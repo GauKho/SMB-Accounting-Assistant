@@ -141,7 +141,8 @@ class Nodes:
         log_event("stage", node="qa_agent")
         if self.qa is None:
             return {"outcome": "error:QA_UNAVAILABLE"}
-        res = await self.qa.answer(s.text or "", s.periods, config)
+        rules_first = s.command is not None and s.command.intent == "hoi_quy_dinh"
+        res = await self.qa.answer(s.text or "", s.periods, config, rules_first=rules_first)
         return {"reply": res.reply, "tools_used": res.tools_used, "outcome": res.outcome or "answered",
                 "rule_queries": res.rule_queries, "rule_hits": res.rule_hits, "rule_sources": res.rule_sources}
 

@@ -26,7 +26,7 @@ class FakeQA:
         self.steps = list(steps) or [QAResult(reply="Tháng này chi 33.000.000 ₫.", tools_used=["query_summary"])]
         self.questions: list[str] = []
 
-    async def answer(self, question, periods, config=None):
+    async def answer(self, question, periods, config=None, rules_first=False):
         self.questions.append(question)
         step = self.steps.pop(0)
         if isinstance(step, Exception):
