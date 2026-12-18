@@ -24,10 +24,12 @@ import unicodedata
 
 from agent.session import is_quota_error
 
-# shortcut: a document is keyed by its leading number ("254", "91"), enough while the index holds documents with
-# distinct numbers; key by number/year when two indexed documents share a number.
-_DOC = re.compile(r"(?:Nghị\s+định|NĐ|Thông\s+tư|TT)(?:-[A-ZĐ]+)?\s+(?:số\s+)?(\d+)(?:/\d{4})?|(\d+)/\d{4}/(?:NĐ|TT)",
-                  re.IGNORECASE)
+# shortcut: a document is keyed by its leading number ("254", "91"); Luật 15/2017/QH14 and TT 15/2022/TT-BTC share
+# "15", harmless while no label names either; key by number/year when a label does.
+# A law named without its number ("Điều 26 Luật Quản lý thuế") is keyed "Luật", so its articles are not taken
+# for those of a decree named earlier.
+_DOC = re.compile(r"(?:Nghị\s+định|NĐ|Thông\s+tư|TT)(?:-[A-ZĐ]+)?\s+(?:số\s+)?(\d+)(?:/\d{4})?|(\d+)/\d{4}/(?:NĐ|TT|QH)"
+                  r"|(?-i:Luật)(?:\s+[^\d,.;:()]{1,60}?\s+số\s+(\d+)/\d{4}|(?=\s+(?-i:[A-ZĐ])))", re.IGNORECASE)
 _APPENDIX = re.compile(r"Phụ\s+lục(?:\s+([IVX]+)\b)?", re.IGNORECASE)
 # "Mẫu số 04/SS-HĐĐT Phụ lục III", "01/TB-RSĐT Phụ lục IV" name a form, not a legal basis; "91/2026/TT-BTC" is no form
 _FORM_BEFORE = re.compile(r"(?:Mẫu\s+(?:số\s+)?\S+|\b\d{2}/[A-ZĐ]\S*)\s*$", re.IGNORECASE)
@@ -37,7 +39,11 @@ _SEGMENT = re.compile(r"\n|(?<=[.;:!?])\s+(?=[A-ZĐ\-•])")
 
 def doc_key(text: str | None) -> str | None:
     m = _DOC.search(unicodedata.normalize("NFC", text or ""))
-    return (m.group(1) or m.group(2)) if m else None
+    return _key(m) if m else None
+
+
+def _key(m: re.Match) -> str:
+    return m.group(1) or m.group(2) or m.group(3) or "Luật"
 
 
 def cited_articles(reply: str) -> set[tuple[str | None, str]]:
@@ -48,7 +54,7 @@ def cited_articles(reply: str) -> set[tuple[str | None, str]]:
     out: set = set()
     last_doc = None
     for seg in _SEGMENT.split(text):
-        docs = [(m.start(), m.end(), m.group(1) or m.group(2)) for m in _DOC.finditer(seg)]
+        docs = [(m.start(), m.end(), _key(m)) for m in _DOC.finditer(seg)]
         refs = [(m, [m.group(1)] + re.findall(r"\d+[a-z]?", m.group(2) or "")) for m in _DIEU.finditer(seg)]
         refs += [(m, ["Phụ lục" + (f" {m.group(1).upper()}" if m.group(1) else "")]) for m in _APPENDIX.finditer(seg)
                  if not _FORM_BEFORE.search(seg[:m.start()])]

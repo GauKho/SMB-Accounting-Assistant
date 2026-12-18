@@ -298,7 +298,9 @@ def _search(query: str, top_k: int) -> list[dict]:
 
 @mcp.tool()
 def search_rules(query: str, top_k: int = 5) -> list[dict]:
-    """Tìm điều khoản trong NĐ 254/2026/NĐ-CP và TT 91/2026/TT-BTC liên quan đến câu hỏi về hóa đơn, chứng từ.
+    """Tìm điều khoản liên quan đến câu hỏi trong các văn bản còn hiệu lực: hóa đơn, chứng từ (NĐ 254/2026/NĐ-CP,
+    TT 91/2026/TT-BTC), quản lý thuế, thuế GTGT, giao dịch điện tử, phí và lệ phí, tài sản công,
+    phòng chống rửa tiền, quản lý rủi ro thuế (các luật, nghị định, thông tư được NĐ 254 dẫn chiếu).
 
     Trả về tối đa top_k đoạn (source, van_ban, dieu, khoan, chunk_id, text, score) đã rerank
     và vượt ngưỡng liên quan; lỗi NO_RESULT nếu không có đoạn nào đủ liên quan.

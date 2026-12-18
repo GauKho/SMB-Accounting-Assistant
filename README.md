@@ -109,7 +109,7 @@ Python 3.11, one virtualenv `.venv`. Every version is pinned with `==` in [`requ
 | `SUPABASE_URL`, `SUPABASE_KEY`, `SUPABASE_BUCKET` | `invoices` | only with `FILE_STORE=supabase`; the bucket must be private |
 | `DATABASE_PATH`, `CHECKPOINT_PATH` | `data/ledger.db`, `data/checkpoints.db` | ledger and graph state (`--demo` uses `data/ledger_demo.db`) |
 | `VECTOR_STORE_DIR`, `EMBED_MODEL`, `RERANK_MODEL` | `data/rag`, `BAAI/bge-m3`, `BAAI/bge-reranker-v2-m3` | RAG index and models |
-| `RAG_MIN_SCORE`, `RAG_MAX_CHUNK_CHARS` | `0.7`, `1500` | reranker score threshold, chunk size at ingest |
+| `RAG_MIN_SCORE`, `RAG_MAX_CHUNK_CHARS` | `0.85`, `1500` | reranker score threshold, chunk size at ingest |
 | `CONF_MIN`, `AUTO_LIMIT_VND` | `0.85`, `5000000` | below the confidence threshold or above the limit, wait for review |
 | `MAX_FILE_MB`, `PDF_MAX_PAGES` | `10`, `5` | upload limits |
 | `SHOP_TAX_ID` | (empty) | the shop's tax ID, for the `BUYER_INFO` rule |
@@ -477,6 +477,25 @@ Errors by step:
 | `qa-20261218-2239` | 53% → 53% | 42% → 42% | 80% → 84% |
 
 The labels were extended after seeing the model's answers, so the after numbers lean optimistic. The conclusion holds: type b is low mostly because the model leaves a part out or answers from the wrong passage (q51, q52, b11) and because 16 articles are never retrieved (b11, b12...), not because of the labels.
+
+**Regulation corpus grown to 15 documents (2026-12-19, no LLM).** 13 documents that NĐ 254 refers to were added: Luật Quản lý thuế 108/2025/QH15, Luật Thuế GTGT 48/2024/QH15, Luật Giao dịch điện tử 20/2023/QH15, Luật Phí và lệ phí 97/2015/QH13, Luật Quản lý, sử dụng tài sản công 15/2017/QH14, Luật Phòng, chống rửa tiền 14/2022/QH15, NĐ 181/2025, NĐ 186/2025, NĐ 347/2025, NĐ 362/2025, TT 94/2026, TT 15/2022, TT 41/2022. The corpus grows from 409 to 3,739 chunks. Validity was checked from the documents in the corpus themselves, and 4 expired documents were moved to `data/regulations/het_hieu_luc/` and not ingested:
+- NĐ 51/2010 and NĐ 04/2014 stayed in force only until 2022-06-30 (khoản 2 Điều 59 NĐ 123/2020).
+- TT 32/2025 expired on 2026-07-01 (khoản 2 Điều 25 TT 91).
+- NQ 43/2022 was in force only until 2023-12-31 (khoản 1 Điều 8).
+
+No document in the corpus repeals the others. They have not been checked against an outside source.
+
+`ingest.py` names a law from its title line ("Luật Quản lý thuế số 108/2025/QH15") instead of "LUẬT QUẢN LÝ THUẾ". The eval recognizes laws too, and a law named without its number no longer lends its articles to a decree named before it.
+
+| E1, `R3r_hybrid_rerank` | 2-document corpus | 15-document corpus |
+|---|---|---|
+| a (43 questions) hit@5 | 100% | 100% |
+| b (6 questions) both articles in top 5 | 67% | 67% |
+| b (18 questions) both articles in top 5 / hit@1 | 78% / 72% | 78% / 61% |
+| by date (6 questions) hit@5 | 100% | 100% |
+| d (8 questions) refused at threshold 0.7 | 100% | 88% |
+
+Điều 26 Luật Quản lý thuế takes rank 1 on 2 type b questions (b12, b14) and pushes the expected article down one rank on 2 others (b01, b02); the count with both articles in the top 5 is unchanged. q56 ("straight-line depreciation of fixed assets") now matches Điều 51 NĐ 186/2025 (public assets used for business) at 0.776, though that article does not answer it. The lowest in-scope score is 0.943, so `RAG_MIN_SCORE` moves from 0.7 to 0.85, midway between the two. The threshold was picked on this same question set; a separate test set with near-topic questions is needed to confirm it. Raw results: `eval/baselines/rag-corpus15-nd254-20261219-0132.json`, `eval/baselines/rag-corpus15-nd254b-20261219-0134.json`. The old index is backed up in `data/rag/baai_bge_m3.bak-20261219` and `data/rag/records.db.bak-20261219`. Answers (`qa`) have not been measured on the new corpus yet.
 - The new rules come from this set's own failures and there is no separate regulation set to check them, so 100% is optimistic. The prompt examples ("xuất nhầm hóa đơn cho khách", "bán cho khách lẻ", "chữ ký số của người bán", "làm mất hóa đơn đầu vào") share no topic with any eval question.
 
 **Posting end to end (100 invoices: 50 XML, 50 PDF; 49 clean after re-checking with today's date)**

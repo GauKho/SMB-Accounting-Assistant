@@ -119,3 +119,12 @@ def test_rescore_uses_saved_reply_and_retrieved():
            "retrieved": [["91", "19"], ["91", "Phụ lục II"]], "ok": False}
     out = ra.rescore([rec, {"id": "zz", "reply": None, "ok": False}], [B17])
     assert out[0]["ok"] and out[0]["grounded"] == 1.0 and out[1] == {"id": "zz", "reply": None, "ok": False}
+
+
+def test_laws_are_documents_of_their_own():
+    assert ra.doc_key("Luật Quản lý thuế số 108/2025/QH15") == "108"
+    assert ra.doc_key("Nghị quyết 43/2022/QH15") == "43"
+    # a law named without its number does not lend its articles to the decree named before it
+    assert ra.cited_articles("Theo Nghị định 254/2026/NĐ-CP, Điều 26 Luật Quản lý thuế quy định thời hạn.") == {
+        ("Luật", "26")}
+    assert ra.cited_articles("Điều 10 Nghị định 254/2026/NĐ-CP theo pháp luật Việt Nam và Luật này.") == {("254", "10")}

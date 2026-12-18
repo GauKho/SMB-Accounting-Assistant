@@ -137,6 +137,17 @@ def test_derive_van_ban_from_official_file_name_or_bare_doc_type():
     )
 
 
+def test_derive_van_ban_of_a_law_or_resolution_from_title_and_file_name():
+    import ingest
+
+    law = "LUẬT\nQUẢN LÝ, SỬ DỤNG TÀI SẢN CÔNG\nĐiều 1. Phạm vi"
+    assert ingest.derive_source_and_van_ban(Path("15_2017_QH14_322220.docx"), law)[1] == (
+        "Luật Quản lý, sử dụng tài sản công số 15/2017/QH14")
+    resolution = "NGHỊ QUYẾT\nVỀ CHÍNH SÁCH TÀI KHÓA\nĐiều 1. Quan điểm"
+    assert ingest.derive_source_and_van_ban(Path("43_2022_QH15_500776.docx"), resolution)[1] == (
+        "Nghị quyết 43/2022/QH15")
+
+
 def test_reingest_source_larger_than_one_index_batch_skips_everything(tmp_path, monkeypatch):
     # index() works in batches of 100; a source spanning batches must not be
     # deleted and re-added by per-batch cleanup.

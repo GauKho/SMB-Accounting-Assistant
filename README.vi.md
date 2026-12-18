@@ -109,7 +109,7 @@ Python 3.11, một virtualenv `.venv`. Mọi phiên bản cố định bằng `=
 | `SUPABASE_URL`, `SUPABASE_KEY`, `SUPABASE_BUCKET` | `invoices` | chỉ khi `FILE_STORE=supabase`; bucket phải private |
 | `DATABASE_PATH`, `CHECKPOINT_PATH` | `data/ledger.db`, `data/checkpoints.db` | sổ và trạng thái graph (`--demo` dùng `data/ledger_demo.db`) |
 | `VECTOR_STORE_DIR`, `EMBED_MODEL`, `RERANK_MODEL` | `data/rag`, `BAAI/bge-m3`, `BAAI/bge-reranker-v2-m3` | chỉ mục và model RAG |
-| `RAG_MIN_SCORE`, `RAG_MAX_CHUNK_CHARS` | `0.7`, `1500` | ngưỡng điểm reranker, cỡ đoạn khi nạp |
+| `RAG_MIN_SCORE`, `RAG_MAX_CHUNK_CHARS` | `0.85`, `1500` | ngưỡng điểm reranker, cỡ đoạn khi nạp |
 | `CONF_MIN`, `AUTO_LIMIT_VND` | `0.85`, `5000000` | dưới ngưỡng tin cậy hoặc trên hạn mức thì dừng chờ duyệt |
 | `MAX_FILE_MB`, `PDF_MAX_PAGES` | `10`, `5` | giới hạn file tải lên |
 | `SHOP_TAX_ID` | (trống) | MST cửa hàng, cho luật `BUYER_INFO` |
@@ -477,6 +477,25 @@ Tách lỗi theo bước:
 | `qa-20261218-2239` | 53% → 53% | 42% → 42% | 80% → 84% |
 
 Nhãn được bổ sung sau khi đã xem câu trả lời của model, nên số sau là mức lạc quan hơn một chút. Kết luận không đổi: loại b thấp chủ yếu vì model trả lời thiếu ý hoặc lấy sai đoạn (q51, q52, b11) và vì 16 Điều không được tìm thấy (b11, b12…), không phải vì nhãn.
+
+**Mở rộng kho quy định lên 15 văn bản (19/12/2026, không dùng LLM).** Thêm 13 văn bản mà NĐ 254 dẫn chiếu: Luật Quản lý thuế 108/2025/QH15, Luật Thuế GTGT 48/2024/QH15, Luật Giao dịch điện tử 20/2023/QH15, Luật Phí và lệ phí 97/2015/QH13, Luật Quản lý, sử dụng tài sản công 15/2017/QH14, Luật Phòng, chống rửa tiền 14/2022/QH15, NĐ 181/2025, NĐ 186/2025, NĐ 347/2025, NĐ 362/2025, TT 94/2026, TT 15/2022, TT 41/2022. Kho từ 409 lên 3.739 đoạn. Hiệu lực được kiểm theo chính văn bản trong kho, và 4 văn bản đã hết hiệu lực được chuyển vào `data/regulations/het_hieu_luc/`, không nạp:
+- NĐ 51/2010 và NĐ 04/2014 chỉ còn hiệu lực đến 30/6/2022 (khoản 2 Điều 59 NĐ 123/2020).
+- TT 32/2025 hết hiệu lực từ 01/7/2026 (khoản 2 Điều 25 TT 91).
+- NQ 43/2022 chỉ có hiệu lực đến 31/12/2023 (khoản 1 Điều 8).
+
+Các văn bản còn lại chưa thấy văn bản nào trong kho bãi bỏ. Việc đó chưa đối chiếu với nguồn ngoài.
+
+`ingest.py` đặt tên luật theo dòng tiêu đề ("Luật Quản lý thuế số 108/2025/QH15") thay vì "LUẬT QUẢN LÝ THUẾ". Eval nhận dạng thêm luật, và một luật nêu không kèm số không còn bị gán Điều cho nghị định đứng trước.
+
+| E1, `R3r_hybrid_rerank` | Kho 2 văn bản | Kho 15 văn bản |
+|---|---|---|
+| a (43 câu) hit@5 | 100% | 100% |
+| b (6 câu) đủ cả hai Điều trong top 5 | 67% | 67% |
+| b (18 câu) đủ cả hai Điều trong top 5 / hit@1 | 78% / 72% | 78% / 61% |
+| theo ngày (6 câu) hit@5 | 100% | 100% |
+| d (8 câu) từ chối đúng ở ngưỡng 0,7 | 100% | 88% |
+
+Điều 26 Luật Quản lý thuế chiếm hạng 1 ở 2 câu loại b (b12, b14) và đẩy Điều cần tìm lùi một hạng ở 2 câu khác (b01, b02); số câu đủ cả hai Điều trong top 5 không đổi. Câu q56 ("khấu hao tài sản cố định theo phương pháp đường thẳng") giờ khớp với Điều 51 NĐ 186/2025 (tài sản công dùng vào kinh doanh), điểm 0,776, trong khi Điều này không trả lời câu hỏi. Câu trong phạm vi có điểm thấp nhất là 0,943, nên `RAG_MIN_SCORE` đổi từ 0,7 lên 0,85, cách đều hai bên. Ngưỡng chọn trên chính bộ câu này, cần bộ câu kiểm riêng có câu gần chủ đề để xác nhận. Kết quả gốc: `eval/baselines/rag-corpus15-nd254-20261219-0132.json`, `eval/baselines/rag-corpus15-nd254b-20261219-0134.json`. Kho cũ sao lưu ở `data/rag/baai_bge_m3.bak-20261219` và `data/rag/records.db.bak-20261219`. Chưa đo lại câu trả lời (`qa`) trên kho mới.
 - Luật mới được viết từ chính lỗi của bộ câu này và chưa có bộ câu quy định riêng để kiểm, nên 100% là mức lạc quan. Ví dụ trong prompt ("xuất nhầm hóa đơn cho khách", "bán cho khách lẻ", "chữ ký số của người bán", "làm mất hóa đơn đầu vào") không trùng chủ đề câu nào trong các bộ eval.
 
 **Ghi sổ đầu-cuối (100 hóa đơn: 50 XML, 50 PDF; 49 hóa đơn sạch khi kiểm lại theo ngày chạy)**
