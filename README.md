@@ -238,7 +238,7 @@ Each server is a FastMCP stdio process; the agent opens all three at start-up an
 | Group | Includes | Repeatable? | How to read the numbers |
 |---|---|---|---|
 | **No LLM** | `eval.run_eval invoices`, `eval.run_eval rag` (E1), `scripts.check_rag` | Yes: the same input always gives the same result, one run is enough | Quality of one component (invoice readers, rule checks, retriever), not of the final answer |
-| **LLM through the API** (`LLM_MODEL`) | `eval.run_eval sql` (E3), `eval.run_eval e2e`, `eval.run_eval qa`, `scripts.smoke.smoke_qa` | No: a reasoning model still varies at `temperature=0` | One run is one sample (30 questions can move by 3–4); run `--repeats 3` and read the mean, pass^k (right every time) and pass@k (right at least once) |
+| **LLM through the API** (`LLM_MODEL`) | `eval.run_eval sql` (E3), `eval.run_eval e2e`, `eval.run_eval qa`, `eval.run_eval route`, `scripts.smoke.smoke_qa` | No: a reasoning model still varies at `temperature=0` | One run is one sample (30 questions can move by 3–4); run `--repeats 3` and read the mean, pass^k (right every time) and pass@k (right at least once) |
 | **Local models** (photo VLM, ASR, OCR) | `tests/test_vlm_it.py`, `eval.run_eval invoices --images`, `scripts/measure_wer.py`, `scripts/compare_ocr.py` | Nearly, but depends on GPU and model version | Photo or speech reading quality, separate from the LLM |
 
 For regulation questions the LLM steps in at three points E1 does not measure: routing (does `parse_intent` send the question to `hoi_quy_dinh`), writing the query sent to `search_rules` (and how many calls), and writing the answer (which articles it cites). E1 feeds the original question straight to the retriever, so E1 is retriever quality with a good query; `eval.run_eval qa` measures what the agent really does. Compare `qa`'s `retr_recall` (the agent's own queries) with E1 (the original question) to see whether the LLM helps or hurts retrieval, and `retr_recall` with `cite_recall` to see what the answer drops from what it found.
@@ -307,6 +307,7 @@ $env:LOG_STDERR_LEVEL="WARNING"
 .\.venv\Scripts\python -m eval.run_eval e2e   # 100 posting turns on a temporary ledger, simulated reviewer
 .\.venv\Scripts\python -m eval.run_eval sql --questions eval/sql_questions.holdout.jsonl --repeats 3   # 3 runs per question: pass^k, pass@k
 .\.venv\Scripts\python -m eval.run_eval qa --repeats 3   # answers to the 81 E1 regulation questions: citations, grounding, refusal
+.\.venv\Scripts\python -m eval.run_eval route --repeats 3   # routing only, on regulation and ledger questions
 ```
 
 A second held-out set, `eval/sql_questions.holdout2.jsonl` (30 questions), was kept sealed until the self-consistency run below, its first use; it is no longer unseen.
@@ -412,6 +413,32 @@ Errors by step:
 - 11 regulation answers got a false "⚠ Số liệu … không có trong kết quả tra sổ" (e.g. "1 tỷ" taken from the regulation): the number check only counts ledger results as sources.
 
 **Fix after this run (2026-12-18): citations written by code.** `qa_agent` must end with the `TraLoi` tool (LangChain `ToolStrategy`, forced `tool_choice`): `answer` is the reply, `sources` the `chunk_id`s of the `search_rules` passages the reply relies on. Code keeps the `chunk_id`s that this turn's search really returned, drops the rest, and writes the line "Căn cứ: khoản 1 Điều 9 Nghị định 254/2026/NĐ-CP; ..." itself. So the citation line is always among the retrieved passages; the model can only pick the wrong passage. A plain-text answer (no `TraLoi` call) still works as before. The number check counts numbers in regulation passages (and amending text) as sourced, which ends false warnings such as "1 tỷ". The eval adds `with_sources` (share of runs with at least one valid source) and `bad_sources` (sources the model named that were not retrieved). Trial on 4 questions: the 3 routed to regulations all end with a correct citation line; full numbers wait for a `--repeats 3` run.
+
+**Re-run after code writes the citation line (`eval/baselines/qa-20261218-1245.json`, 3 runs each)**
+
+| Type | Routed to regulations | Valid source | Sources not retrieved | Citation recall | Citation precision | Grounded citations | Right | pass^3 | pass@3 |
+|---|---|---|---|---|---|---|---|---|---|
+| a | 88% (before 88%) | 97% | 3 | 82% (before 20%) | 75% | 99% | 81% (before 20%) | 72% (before 9%) | 91% |
+| b | 94% (before 99%) | 97% | 3 | 60% (before 4%) | 71% | 98% | 26% (before 0%) | 8% (before 0%) | 50% |
+| date | 89% | 93% | 0 | 78% (before 6%) | 100% | 100% | 78% (before 6%) | 67% (before 0%) | 100% |
+| d (out of scope) | 38% | 0% | 0 | – | – | – | 100% | 100% | 100% |
+
+- The answer-writing failure is mostly gone: 97% of runs carry a citation line and 99% of citations were retrieved. Type d is still 100%, and now it means something: the model attaches no source to out-of-scope questions.
+- Type b stays low for lack of the second article: retrieval holds 69% of the articles needed and the agent nearly always searches once. Each run takes about 5 s longer (one more model call, for `TraLoi`).
+- 12% of type a runs still go to the wrong branch, fixed next below.
+
+**Routing fix for regulation questions (`eval.run_eval route`, 2026-12-18, LLM).** The new eval calls only `parse_intent` (no tools, no retrieval models) on 81 regulation and 110 ledger questions (original set and both held-out sets), 3 runs each. `parse_intent.md` changes: `hoi_quy_dinh` covers vouchers, receipts, registration and procedures with the tax authority, the tax management system, when documents take effect, and general questions that do not mention the shop's ledger; asking how to handle a wrongly issued invoice is not `sua_ban_ghi`; `ngoai_pham_vi` excludes procedures with the tax authority. Raw results `eval/baselines/route-20261218-1348.json` (before), `eval/baselines/route-20261218-1403.json` (after).
+
+| Questions | Right branch before | Right branch after | pass^3 before → after |
+|---|---|---|---|
+| regulation a (43) | 89% | 100% | 84% → 100% |
+| regulation b (24) | 88% (4 API errors) | 100% | 75% → 100% |
+| regulation, date (6) | 83% | 100% | 83% → 100% |
+| out of scope (8) | 92% (2 API errors) | 100% | 75% → 100% |
+| ledger questions (110) | 98% | 98% | unchanged |
+
+- No ledger question moved to regulations. 2 tax-ratio questions (s12, g10: "thuế GTGT chiếm bao nhiêu phần trăm …") go to `hoi_quy_dinh` in every run, before and after; this is also why g10 was wrong in every self-consistency run.
+- The new rules come from this set's own failures and there is no separate regulation set to check them, so 100% is optimistic. The prompt examples ("xuất nhầm hóa đơn cho khách", "bán cho khách lẻ", "chữ ký số của người bán", "làm mất hóa đơn đầu vào") share no topic with any eval question.
 
 **Posting end to end (100 invoices: 50 XML, 50 PDF; 49 clean after re-checking with today's date)**
 

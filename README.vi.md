@@ -238,7 +238,7 @@ Mỗi server là một tiến trình FastMCP stdio, agent mở cả ba lúc kh�
 | Loại | Gồm | Kết quả có lặp lại được không | Đọc số thế nào |
 |---|---|---|---|
 | **Không dùng LLM** | `eval.run_eval invoices`, `eval.run_eval rag` (E1), `scripts.check_rag` | Có: cùng đầu vào luôn ra cùng kết quả, chạy một lần là đủ | Chất lượng của một bộ phận (bộ đọc hóa đơn, luật kiểm tra, bộ tìm kiếm), không phải của câu trả lời cuối |
-| **Dùng LLM qua API** (`LLM_MODEL`) | `eval.run_eval sql` (E3), `eval.run_eval e2e`, `eval.run_eval qa`, `scripts.smoke.smoke_qa` | Không: model là model suy luận, `temperature=0` vẫn sinh khác nhau mỗi lần | Một lần chạy chỉ là một mẫu (30 câu có thể lệch 3–4 câu); chạy `--repeats 3`, đọc trung bình, pass^k (đúng mọi lần) và pass@k (đúng ít nhất một lần) |
+| **Dùng LLM qua API** (`LLM_MODEL`) | `eval.run_eval sql` (E3), `eval.run_eval e2e`, `eval.run_eval qa`, `eval.run_eval route`, `scripts.smoke.smoke_qa` | Không: model là model suy luận, `temperature=0` vẫn sinh khác nhau mỗi lần | Một lần chạy chỉ là một mẫu (30 câu có thể lệch 3–4 câu); chạy `--repeats 3`, đọc trung bình, pass^k (đúng mọi lần) và pass@k (đúng ít nhất một lần) |
 | **Dùng model chạy trên máy** (VLM đọc ảnh, ASR, OCR) | `tests/test_vlm_it.py`, `eval.run_eval invoices --images`, `scripts/measure_wer.py`, `scripts/compare_ocr.py` | Gần như có, nhưng phụ thuộc GPU và phiên bản model | Chất lượng đọc ảnh hoặc giọng nói, tách riêng khỏi LLM |
 
 Với câu hỏi quy định, LLM chen vào ba chỗ mà E1 không đo: chọn nhánh (`parse_intent` có đưa câu sang `hoi_quy_dinh` không), viết câu tìm kiếm gửi `search_rules` (và gọi mấy lần), viết câu trả lời (dẫn Điều nào). E1 đưa nguyên câu hỏi gốc vào bộ tìm kiếm, nên số E1 là chất lượng bộ tìm kiếm khi câu tìm kiếm tốt; `eval.run_eval qa` đo hành vi thật của agent. So `retr_recall` của `qa` (câu tìm kiếm do agent viết) với số E1 (câu hỏi gốc) để biết LLM giúp hay làm hại bước tìm kiếm; so `retr_recall` với `cite_recall` để biết câu trả lời bỏ sót gì đã tìm được.
@@ -307,6 +307,7 @@ $env:LOG_STDERR_LEVEL="WARNING"
 .\.venv\Scripts\python -m eval.run_eval e2e   # 100 lượt ghi sổ trên sổ tạm, người duyệt giả lập
 .\.venv\Scripts\python -m eval.run_eval sql --questions eval/sql_questions.holdout.jsonl --repeats 3   # mỗi câu 3 lần: pass^k, pass@k
 .\.venv\Scripts\python -m eval.run_eval qa --repeats 3   # câu trả lời cho 81 câu hỏi quy định E1: trích dẫn đúng, có căn cứ, từ chối
+.\.venv\Scripts\python -m eval.run_eval route --repeats 3   # chỉ bước chọn nhánh, trên câu quy định và câu hỏi sổ
 ```
 
 Bộ câu kiểm tra thứ hai `eval/sql_questions.holdout2.jsonl` (30 câu) được để dành đến lần đo self-consistency bên dưới, là lần dùng đầu tiên; từ đó nó không còn là bộ chưa xem.
@@ -412,6 +413,32 @@ Tách lỗi theo bước:
 - 11 câu trả lời quy định bị cảnh báo nhầm "⚠ Số liệu … không có trong kết quả tra sổ" (ví dụ "1 tỷ" lấy từ văn bản quy định): bước kiểm số chỉ coi số trong kết quả tra sổ là có nguồn.
 
 **Sửa sau lần đo này (18/12/2026): dẫn nguồn do code viết.** `qa_agent` phải kết thúc bằng tool `TraLoi` (`ToolStrategy` của LangChain, `tool_choice` bắt buộc): `answer` là câu trả lời, `sources` là `chunk_id` các đoạn `search_rules` mà câu trả lời dựa vào. Code giữ những `chunk_id` có thật trong kết quả tìm kiếm của lượt đó, bỏ phần còn lại, rồi tự viết dòng "Căn cứ: khoản 1 Điều 9 Nghị định 254/2026/NĐ-CP; ...". Nhờ vậy dòng Căn cứ luôn nằm trong kết quả tìm kiếm; model chỉ còn có thể chọn sai đoạn. Model trả lời bằng văn bản thường (không gọi `TraLoi`) thì vẫn chạy như cũ. Bước kiểm số coi số trong đoạn quy định (và đoạn sửa đổi) là có nguồn, nên hết cảnh báo nhầm kiểu "1 tỷ". Eval thêm cột `with_sources` (tỉ lệ lượt có ít nhất một nguồn hợp lệ) và `bad_sources` (số nguồn model khai mà không có trong kết quả tìm kiếm). Chạy thử 4 câu: 3 câu sang nhánh quy định đều có dòng Căn cứ đúng Điều; số đầy đủ chờ lần chạy `--repeats 3`.
+
+**Đo lại sau khi code viết dòng Căn cứ (`eval/baselines/qa-20261218-1245.json`, 3 lần mỗi câu)**
+
+| Loại | Sang nhánh quy định | Có nguồn hợp lệ | Nguồn không có trong kết quả tìm kiếm | Citation recall | Citation precision | Trích dẫn có căn cứ | Đúng | pass^3 | pass@3 |
+|---|---|---|---|---|---|---|---|---|---|
+| a | 88% (trước 88%) | 97% | 3 | 82% (trước 20%) | 75% | 99% | 81% (trước 20%) | 72% (trước 9%) | 91% |
+| b | 94% (trước 99%) | 97% | 3 | 60% (trước 4%) | 71% | 98% | 26% (trước 0%) | 8% (trước 0%) | 50% |
+| theo ngày | 89% | 93% | 0 | 78% (trước 6%) | 100% | 100% | 78% (trước 6%) | 67% (trước 0%) | 100% |
+| d (ngoài phạm vi) | 38% | 0% | 0 | – | – | – | 100% | 100% | 100% |
+
+- Lỗi ở bước viết câu trả lời gần như hết: 97% lượt có dòng Căn cứ, 99% trích dẫn nằm trong kết quả tìm kiếm. Loại d vẫn đúng 100%, lần này có nghĩa thật vì model không gắn nguồn cho câu ngoài phạm vi.
+- Loại b vẫn thấp vì thiếu Điều thứ hai: tìm kiếm chỉ có 69% Điều cần thiết và agent gần như luôn tìm một lần. Thời gian mỗi lượt tăng khoảng 5 giây (thêm một lời gọi model cho `TraLoi`).
+- Còn lại 12% câu loại a chọn nhầm nhánh, là việc sửa tiếp theo bên dưới.
+
+**Sửa chọn nhánh cho câu hỏi quy định (`eval.run_eval route`, 18/12/2026, dùng LLM).** Eval mới chỉ gọi `parse_intent` (không chạy tool, không tải model tìm kiếm) trên 81 câu quy định và 110 câu hỏi sổ (bộ cũ và hai bộ kiểm tra), mỗi câu 3 lần. `parse_intent.md` sửa: `hoi_quy_dinh` gồm chứng từ, biên lai, đăng ký và thủ tục với cơ quan thuế, Hệ thống thông tin quản lý thuế, hiệu lực văn bản, và câu hỏi chung không nhắc tới sổ của cửa hàng; hỏi cách xử lý hóa đơn đã lập sai không phải `sua_ban_ghi`; `ngoai_pham_vi` không gồm thủ tục với cơ quan thuế. Kết quả gốc `eval/baselines/route-20261218-1348.json` (trước), `eval/baselines/route-20261218-1403.json` (sau).
+
+| Nhóm câu | Đúng nhánh trước | Đúng nhánh sau | pass^3 trước → sau |
+|---|---|---|---|
+| quy định a (43 câu) | 89% | 100% | 84% → 100% |
+| quy định b (24 câu) | 88% (4 lượt lỗi API) | 100% | 75% → 100% |
+| quy định theo ngày (6 câu) | 83% | 100% | 83% → 100% |
+| ngoài phạm vi (8 câu) | 92% (2 lượt lỗi API) | 100% | 75% → 100% |
+| câu hỏi sổ (110 câu) | 98% | 98% | không đổi |
+
+- Câu hỏi sổ không bị kéo sang nhánh quy định thêm. 2 câu tỉ lệ thuế (s12, g10: "thuế GTGT chiếm bao nhiêu phần trăm …") vẫn sang `hoi_quy_dinh` ở mọi lần, cả trước và sau; đây cũng là lý do g10 sai ở mọi lần trong lần đo self-consistency.
+- Luật mới được viết từ chính lỗi của bộ câu này và chưa có bộ câu quy định riêng để kiểm, nên 100% là mức lạc quan. Ví dụ trong prompt ("xuất nhầm hóa đơn cho khách", "bán cho khách lẻ", "chữ ký số của người bán", "làm mất hóa đơn đầu vào") không trùng chủ đề câu nào trong các bộ eval.
 
 **Ghi sổ đầu-cuối (100 hóa đơn: 50 XML, 50 PDF; 49 hóa đơn sạch khi kiểm lại theo ngày chạy)**
 
