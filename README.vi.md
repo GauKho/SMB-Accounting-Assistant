@@ -439,6 +439,18 @@ Tách lỗi theo bước:
 
 - Câu hỏi sổ không bị kéo sang nhánh quy định thêm. 2 câu tỉ lệ thuế (s12, g10: "thuế GTGT chiếm bao nhiêu phần trăm …") vẫn sang `hoi_quy_dinh` ở mọi lần, cả trước và sau; đây cũng là lý do g10 sai ở mọi lần trong lần đo self-consistency.
 - Đã thử hai cách sửa cho hai câu này rồi bỏ: (1) luật "câu có kỳ thời gian cụ thể và hỏi tiền, tổng hay phần trăm là hỏi số liệu, kể cả khi nói về thuế GTGT", kèm câu "hỏi mức thuế suất cho một loại hàng là hoi_quy_dinh": s12, g10 đã đúng nhưng g11 và h10 (cũng là câu tỉ lệ theo thuế suất) lại sang `hoi_quy_dinh`, câu hỏi sổ vẫn 98% (`eval/baselines/route-20261218-1530.json`); (2) chỉ giữ luật thứ nhất: câu hỏi sổ 98,5% nhưng lỗi rải ra s26, s39 ở nhóm mặt hàng và nhiều điều kiện (`route-20261218-1546.json`). Cả hai chỉ dời lỗi sang câu khác, nên prompt giữ như trên; câu tỉ lệ có chữ "thuế" vẫn là lỗi mở.
+
+**Đo lại sau khi sửa chọn nhánh, kèm thử luật tách ý cho loại b (`eval/baselines/qa-20261218-1732.json`, 3 lần mỗi câu).** Lần này `qa_agent.md` có thêm luật "câu hỏi từ hai ý trở lên thì gọi search_rules riêng cho từng ý".
+
+| Loại | Sang nhánh quy định | Đúng | Đúng, chỉ tính lượt vào đúng nhánh | pass^3 | Số lần gọi search_rules |
+|---|---|---|---|---|---|
+| a | 88% → 100% | 81% → 90% | 89,5% → 89,9% | 72% → 79% | 1,00 |
+| b | 94% → 100% | 26% → 25% | 26,5% → 25,0% | 8% → 17% | 1,01 → 1,07 |
+| theo ngày | 89% → 100% | 78% → 78% | 88% → 78% | 67% → 50% | 1,00 |
+
+- Loại a tăng 81% → 90% hoàn toàn nhờ sửa chọn nhánh: tính riêng lượt vào đúng nhánh thì không đổi.
+- Luật tách ý không có tác dụng: 67/72 lượt loại b vẫn chỉ gọi search_rules một lần, và 4/5 lượt gọi hai lần vẫn sai (một lượt gửi hai lần cùng một truy vấn). Đã bỏ luật này khỏi prompt. Câu theo ngày giảm 2 lượt, trong mức dao động của 6 câu.
+- Điều cần cho loại b: 87 trích đúng, 13 tìm thấy nhưng không trích, 44 không tìm thấy. Muốn tăng loại b phải tách câu bằng code trước khi tìm kiếm, và kiểm tra trước (không cần LLM) xem tìm riêng từng ý có ra Điều thứ hai không.
 - Luật mới được viết từ chính lỗi của bộ câu này và chưa có bộ câu quy định riêng để kiểm, nên 100% là mức lạc quan. Ví dụ trong prompt ("xuất nhầm hóa đơn cho khách", "bán cho khách lẻ", "chữ ký số của người bán", "làm mất hóa đơn đầu vào") không trùng chủ đề câu nào trong các bộ eval.
 
 **Ghi sổ đầu-cuối (100 hóa đơn: 50 XML, 50 PDF; 49 hóa đơn sạch khi kiểm lại theo ngày chạy)**

@@ -439,6 +439,18 @@ Errors by step:
 
 - No ledger question moved to regulations. 2 tax-ratio questions (s12, g10: "thuế GTGT chiếm bao nhiêu phần trăm …") go to `hoi_quy_dinh` in every run, before and after; this is also why g10 was wrong in every self-consistency run.
 - Two fixes for these questions were tried and dropped: (1) the rule "a question with a concrete period that asks for money, a total or a percentage is a ledger question, even about VAT", plus "asking the tax rate for a kind of goods is hoi_quy_dinh": s12 and g10 became right but g11 and h10 (also ratios by tax rate) moved to `hoi_quy_dinh`, ledger questions still 98% (`eval/baselines/route-20261218-1530.json`); (2) the first rule alone: ledger questions 98.5% but errors spread to s26 and s39 in the item and multi-condition groups (`route-20261218-1546.json`). Both only moved the errors, so the prompt stays as above; ratio questions that mention tax are still open.
+
+**Re-run after the routing fix, with a split-question rule tried for type b (`eval/baselines/qa-20261218-1732.json`, 3 runs each).** This run had one more line in `qa_agent.md`: "a question with two or more parts calls search_rules once per part".
+
+| Type | Routed to regulations | Right | Right, routed runs only | pass^3 | search_rules calls |
+|---|---|---|---|---|---|
+| a | 88% → 100% | 81% → 90% | 89.5% → 89.9% | 72% → 79% | 1.00 |
+| b | 94% → 100% | 26% → 25% | 26.5% → 25.0% | 8% → 17% | 1.01 → 1.07 |
+| date | 89% → 100% | 78% → 78% | 88% → 78% | 67% → 50% | 1.00 |
+
+- Type a's rise from 81% to 90% comes entirely from the routing fix: counting only runs routed to regulations, it is unchanged.
+- The split rule did nothing: 67 of 72 type b runs still call search_rules once, and 4 of the 5 runs that called twice are still wrong (one sent the same query twice). The rule was removed from the prompt. Date questions lost 2 runs, within the noise of 6 questions.
+- Articles needed for type b: 87 cited, 13 retrieved but not cited, 44 never retrieved. Raising type b needs the question split in code before retrieval, and first a check (no LLM) that searching each part separately finds the second article.
 - The new rules come from this set's own failures and there is no separate regulation set to check them, so 100% is optimistic. The prompt examples ("xuất nhầm hóa đơn cho khách", "bán cho khách lẻ", "chữ ký số của người bán", "làm mất hóa đơn đầu vào") share no topic with any eval question.
 
 **Posting end to end (100 invoices: 50 XML, 50 PDF; 49 clean after re-checking with today's date)**
