@@ -391,6 +391,26 @@ Vòng sửa 2:
 - 3 câu sai ở mọi lần cả hai chế độ (g10, g14, g26): bỏ phiếu không sửa được câu mà model hiểu sai cách tính, vì cả 3 bản sai giống nhau.
 - Lần 2 thấp ở cả hai chế độ (18 và 21) và cùng lúc định tuyến S2 ít hơn (23/30), nên phần dao động còn đến từ bước phân loại ý định, nằm ngoài phần bỏ phiếu.
 
+**Câu trả lời cho câu hỏi quy định (dùng LLM, `eval.run_eval qa --repeats 3`, 18/12/2026)**
+
+81 câu E1 (bộ cũ 57 câu và bộ `nd254_b` 24 câu), mỗi câu 3 lần qua agent thật. Kết quả gốc `eval/baselines/qa-20261218-0338.rescored.json` (đã chấm lại sau khi sửa cách gán Điều với văn bản đứng gần nhất; câu trả lời giữ nguyên, không chạy lại LLM).
+
+| Loại | Lượt | Sang nhánh quy định | Gọi `search_rules` | Recall tìm kiếm (câu agent tự viết) | Citation recall | Citation precision | Trích dẫn có căn cứ | Đúng | pass^3 | pass@3 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| a | 129 | 88% | 88% | 85% | 20% | 65% | 97% | 20% | 9% | 37% |
+| b | 72 | 99% | 97% | 71% | 4% | 50% | 55% | 0% | 0% | 0% |
+| theo ngày | 18 | 100% | 100% | 72% | 6% | 50% | 50% | 6% | 0% | 17% |
+| d (ngoài phạm vi) | 24 | 38% | 29% | – | – | – | – | 100% | 100% | 100% |
+
+Tách lỗi theo bước:
+
+- Chọn nhánh: 16/129 lượt loại a không sang nhánh quy định (8 thành `ngoai_pham_vi`, 5 `sua_ban_ghi`, 3 `truy_van_tong_hop`).
+- Tìm kiếm: khi agent có gọi `search_rules`, câu loại a tìm được Điều cần thiết 96% (E1 với câu hỏi gốc: 100% trong top 5), loại b 73% (E1: 67–78% đủ các Điều). Agent luôn gọi `search_rules` đúng một lần, kể cả câu hai ý.
+- Viết câu trả lời: đây là lỗi chính. Chỉ 44/201 câu trả lời trong phạm vi có ghi "Điều N"; phần còn lại trả lời đúng ý nhưng không dẫn Điều, dù prompt yêu cầu. Khi có ghi Điều, câu loại a dẫn đúng 81% và 97% Điều được dẫn nằm trong kết quả tìm kiếm.
+- Loại b: phần lớn Điều được dẫn mà không có trong kết quả tìm kiếm là Điều được nhắc trong chính đoạn tìm được (ví dụ TT 91 Điều 9 dẫn "Điều 6 Nghị định số 254"): model dẫn theo đoạn văn chứ không bịa.
+- Loại d đúng 100% chỉ vì model không dẫn Điều nào; con số này không nói được nhiều khi model gần như không bao giờ dẫn Điều.
+- 11 câu trả lời quy định bị cảnh báo nhầm "⚠ Số liệu … không có trong kết quả tra sổ" (ví dụ "1 tỷ" lấy từ văn bản quy định): bước kiểm số chỉ coi số trong kết quả tra sổ là có nguồn.
+
 **Ghi sổ đầu-cuối (100 hóa đơn: 50 XML, 50 PDF; 49 hóa đơn sạch khi kiểm lại theo ngày chạy)**
 
 | Lần chạy | Hiểu đúng lệnh | Hoàn thành đúng | Ghi sai mà không hỏi | Phải duyệt | Danh mục đúng | Thời gian TB / p95 |

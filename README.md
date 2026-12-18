@@ -391,6 +391,26 @@ Round 2:
 - 3 questions are wrong in every run of both modes (g10, g14, g26): voting cannot fix a question the model misreads, since all 3 drafts go wrong the same way.
 - Run 2 is low in both modes (18 and 21), and S2 routed fewer questions that run (23/30), so part of the spread comes from intent routing, outside voting.
 
+**Answers to regulation questions (LLM, `eval.run_eval qa --repeats 3`, 2026-12-18)**
+
+The 81 E1 questions (original 57 and `nd254_b` 24), 3 runs each through the real agent. Raw results `eval/baselines/qa-20261218-0338.rescored.json` (re-scored after fixing how an article is paired with the nearest document name; same answers, no new LLM run).
+
+| Type | Runs | Routed to regulations | Called `search_rules` | Retrieval recall (agent's own query) | Citation recall | Citation precision | Grounded citations | Right | pass^3 | pass@3 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| a | 129 | 88% | 88% | 85% | 20% | 65% | 97% | 20% | 9% | 37% |
+| b | 72 | 99% | 97% | 71% | 4% | 50% | 55% | 0% | 0% | 0% |
+| date | 18 | 100% | 100% | 72% | 6% | 50% | 50% | 6% | 0% | 17% |
+| d (out of scope) | 24 | 38% | 29% | – | – | – | – | 100% | 100% | 100% |
+
+Errors by step:
+
+- Routing: 16 of 129 type a runs did not go to regulations (8 `ngoai_pham_vi`, 5 `sua_ban_ghi`, 3 `truy_van_tong_hop`).
+- Retrieval: when the agent called `search_rules`, type a found the article needed 96% of the time (E1 with the original question: 100% in the top 5), type b 73% (E1: 67–78% with every article). The agent always calls `search_rules` exactly once, even for two-part questions.
+- Answer writing: the main failure. Only 44 of 201 in-scope answers write "Điều N"; the rest answer the point without citing an article, although the prompt asks for it. When an article is written, type a cites the right one 81% of the time and 97% of cited articles were retrieved.
+- Type b: most cited articles that were not retrieved are articles named inside a retrieved passage (e.g. TT 91 Article 9 refers to "Điều 6 Nghị định số 254"): the model cites from the text, it does not invent.
+- Type d is 100% right only because no article is cited; with the model rarely citing anything, this says little.
+- 11 regulation answers got a false "⚠ Số liệu … không có trong kết quả tra sổ" (e.g. "1 tỷ" taken from the regulation): the number check only counts ledger results as sources.
+
 **Posting end to end (100 invoices: 50 XML, 50 PDF; 49 clean after re-checking with today's date)**
 
 | Run | Intent right | Task success | Written wrong without asking | Sent to review | Category right | Mean / p95 time |

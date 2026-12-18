@@ -33,21 +33,22 @@ def doc_key(text: str | None) -> str | None:
 
 
 def cited_articles(reply: str) -> set[tuple[str | None, str]]:
-    """(document number, Điều) cited in a reply. An Điều takes the first document named after it in the same
-    sentence, else the last one named before it (in the sentence, then earlier in the reply); None if none."""
+    """(document number, Điều) cited in a reply. An Điều takes the nearest document named in the same sentence,
+    before ("Nghị định 254 (Điều 3)") or after ("Điều 3 Nghị định 254"), the one after on a tie; else the last
+    document named earlier in the reply; None if none."""
     text = unicodedata.normalize("NFC", reply or "")
     out: set = set()
     last_doc = None
     for seg in _SEGMENT.split(text):
-        docs = [(m.start(), m.group(1) or m.group(2)) for m in _DOC.finditer(seg)]
+        docs = [(m.start(), m.end(), m.group(1) or m.group(2)) for m in _DOC.finditer(seg)]
         for m in _DIEU.finditer(seg):
             nums = [m.group(1)] + re.findall(r"\d+[a-z]?", m.group(2) or "")
-            after = next((d for pos, d in docs if pos >= m.end()), None)
-            before = next((d for pos, d in reversed(docs) if pos < m.start()), None)
+            near = [(start - m.end() if start >= m.end() else m.start() - end + 0.5, d) for start, end, d in docs]
+            doc = min(near)[1] if near else last_doc
             for n in nums:
-                out.add((after or before or last_doc, n))
+                out.add((doc, n))
         if docs:
-            last_doc = docs[-1][1]
+            last_doc = docs[-1][2]
     return out
 
 

@@ -20,6 +20,8 @@ def test_cited_articles_pairs_each_article_with_its_document():
              "NĐ 254 Điều 10 quy định nội dung hóa đơn.")
     assert ra.cited_articles(reply) == {("254", "16"), ("91", "4"), ("91", "5"), ("91", "9"), ("254", "10")}
     assert ra.cited_articles("Điều 6 quy định đối tượng.") == {(None, "6")}
+    assert ra.cited_articles("theo Nghị định 254/2026/NĐ-CP (Điều 3, Khoản 8) và Thông tư 91/2026/TT-BTC "
+                             "(Điều 8, Khoản 1).") == {("254", "3"), ("91", "8")}
     assert ra.cited_articles("Không tìm thấy quy định phù hợp.") == set()
 
 
