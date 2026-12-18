@@ -466,6 +466,17 @@ Tách lỗi theo bước:
 - Loại a chậm thêm khoảng 6 giây mỗi lượt vì tìm và rerank bằng câu dài.
 
 **Thử rồi bỏ: `TraLoi` theo từng ý (`eval/baselines/qa-20261218-2239.json`, 3 lần mỗi câu).** Sau lần đo trên, 18 Điều loại b có trong kết quả tìm kiếm nhưng không được trích, phần lớn vì model kê nguồn cho một ý và quên ý kia. Đã thử đổi `TraLoi` thành danh sách từng ý, mỗi ý có `noi_dung` và `sources` riêng. Kết quả không tốt hơn: loại b vẫn trích đúng 110/144 Điều (đúng 54% → 53%), lượt không có nguồn tăng 3 → 8, loại a đúng 97% → 94%, câu theo ngày 100% → 78% (2 lượt bị hỏi lại kỳ thời gian `need_period`, lỗi ở bước chọn nhánh, không liên quan đến thay đổi), và mỗi lượt chậm thêm 6–14 giây. Đã bỏ thay đổi này, `TraLoi` giữ dạng `answer` + `sources`.
+
+**Điều thay thế trong nhãn đáp án (19/12/2026).** Đọc lại 24 câu loại b, đối chiếu từng Điều mà model trích ngoài đáp án với nội dung văn bản. 4 câu thêm trường `alternatives` (Điều khác cũng trả lời đúng ý đó, kèm lý do): b03 và q49 chấp nhận Điều 19 TT 91 thay Điều 22 NĐ 254 (khoản 1 Điều 19 cũng liệt kê các loại chứng từ); b10 chấp nhận Điều 4 NĐ 254 thay Điều 25 (khoản 6 Điều 4 nêu nội dung văn bản ủy nhiệm lập biên lai); b17 chấp nhận Điều 19 TT 91 thay Điều 22 NĐ 254 và Phụ lục II TT 91 thay Điều 19 (ký hiệu mẫu EBL01, EBL02 nằm ở mục 2 Phụ lục II). Mỗi Điều được trích chỉ tính cho một ý. 11 câu khác có trích ngoài đáp án nhưng Điều đó không trả lời ý của câu hỏi, nên giữ nhãn. Chấm lại kết quả cũ không cần LLM: `python -m eval.run_eval qa --rescore <file>` (ghi `<file>.rescored.json`); ngoài 4 câu này, điểm trùng hoàn toàn với cách chấm cũ.
+
+| Lần đo (loại b) | Đúng trước → sau | pass^3 trước → sau | Citation precision trước → sau |
+|---|---|---|---|
+| `qa-20261218-1245` | 26% → 32% | 8% → 8% | 71% → 77% |
+| `qa-20261218-1732` | 25% → 26% | 17% → 17% | 68% → 75% |
+| `qa-20261218-2005` (bản đang dùng) | 54% → 57% | 42% → 46% | 79% → 85% |
+| `qa-20261218-2239` | 53% → 53% | 42% → 42% | 80% → 84% |
+
+Nhãn được bổ sung sau khi đã xem câu trả lời của model, nên số sau là mức lạc quan hơn một chút. Kết luận không đổi: loại b thấp chủ yếu vì model trả lời thiếu ý hoặc lấy sai đoạn (q51, q52, b11) và vì 16 Điều không được tìm thấy (b11, b12…), không phải vì nhãn.
 - Luật mới được viết từ chính lỗi của bộ câu này và chưa có bộ câu quy định riêng để kiểm, nên 100% là mức lạc quan. Ví dụ trong prompt ("xuất nhầm hóa đơn cho khách", "bán cho khách lẻ", "chữ ký số của người bán", "làm mất hóa đơn đầu vào") không trùng chủ đề câu nào trong các bộ eval.
 
 **Ghi sổ đầu-cuối (100 hóa đơn: 50 XML, 50 PDF; 49 hóa đơn sạch khi kiểm lại theo ngày chạy)**

@@ -24,7 +24,7 @@ from eval.e2e import build_samples, run_e2e, summarize_e2e
 
 from eval.invoices import COMPARED_FIELDS, GATE_MODES, run_invoices, summarize_invoices
 from eval.rag import RANK_MODES, run_rag, summarize_rag
-from eval.rag_answer import run_answer_eval, summarize_answers
+from eval.rag_answer import rescore, run_answer_eval, summarize_answers
 from eval.route import run_route_eval, summarize_route
 from eval.sql import DEFAULT_SQL_MODES, SQL_MODES, run_sql_eval, summarize_sql
 from scripts.gen_invoices import SHOP_TAX_ID
@@ -240,6 +240,8 @@ def build_parser() -> argparse.ArgumentParser:
     qa.add_argument("--limit", type=int, default=None)
     qa.add_argument("--repeats", type=int, default=1, help="runs per question, for pass^k")
     qa.add_argument("--out-dir", type=Path, default=argparse.SUPPRESS)
+    qa.add_argument("--rescore", type=Path, nargs="+", default=None,
+                    help="score saved qa result files again (no LLM); writes <file>.rescored.json beside each")
     ro = sub.add_parser("route", help="parse_intent routing on regulation and ledger questions (LLM)")
     ro.add_argument("--db", type=Path, default=Path("data/ledger_demo.db"))
     ro.add_argument("--questions", type=Path, nargs="+", default=[
@@ -285,6 +287,18 @@ def main(argv: list[str] | None = None) -> int:
         records, stopped = asyncio.run(_run_route(args))
         summary = {**summarize_route(records), "stopped": stopped}
         print(_route_tables({k: v for k, v in summary.items() if k != "stopped"}))
+    elif args.sub == "qa" and args.rescore:
+        questions = [json.loads(l) for f in args.questions for l in f.read_text(encoding="utf-8").splitlines()
+                     if l.strip()]
+        for f in args.rescore:
+            doc = json.loads(f.read_text(encoding="utf-8"))
+            records = rescore(doc["records"], questions)
+            summary = summarize_answers(records)
+            out = f.with_name(f.stem.removesuffix(".rescored") + ".rescored.json")
+            out.write_text(json.dumps({**doc, "summary": summary, "records": records}, ensure_ascii=False, indent=1),
+                           encoding="utf-8")
+            print(f"{f}\n{_qa_tables(summary)}\nwrote {out}\n")
+        return 0
     elif args.sub == "qa":
         if not args.db.exists():
             print(f"{args.db} not found; run: python -m scripts.seed_ledger", file=sys.stderr)

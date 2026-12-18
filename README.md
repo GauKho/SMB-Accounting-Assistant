@@ -466,6 +466,17 @@ Errors by step:
 - Type a takes about 6 s longer per run, from retrieving and reranking with the longer question.
 
 **Tried and dropped: per-part `TraLoi` (`eval/baselines/qa-20261218-2239.json`, 3 runs each).** After the run above, 18 type b articles were retrieved but not cited, mostly because the model listed sources for one part and forgot the other. `TraLoi` was changed to a list of parts, each with its own `noi_dung` and `sources`. It did not help: type b still cites 110 of 144 articles (right 54% → 53%), runs with no source rose from 3 to 8, type a right 97% → 94%, date questions 100% → 78% (2 runs asked back for a period, `need_period`, a routing issue unrelated to this change), and each run took 6–14 s longer. The change was dropped; `TraLoi` keeps `answer` + `sources`.
+
+**Alternative articles in the labels (2026-12-19).** The 24 type b questions were read again, checking each article the model cited outside the label against the regulation text. 4 questions gain an `alternatives` field (another article that answers the same part, with a reason): b03 and q49 accept Điều 19 TT 91 for Điều 22 NĐ 254 (khoản 1 Điều 19 also lists the kinds of vouchers); b10 accepts Điều 4 NĐ 254 for Điều 25 (khoản 6 Điều 4 states what the receipt delegation document must contain); b17 accepts Điều 19 TT 91 for Điều 22 NĐ 254 and Phụ lục II TT 91 for Điều 19 (the form codes EBL01, EBL02 are in mục 2 Phụ lục II). Each cited article counts for one part only. 11 other questions cite articles outside the label that do not answer the question's part, so their labels stay. Saved results are scored again without the LLM: `python -m eval.run_eval qa --rescore <file>` (writes `<file>.rescored.json`); outside these 4 questions the scores match the old scorer exactly.
+
+| Run (type b) | Right before → after | pass^3 before → after | Citation precision before → after |
+|---|---|---|---|
+| `qa-20261218-1245` | 26% → 32% | 8% → 8% | 71% → 77% |
+| `qa-20261218-1732` | 25% → 26% | 17% → 17% | 68% → 75% |
+| `qa-20261218-2005` (current) | 54% → 57% | 42% → 46% | 79% → 85% |
+| `qa-20261218-2239` | 53% → 53% | 42% → 42% | 80% → 84% |
+
+The labels were extended after seeing the model's answers, so the after numbers lean optimistic. The conclusion holds: type b is low mostly because the model leaves a part out or answers from the wrong passage (q51, q52, b11) and because 16 articles are never retrieved (b11, b12...), not because of the labels.
 - The new rules come from this set's own failures and there is no separate regulation set to check them, so 100% is optimistic. The prompt examples ("xuất nhầm hóa đơn cho khách", "bán cho khách lẻ", "chữ ký số của người bán", "làm mất hóa đơn đầu vào") share no topic with any eval question.
 
 **Posting end to end (100 invoices: 50 XML, 50 PDF; 49 clean after re-checking with today's date)**

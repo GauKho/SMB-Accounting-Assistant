@@ -92,3 +92,30 @@ async def test_quota_stops_the_run():
     records, stopped = await ra.run_answer_eval(
         FakeSession([Quota("rate limit")]), [{"id": "a1", "question": "q", "expected_doc": ND, "expected_dieu": "9"}])
     assert records == [] and stopped == "quota"
+
+
+B17 = {"id": "b17", "question": "?", "loai": "b", "expected_doc": "Nghị định 254/2026/NĐ-CP", "expected_dieu": "22",
+       "also_expected": [{"doc": "Thông tư 91/2026/TT-BTC", "dieu": "19"}],
+       "alternatives": [{"for_doc": "Nghị định 254/2026/NĐ-CP", "for_dieu": "22", "doc": "Thông tư 91/2026/TT-BTC",
+                         "dieu": "19", "ly_do": "x"},
+                        {"for_doc": "Thông tư 91/2026/TT-BTC", "for_dieu": "19", "doc": "Thông tư 91/2026/TT-BTC",
+                         "dieu": "Phụ lục II", "ly_do": "y"}]}
+HITS = [{"van_ban": "Thông tư 91/2026/TT-BTC", "dieu": "19"}, {"van_ban": "Thông tư 91/2026/TT-BTC", "dieu": "Phụ lục II"},
+        {"van_ban": "Nghị định 254/2026/NĐ-CP", "dieu": "22"}]
+
+
+def test_alternatives_count_once_per_part():
+    both = ra.score_answer(B17, "Căn cứ: Điều 19 Thông tư 91/2026/TT-BTC; mục 2 Phụ lục II Thông tư 91/2026/TT-BTC.", HITS)
+    assert both["ok"] and both["cite_recall"] == 1.0 and both["cite_precision"] == 1.0
+    one = ra.score_answer(B17, "Căn cứ: Điều 19 Thông tư 91/2026/TT-BTC.", HITS)  # one article cannot fill both parts
+    assert not one["ok"] and one["cite_recall"] == 0.5
+    plain = ra.score_answer({**B17, "alternatives": []}, "Căn cứ: Điều 19 Thông tư 91/2026/TT-BTC; Phụ lục II Thông tư "
+                         "91/2026/TT-BTC.", HITS)
+    assert not plain["ok"] and plain["cite_precision"] == 0.5
+
+
+def test_rescore_uses_saved_reply_and_retrieved():
+    rec = {"id": "b17", "loai": "b", "reply": "Căn cứ: Điều 19 Thông tư 91/2026/TT-BTC; Phụ lục II Thông tư 91/2026/TT-BTC.",
+           "retrieved": [["91", "19"], ["91", "Phụ lục II"]], "ok": False}
+    out = ra.rescore([rec, {"id": "zz", "reply": None, "ok": False}], [B17])
+    assert out[0]["ok"] and out[0]["grounded"] == 1.0 and out[1] == {"id": "zz", "reply": None, "ok": False}

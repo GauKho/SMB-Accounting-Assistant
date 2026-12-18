@@ -10,12 +10,15 @@ articles the question expects. Article keys are (document number, Điều), e.g.
 - retr_recall: share of expected articles that search_rules returned, whatever the reply says; separates a
   retrieval miss (the agent's own queries) from an answer that drops what it had.
 - ok: in scope, every expected article cited and nothing cited ungrounded; out of scope, no article cited.
+- alternatives: an article another passage of which answers the same part ("for" an expected one, with a reason);
+  citing it counts as citing that expected article. Each cited article stands for at most one expected article.
 - with_sources: share of runs that called search_rules where the model named at least one retrieved passage as
   a source (qa_agent then writes the "Căn cứ: ..." line); bad_sources: sources it named that were not retrieved.
 """
 
 from __future__ import annotations
 
+import itertools
 import re
 import unicodedata
 
@@ -64,6 +67,28 @@ def _expected(q: dict) -> set[tuple[str, str]]:
     return {(doc_key(d), str(i)) for d, i in pairs}
 
 
+def _options(q: dict) -> dict[tuple, set[tuple]]:
+    """Each expected article -> the articles accepted for its part: itself plus its alternatives."""
+    opts = {e: {e} for e in _expected(q)}
+    for a in q.get("alternatives", []):
+        opts[(doc_key(a["for_doc"]), str(a["for_dieu"]))].add((doc_key(a["doc"]), str(a["dieu"])))
+    return opts
+
+
+def _cover(opts: dict, have: set) -> set:
+    """Largest set of expected articles each matched to a distinct article in have (or a doc-less citation)."""
+    def ok(k, c):
+        return c in have or (None, c[1]) in have
+    best: set = set()
+    keys = list(opts)
+    for picks in itertools.product(*[[None, *sorted(opts[k], key=str)] for k in keys]):
+        used = [c for c in picks if c is not None]
+        if len(set(used)) == len(used) and all(c is None or ok(k, c) for k, c in zip(keys, picks)):
+            got = {k for k, c in zip(keys, picks) if c is not None}
+            best = got if len(got) > len(best) else best
+    return best
+
+
 def _match(cited: set, keys: set) -> set:
     """Cited articles found in keys; a citation with no document matches any document with that Điều."""
     return {c for c in cited if c in keys or (c[0] is None and any(k[1] == c[1] for k in keys))}
@@ -79,11 +104,12 @@ def score_answer(q: dict, reply: str, rule_hits: list[dict]) -> dict:
     if out_of_scope:
         rec["ok"] = not cited
         return rec
-    expected = _expected(q)
-    hit = {e for e in expected if e in cited or (None, e[1]) in cited}
+    opts = _options(q)
+    expected, accepted = set(opts), set().union(*opts.values())
+    hit = _cover(opts, cited)
     rec["cite_recall"] = len(hit) / len(expected)
-    rec["cite_precision"] = len(_match(cited, expected)) / len(cited) if cited else None
-    rec["retr_recall"] = len(expected & retrieved) / len(expected)
+    rec["cite_precision"] = len(_match(cited, accepted)) / len(cited) if cited else None
+    rec["retr_recall"] = len(_cover(opts, retrieved)) / len(expected)
     rec["ok"] = hit == expected and rec["grounded"] == 1.0
     return rec
 
@@ -153,4 +179,17 @@ def summarize_answers(records: list[dict]) -> dict:
             "ms_mean": _mean(ms),
             "ms_p95": ms[min(len(ms) - 1, int(0.95 * len(ms)))] if ms else None,
         }
+    return out
+
+
+def rescore(records: list[dict], questions: list[dict]) -> list[dict]:
+    """Score saved answers again with the current questions file (labels, alternatives) and scorer."""
+    by_id = {q["id"]: q for q in questions}
+    out = []
+    for r in records:
+        r = dict(r)
+        if r.get("reply") is not None and r["id"] in by_id:
+            hits = [{"van_ban": f"{d}/2026/NĐ" if d else None, "dieu": i} for d, i in r.get("retrieved") or []]
+            r.update(score_answer(by_id[r["id"]], r["reply"], hits))
+        out.append(r)
     return out
