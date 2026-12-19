@@ -109,7 +109,7 @@ Python 3.11, one virtualenv `.venv`. Every version is pinned with `==` in [`requ
 | `SUPABASE_URL`, `SUPABASE_KEY`, `SUPABASE_BUCKET` | `invoices` | only with `FILE_STORE=supabase`; the bucket must be private |
 | `DATABASE_PATH`, `CHECKPOINT_PATH` | `data/ledger.db`, `data/checkpoints.db` | ledger and graph state (`--demo` uses `data/ledger_demo.db`) |
 | `VECTOR_STORE_DIR`, `EMBED_MODEL`, `RERANK_MODEL` | `data/rag`, `BAAI/bge-m3`, `BAAI/bge-reranker-v2-m3` | RAG index and models |
-| `RAG_MIN_SCORE`, `RAG_MAX_CHUNK_CHARS` | `0.85`, `1500` | reranker score threshold, chunk size at ingest |
+| `RAG_MIN_SCORE`, `RAG_MAX_CHUNK_CHARS` | `0.7`, `1500` | reranker score threshold, chunk size at ingest |
 | `CONF_MIN`, `AUTO_LIMIT_VND` | `0.85`, `5000000` | below the confidence threshold or above the limit, wait for review |
 | `MAX_FILE_MB`, `PDF_MAX_PAGES` | `10`, `5` | upload limits |
 | `SHOP_TAX_ID` | (empty) | the shop's tax ID, for the `BUYER_INFO` rule |
@@ -508,7 +508,7 @@ The 0.85 threshold does not hold on this set:
 - hb09 loses Điều 3 (0.737).
 - hd06 ("which expenses are deductible for corporate income tax") matches Điều 23 NĐ 181 on VAT input deduction at 0.958, above many in-scope questions, so no threshold blocks it.
 
-In-scope questions answered: 97% at 0.7, 91% at 0.8–0.9. Out-of-scope questions refused: 88% at every threshold from 0.4. The reranker score does not separate near-topic questions, so recognizing that "the regulations do not cover this" has to happen at the answer step. Raw result: `eval/baselines/rag-holdout-20261219-0206.json`.
+In-scope questions answered: 97% at 0.7, 91% at 0.8–0.9. Out-of-scope questions refused: 88% at every threshold from 0.4. The reranker score does not separate near-topic questions, so recognizing that "the regulations do not cover this" has to happen at the answer step. `RAG_MIN_SCORE` therefore goes back to 0.7: refusing an in-scope question does more harm than letting a near-topic one through to the answer step. The holdout set has now been used once to choose the threshold. Raw result: `eval/baselines/rag-holdout-20261219-0206.json`.
 - The new rules come from this set's own failures and there is no separate regulation set to check them, so 100% is optimistic. The prompt examples ("xuất nhầm hóa đơn cho khách", "bán cho khách lẻ", "chữ ký số của người bán", "làm mất hóa đơn đầu vào") share no topic with any eval question.
 
 **Posting end to end (100 invoices: 50 XML, 50 PDF; 49 clean after re-checking with today's date)**

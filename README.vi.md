@@ -109,7 +109,7 @@ Python 3.11, một virtualenv `.venv`. Mọi phiên bản cố định bằng `=
 | `SUPABASE_URL`, `SUPABASE_KEY`, `SUPABASE_BUCKET` | `invoices` | chỉ khi `FILE_STORE=supabase`; bucket phải private |
 | `DATABASE_PATH`, `CHECKPOINT_PATH` | `data/ledger.db`, `data/checkpoints.db` | sổ và trạng thái graph (`--demo` dùng `data/ledger_demo.db`) |
 | `VECTOR_STORE_DIR`, `EMBED_MODEL`, `RERANK_MODEL` | `data/rag`, `BAAI/bge-m3`, `BAAI/bge-reranker-v2-m3` | chỉ mục và model RAG |
-| `RAG_MIN_SCORE`, `RAG_MAX_CHUNK_CHARS` | `0.85`, `1500` | ngưỡng điểm reranker, cỡ đoạn khi nạp |
+| `RAG_MIN_SCORE`, `RAG_MAX_CHUNK_CHARS` | `0.7`, `1500` | ngưỡng điểm reranker, cỡ đoạn khi nạp |
 | `CONF_MIN`, `AUTO_LIMIT_VND` | `0.85`, `5000000` | dưới ngưỡng tin cậy hoặc trên hạn mức thì dừng chờ duyệt |
 | `MAX_FILE_MB`, `PDF_MAX_PAGES` | `10`, `5` | giới hạn file tải lên |
 | `SHOP_TAX_ID` | (trống) | MST cửa hàng, cho luật `BUYER_INFO` |
@@ -508,7 +508,7 @@ Ngưỡng 0,85 không đứng vững trên bộ này:
 - hb09 mất Điều 3 (0,737).
 - hd06 ("khoản chi được trừ khi tính thuế TNDN") khớp Điều 23 NĐ 181 về khấu trừ thuế GTGT với điểm 0,958, cao hơn nhiều câu trong phạm vi, nên không ngưỡng nào chặn được.
 
-Câu trong phạm vi được trả lời: 97% ở ngưỡng 0,7, còn 91% ở 0,8–0,9. Câu ngoài phạm vi bị từ chối: 88% ở mọi ngưỡng từ 0,4. Điểm reranker không tách được câu gần chủ đề, nên việc nhận ra "văn bản không quy định" phải nằm ở bước trả lời. Kết quả gốc: `eval/baselines/rag-holdout-20261219-0206.json`.
+Câu trong phạm vi được trả lời: 97% ở ngưỡng 0,7, còn 91% ở 0,8–0,9. Câu ngoài phạm vi bị từ chối: 88% ở mọi ngưỡng từ 0,4. Điểm reranker không tách được câu gần chủ đề, nên việc nhận ra "văn bản không quy định" phải nằm ở bước trả lời. Vì vậy `RAG_MIN_SCORE` trở lại 0,7: từ chối nhầm câu trong phạm vi hại hơn để lọt câu gần chủ đề, vốn còn bước trả lời chặn. Từ đây bộ kiểm riêng đã được dùng một lần để chọn ngưỡng. Kết quả gốc: `eval/baselines/rag-holdout-20261219-0206.json`.
 - Luật mới được viết từ chính lỗi của bộ câu này và chưa có bộ câu quy định riêng để kiểm, nên 100% là mức lạc quan. Ví dụ trong prompt ("xuất nhầm hóa đơn cho khách", "bán cho khách lẻ", "chữ ký số của người bán", "làm mất hóa đơn đầu vào") không trùng chủ đề câu nào trong các bộ eval.
 
 **Ghi sổ đầu-cuối (100 hóa đơn: 50 XML, 50 PDF; 49 hóa đơn sạch khi kiểm lại theo ngày chạy)**

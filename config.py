@@ -40,7 +40,7 @@ class Settings(BaseSettings):
     vector_store_dir: Path = Path("data/rag")
     embed_model: str = "BAAI/bge-m3"
     rerank_model: str = "BAAI/bge-reranker-v2-m3"
-    rag_min_score: float = 0.85  # kho 15 văn bản: câu ngoài phạm vi cao nhất 0,776 (q56), câu trong phạm vi thấp nhất 0,943
+    rag_min_score: float = 0.7  # 0,85 bỏ: trên bộ kiểm riêng từ chối nhầm h17 mà không chặn được câu gần chủ đề (hd06, 0,958)
     rag_max_chunk_chars: int = 1500
 
     # Ledger flow thresholds (Phase 2a)

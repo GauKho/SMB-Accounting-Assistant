@@ -19,7 +19,7 @@ def test_settings_has_a14_fields_with_safe_defaults(tmp_path, monkeypatch):
     assert str(s.vector_store_dir).endswith("data\\rag") or str(s.vector_store_dir).endswith("data/rag")
     assert s.embed_model == "BAAI/bge-m3"
     assert s.rerank_model == "BAAI/bge-reranker-v2-m3"
-    assert s.rag_min_score == 0.85
+    assert s.rag_min_score == 0.7
 
 
 def test_settings_llm_alias_properties():
