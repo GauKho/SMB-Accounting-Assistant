@@ -131,7 +131,7 @@ async def run_answer_eval(session, questions: list[dict], on_record=None) -> tup
         except Exception as e:
             if is_quota_error(e):
                 return records, "quota"
-            rec.update(error_code=f"EXC:{type(e).__name__}", ok=False)
+            rec.update(error_code=f"EXC:{type(e).__name__}", error=str(e)[:300], ok=False)
             records.append(rec)
             if on_record:
                 on_record(rec)
@@ -161,7 +161,9 @@ def _mean(xs):
 def summarize_answers(records: list[dict]) -> dict:
     out = {}
     for loai in sorted({r["loai"] for r in records}):
-        rs = [r for r in records if r["loai"] == loai]
+        # a run that raised (an API error, a malformed model reply) says nothing about the answer: count it apart
+        failed = [r for r in records if r["loai"] == loai and str(r.get("error_code") or "").startswith("EXC:")]
+        rs = [r for r in records if r["loai"] == loai and r not in failed]
         by_q: dict = {}
         for r in rs:
             by_q.setdefault(r["id"], []).append(bool(r.get("ok")))
@@ -169,6 +171,7 @@ def summarize_answers(records: list[dict]) -> dict:
         ms = sorted(r["ms"] for r in rs if r["ms"] is not None)
         out[loai] = {
             "n": len(rs),
+            "errors": len(failed),
             "routed_rules": _mean([float(r["intent"] == "hoi_quy_dinh") for r in rs]),
             "rules_called": _mean([float(r["rules_called"]) for r in rs]),
             "mean_rule_calls": _mean([r["n_rule_calls"] for r in rs if r["rules_called"]]),

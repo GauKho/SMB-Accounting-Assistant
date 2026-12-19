@@ -128,3 +128,16 @@ def test_laws_are_documents_of_their_own():
     assert ra.cited_articles("Theo Nghị định 254/2026/NĐ-CP, Điều 26 Luật Quản lý thuế quy định thời hạn.") == {
         ("Luật", "26")}
     assert ra.cited_articles("Điều 10 Nghị định 254/2026/NĐ-CP theo pháp luật Việt Nam và Luật này.") == {("254", "10")}
+
+
+@pytest.mark.asyncio
+async def test_runs_that_raise_are_counted_apart():
+    qs = [{"id": "a1", "question": "q", "loai": "a", "expected_doc": ND, "expected_dieu": "9"},
+          {"id": "a2", "question": "q", "loai": "a", "expected_doc": ND, "expected_dieu": "9"}]
+    good = {"reply": "Theo Điều 9 Nghị định 254/2026/NĐ-CP.", "command": {"intent": "hoi_quy_dinh"},
+            "tools_used": ["search_rules"], "rule_queries": ["q"],
+            "rule_hits": [{"van_ban": ND, "dieu": "9", "khoan": "1", "chunk_id": "nd:9:1"}], "rule_sources": ["nd:9:1"]}
+    records, _ = await ra.run_answer_eval(FakeSession([AttributeError("'NoneType' object has no attribute 'slots'"), good]), qs)
+    assert records[0]["error_code"] == "EXC:AttributeError" and "slots" in records[0]["error"]
+    summary = ra.summarize_answers(records)["a"]
+    assert (summary["n"], summary["errors"], summary["ok"], summary["routed_rules"]) == (1, 1, 1.0, 1.0)

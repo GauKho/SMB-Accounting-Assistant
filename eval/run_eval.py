@@ -88,7 +88,7 @@ def _sql_tables(summary: dict) -> str:
 
 
 def _qa_tables(summary: dict) -> str:
-    keys = ("n", "routed_rules", "rules_called", "mean_rule_calls", "retr_recall", "with_sources", "bad_sources",
+    keys = ("n", "errors", "routed_rules", "rules_called", "mean_rule_calls", "retr_recall", "with_sources", "bad_sources",
             "cite_recall", "cite_precision", "grounded", "ok", "k", "pass_all_k", "pass_any_k", "ms_mean", "ms_p95")
     return _table(["loai", *keys], [[g, *(v[k] for k in keys)] for g, v in summary.items()])
 
