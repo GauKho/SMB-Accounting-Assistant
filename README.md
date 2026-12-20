@@ -158,6 +158,7 @@ Both servers listen on `127.0.0.1` only (`.streamlit/config.toml`, `api.py`), an
 | `Chưa kết nối được api.py ở ...` | Backend not running or still loading: start step 1, wait for `Uvicorn running`, reload |
 | `LLM đã hết lượt gọi (429)` | LLM quota reached: wait, or change `OPENAI_*` in `.env` and restart `api.py` |
 | `Server MCP đã dừng` | An MCP server crashed: restart `api.py` |
+| `LLM trả lời không đúng dạng` | The model replied twice without the required structure (often near the quota limit): send again in a few minutes; if it repeats, check the quota or `OPENAI_MODEL` |
 | `Lượt này không còn chờ gì` | That review was already answered (double click); send a new turn |
 | `[Errno 10048]` when starting `api.py` | Port 8000 in use: another `api.py` is still running |
 

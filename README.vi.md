@@ -158,6 +158,7 @@ Cả hai chỉ mở ở `127.0.0.1` (`.streamlit/config.toml`, `api.py`), và AP
 | `Chưa kết nối được api.py ở ...` | Backend chưa chạy hoặc đang nạp: làm bước 1, chờ `Uvicorn running`, tải lại trang |
 | `LLM đã hết lượt gọi (429)` | Hết hạn mức LLM: chờ, hoặc đổi `OPENAI_*` trong `.env` rồi chạy lại `api.py` |
 | `Server MCP đã dừng` | Một MCP server bị dừng: chạy lại `api.py` |
+| `LLM trả lời không đúng dạng` | Model trả lời hai lần mà không theo đúng dạng yêu cầu (thường gặp khi sắp hết hạn mức): gửi lại sau ít phút; lặp lại thì kiểm tra hạn mức hoặc `OPENAI_MODEL` |
 | `Lượt này không còn chờ gì` | Lượt duyệt đó đã được trả lời (bấm hai lần); gửi lượt mới |
 | `[Errno 10048]` khi chạy `api.py` | Cổng 8000 đang bận: còn một `api.py` khác đang chạy |
 

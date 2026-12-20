@@ -93,6 +93,16 @@ def test_quota_is_503(make_client):  # FakeQA(exc with status_code=429)
         assert r.status_code == 503 and r.json()["detail"] == QUOTA_MESSAGE
 
 
+def test_unusable_model_reply_is_503_with_message(make_client):
+    from agent.brain import ModelReplyError
+    from agent.session import MODEL_REPLY_MESSAGE
+
+    with make_client(FakeBrain([ModelReplyError("parse_intent"), HOI])) as c:
+        r = c.post("/turn", data={"text": "a?"})
+        assert r.status_code == 503 and r.json()["detail"] == MODEL_REPLY_MESSAGE
+        assert c.post("/turn", data={"text": "b?"}).status_code == 200
+
+
 def test_categories(make_client):
     with make_client() as c:
         assert "van_chuyen" in c.get("/categories").json()["categories"]

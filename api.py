@@ -23,7 +23,8 @@ from fastapi.responses import JSONResponse  # noqa: E402
 from fastapi import Body, FastAPI, File, Form, HTTPException, Query, Request, UploadFile  # noqa: E402
 
 from agent.chat import DEMO_MISSING  # noqa: E402
-from agent.session import (QUOTA_MESSAGE, AgentSession, UsageError, check_answer,  # noqa: E402
+from agent.brain import ModelReplyError  # noqa: E402
+from agent.session import (MODEL_REPLY_MESSAGE, QUOTA_MESSAGE, AgentSession, UsageError, check_answer,  # noqa: E402
                            ignore_close_errors, is_quota_error, server_dead)
 from config import Settings  # noqa: E402
 from core.ledger import Ledger  # noqa: E402
@@ -76,6 +77,8 @@ def create_app(settings: Settings, *, servers: list[str] = SERVERS, brain=None, 
             except Exception as e:  # one bad turn must not break the next ones
                 if is_quota_error(e):
                     raise HTTPException(503, QUOTA_MESSAGE) from None
+                if isinstance(e, ModelReplyError):
+                    raise HTTPException(503, MODEL_REPLY_MESSAGE) from None
                 if server_dead(e):
                     raise HTTPException(503, "Server MCP đã dừng, khởi động lại api.py.") from None
                 log_event("api_error", error_type=type(e).__name__, error=str(e)[:500])

@@ -159,3 +159,12 @@ async def test_check_upload_accepts_images(tmp_path):
     gif.write_bytes(b"GIF89a")
     with pytest.raises(UsageError, match=r"Chỉ nhận file \.xml, \.pdf, \.jpg, \.jpeg hoặc \.png\."):
         check_upload(gif, s)
+
+
+async def test_chat_unusable_model_reply_says_so_and_keeps_loop(s):
+    from agent.brain import ModelReplyError
+
+    code, out = await _chat(s, ["câu một", "câu hai", "/thoat"],
+                            FakeBrain([ModelReplyError("parse_intent: no usable reply"), HOI]))
+    assert code == 0 and "LLM trả lời không đúng dạng" in out and "AttributeError" not in out
+    assert "Tháng này chi 33.000.000 ₫." in out
