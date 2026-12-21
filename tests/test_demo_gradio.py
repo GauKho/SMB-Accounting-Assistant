@@ -1,6 +1,6 @@
 """demo_gradio.py handlers with a fake API (the page itself is checked by hand)."""
 
-from demo_gradio import NOT_IN, Demo, build
+from demo_gradio import NOT_IN, REVIEW_OPEN, Demo, build
 
 REVIEW = {"type": "review", "reasons": ["TOTAL_MATCH"], "allowed": ["approve", "edit", "reject"],
           "proposal": {"seller_name": "Cty A", "total_amount": 870000}, "category": {"name": "van_phong_pham"}}
@@ -44,7 +44,7 @@ def test_upload_review_then_edit(tmp_path):
     assert v["visible"] and v["rows"] == [["seller_name", "Cty A"], ["total_amount", "870.000"]]
     assert v["category"] == "van_phong_pham"
     h, s = d.send("thêm câu", None, h, s)  # a review answers only through its buttons
-    assert len(api.calls) == 2
+    assert len(api.calls) == 2 and h[-1]["content"] == REVIEW_OPEN
     h, s2 = d.act("edit", v["rows"], "van_phong_pham", h, s)
     assert h[-1]["content"] == "⚠ Chưa sửa trường nào." and s2["pending"]
     h, s = d.act("edit", [["seller_name", "Cty A"], ["total_amount", "880.000"]], "dien_nuoc", h, s)
@@ -64,5 +64,18 @@ def test_clarify_answer_goes_to_resume_and_errors_show():
     assert h[-1]["content"] == "⚠ Bản demo đã dùng hết 150 lượt hỏi hôm nay."
 
 
+def test_clarify_can_be_skipped():
+    api = FakeAPI((reply(pending={"type": "clarify", "question": "Bút toán nào?"}), None))
+    d = Demo(api)
+    h, s = d.send("sửa bút toán", None, [], d.new_state())
+    h, s = d.act("skip", [], None, h, s)
+    assert s["pending"] is None and s["thread_id"] is None and len(api.calls) == 1
+
+
+def test_title_says_when_the_api_is_down():
+    assert Demo(lambda *a, **k: ({"ok": True, "demo": True}, None)).title() == "# Trợ lý kế toán · sổ demo"
+    assert "Chưa kết nối được api.py" in Demo(lambda *a, **k: (None, "Backend chưa sẵn sàng")).title()
+
+
 def test_page_builds():
-    assert build(Demo(FakeAPI()), "Trợ lý kế toán", [], ["xml", "pdf"]) is not None
+    assert build(Demo(FakeAPI()), ["a.xml"], ["xml", "pdf"]) is not None

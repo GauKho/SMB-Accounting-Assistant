@@ -32,6 +32,7 @@ API_URL = os.environ.get("API_URL", "http://127.0.0.1:8000")
 SPACE_DEFAULTS = {"SHOP_TAX_ID": "9900000001", "DEMO_MAX_TURNS_PER_DAY": "150", "RAG_DEVICE": "cpu",
                   "ACCEPT_IMAGES": "0", "SAMPLES_DIR": "samples"}
 NOT_IN = "Chưa nhập mã truy cập."
+REVIEW_OPEN = "⚠ Đang chờ duyệt hóa đơn: bấm Duyệt, Lưu bản sửa, Từ chối hoặc Bỏ lượt trước khi gửi câu mới."
 
 
 def api_call(method: str, path: str, **kw) -> tuple[dict | None, str | None]:
@@ -83,7 +84,7 @@ class Demo:
             history.append({"role": "user", "content": text})
             r, err = self.call("POST", "/resume", json={"thread_id": state["thread_id"], "answer": {"text": text}})
         elif p:  # a review is open: answer it with its buttons
-            return history, state
+            return history + [{"role": "assistant", "content": REVIEW_OPEN}], state
         else:
             if not text and not upload:
                 return history, state
@@ -114,7 +115,7 @@ class Demo:
     def act(self, action: str, rows: list, category: str | None, history: list, state: dict) -> tuple[list, dict]:
         history, state = list(history or []), dict(state)
         p = state.get("pending")
-        if not state["authed"] or not p or p["type"] != "review":
+        if not state["authed"] or not p or (p["type"] != "review" and action != "skip"):
             return history, state
         if action == "skip":
             state["pending"] = state["thread_id"] = None
@@ -132,6 +133,12 @@ class Demo:
         self._take(r, err, history, state)
         return history, state
 
+    def title(self) -> str:
+        health, err = self.call("GET", "/health")
+        if health is None:
+            return f"# Trợ lý kế toán\n\n⚠ Chưa kết nối được api.py ở {API_URL} ({err}); chạy api.py rồi tải lại trang."
+        return "# Trợ lý kế toán" + (" · sổ demo" if health.get("demo") else "")
+
     def ledger(self, state: dict) -> tuple[list, str]:
         if not state.get("authed"):
             return [], NOT_IN
@@ -142,7 +149,7 @@ class Demo:
         return rows, f"Tổng {data['total']} bút toán, hiện {len(rows)} mới nhất."
 
 
-def build(demo: Demo, title: str, samples: list[str], upload_types: list[str]):
+def build(demo: Demo, samples: list[str], upload_types: list[str]):
     import gradio as gr
     import pandas as pd
 
@@ -152,11 +159,11 @@ def build(demo: Demo, title: str, samples: list[str], upload_types: list[str]):
         return (gr.update(visible=v["visible"]), v.get("reasons", ""),
                 gr.update(value=v.get("rows", []), visible=bool(v.get("rows"))),
                 gr.update(choices=v.get("categories", []), value=v.get("category"), visible=bool(v.get("categories"))),
-                *[gr.update(visible=a in allowed) for a in LABELS])
+                *[gr.update(visible=a in allowed) for a in LABELS], gr.update(visible=bool(state.get("pending"))))
 
     with gr.Blocks(title="Trợ lý kế toán") as ui:
         state = gr.State(demo.new_state)
-        gr.Markdown(f"# {title}")
+        title = gr.Markdown("# Trợ lý kế toán")
         with gr.Column(visible=bool(demo.access_code)) as gate:
             code = gr.Textbox(label="Mã truy cập", type="password")
             enter, gate_msg = gr.Button("Vào", variant="primary"), gr.Markdown()
@@ -171,19 +178,22 @@ def build(demo: Demo, title: str, samples: list[str], upload_types: list[str]):
                     with gr.Row():
                         buttons = {a: gr.Button(label, variant="primary" if a == "approve" else "secondary")
                                    for a, label in LABELS.items()}
-                        skip = gr.Button("Bỏ lượt")
+                skip = gr.Button("Bỏ lượt", visible=False, size="sm")  # review or clarify question pending
                 if samples:
-                    gr.File(samples, label="Hóa đơn mẫu (dữ liệu giả, mọi người dùng chung một sổ demo): tải về "
-                            "rồi kéo vào ô bên dưới", file_count="multiple", interactive=False)
+                    with gr.Accordion("Hóa đơn mẫu (dữ liệu giả, mọi người dùng chung một sổ demo): tải về rồi "
+                                      "kéo vào ô bên dưới", open=False):
+                        with gr.Row():
+                            for path in samples:
+                                gr.DownloadButton(Path(path).name, value=path, size="sm")
                 upload = gr.File(label=f"Hóa đơn ({', '.join(upload_types)})", file_types=[f".{t}" for t in upload_types])
                 with gr.Row():
                     text = gr.Textbox(placeholder="Gõ câu hỏi hoặc lệnh, Enter để gửi", show_label=False, scale=5)
                     send = gr.Button("Gửi", variant="primary", scale=1)
-            with gr.Tab("Sổ"):
+            with gr.Tab("Sổ") as ledger_tab:
                 refresh, ledger_note = gr.Button("Làm mới"), gr.Markdown()
                 ledger = gr.Dataframe(interactive=False)
 
-        review_outputs = [review, reasons, rows, category, *buttons.values()]
+        review_outputs = [review, reasons, rows, category, *buttons.values(), skip]
         enter.click(demo.login, [code, state], [state, gate_msg]).then(
             lambda s: (gr.update(visible=not s["authed"]), gr.update(visible=s["authed"])), state, [gate, main])
 
@@ -200,7 +210,9 @@ def build(demo: Demo, title: str, samples: list[str], upload_types: list[str]):
             rows, note = demo.ledger(s)
             return pd.DataFrame(rows), note  # the grid shows a list of dicts as [object Object]
 
-        refresh.click(on_refresh, state, [ledger, ledger_note])
+        for ev in (refresh.click, ledger_tab.select):  # like demo_ui, the ledger loads without a click
+            ev(on_refresh, state, [ledger, ledger_note])
+        ui.load(demo.title, None, title)
     return ui
 
 
@@ -226,9 +238,7 @@ def main() -> None:
     folder = os.environ.get("SAMPLES_DIR", "")
     samples = sorted(str(p) for p in Path(folder).iterdir()) if folder else []
     types = ["xml", "pdf"] + (["jpg", "jpeg", "png"] if os.environ.get("ACCEPT_IMAGES", "1") == "1" else [])
-    health = api_call("GET", "/health")[0] or {}
-    title = "Trợ lý kế toán" + (" · sổ demo" if health.get("demo") else "")
-    build(Demo(access_code=os.environ.get("DEMO_ACCESS_CODE", "")), title, samples, types).launch(
+    build(Demo(access_code=os.environ.get("DEMO_ACCESS_CODE", "")), samples, types).launch(
         allowed_paths=[folder] if folder else None,
         run_history=False, footer_links=["gradio"])  # run history would keep the access code in the browser
 
