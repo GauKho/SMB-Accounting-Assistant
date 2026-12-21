@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Awaitable, Literal, Protocol
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationInfo, field_validator
 
 from core.periods import DateRange
 from core.schemas import CategoryPick, CheckResult, Invoice
@@ -26,6 +26,14 @@ class ParsedCommand(BaseModel):
     patch: dict | None = None  # sua_ban_ghi only, e.g. {"category": "van_chuyen"}
     confidence: float = 0.0
     ambiguous: bool = False
+
+    @field_validator("slots", "patch", mode="before")
+    @classmethod
+    def _null_text(cls, v, info: ValidationInfo):
+        """Some models send the text "None"/"null" for an empty object: read it as empty."""
+        if v is None or isinstance(v, str) and v.strip().lower() in ("", "none", "null"):
+            return {} if info.field_name == "slots" else None
+        return v
 
 
 class AgentState(BaseModel):

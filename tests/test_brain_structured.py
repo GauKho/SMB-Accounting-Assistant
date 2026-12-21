@@ -9,7 +9,7 @@ from pydantic import BaseModel, ValidationError
 from agent.brain import ModelReplyError, _structured
 from agent.state import ParsedCommand
 
-pytestmark = pytest.mark.asyncio
+
 CMD = ParsedCommand(intent="hoi_quy_dinh", confidence=0.9)
 
 
@@ -35,16 +35,19 @@ class Scripted:
         return r
 
 
+@pytest.mark.asyncio
 async def test_second_try_after_a_reply_without_tool_call():
     r = Scripted(None, CMD)
     assert await _structured(r, "p", "parse_intent") == CMD and r.calls == 2
 
 
+@pytest.mark.asyncio
 async def test_second_try_after_arguments_outside_the_schema():
     r = Scripted(_validation_error(), CMD)
     assert await _structured(r, "p", "parse_intent") == CMD and r.calls == 2
 
 
+@pytest.mark.asyncio
 async def test_two_unusable_replies_raise_model_reply_error():
     r = Scripted(None, None)
     with pytest.raises(ModelReplyError, match="parse_intent"):
@@ -52,6 +55,7 @@ async def test_two_unusable_replies_raise_model_reply_error():
     assert r.calls == 2
 
 
+@pytest.mark.asyncio
 async def test_other_errors_are_not_retried():
     class RateLimit(Exception):
         status_code = 429
@@ -60,3 +64,13 @@ async def test_other_errors_are_not_retried():
     with pytest.raises(RateLimit):
         await _structured(r, "p", "parse_intent")
     assert r.calls == 1
+
+
+@pytest.mark.parametrize("text", ["None", "null", ""])
+def test_none_as_text_reads_as_empty(text):  # seen in the holdout qa run of 20/12: patch="None" on 12 of 123 turns
+    cmd = ParsedCommand.model_validate({"intent": "hoi_quy_dinh", "patch": text, "slots": text})
+    assert cmd.patch is None and cmd.slots == {}
+
+
+def test_a_real_patch_is_kept():
+    assert ParsedCommand(intent="sua_ban_ghi", patch={"category": "van_chuyen"}).patch == {"category": "van_chuyen"}
