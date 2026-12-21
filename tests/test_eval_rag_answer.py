@@ -164,3 +164,23 @@ async def test_runs_that_raise_are_counted_apart():
     assert records[0]["error_code"] == "EXC:AttributeError" and "slots" in records[0]["error"]
     summary = ra.summarize_answers(records)["a"]
     assert (summary["n"], summary["errors"], summary["ok"], summary["routed_rules"]) == (1, 1, 1.0, 1.0)
+
+
+def test_documents_named_as_ended_are_not_cited():  # n01, n02, n04, q14 of qa-20261221-1459
+    n01 = ("Nghị định 254/2026/NĐ-CP:\n- Ngày có hiệu lực thi hành: 01 tháng 7 năm 2026 (Điều 43).\n"
+           "- Những Nghị định hết hiệu lực thi hành kể từ ngày có hiệu lực:\n"
+           "  - Nghị định số 123/2020/NĐ-CP ngày 19 tháng 10 năm 2020.\n"
+           "  - Điều 1 Nghị định số 41/2022/NĐ-CP sửa đổi Nghị định số 123/2020/NĐ-CP.\n"
+           "- Biên lai giấy dùng đến hết năm (Điều 44).")
+    assert ra.cited_articles(n01) == {("254", "43"), ("254", "44")}
+    q14 = ("Những văn bản đã hết hiệu lực thi hành theo Khoản 2 Điều 43 Nghị định 254/2026/NĐ-CP:\n"
+           "- Điều 1 Nghị định số 41/2022/NĐ-CP ngày 20 tháng 6 năm 2022.\n- Thông tư số 32/2025/TT-BTC.")
+    assert ra.cited_articles(q14) == {("254", "43")}
+    assert ra.cited_articles("Không, từ ngày Thông tư 91/2026 có hiệu lực theo Khoản 2 Điều 25, Thông tư 32/2025/TT-BTC "
+                             "đã hết hiệu lực thi hành.") == {("91", "25")}
+    assert ra.cited_articles("Theo Khoản Điều 25 Khoản 2, Thông tư 32/2025/TT-BTC và các Nghị định trên hết hiệu lực.") \
+        == {(None, "25")}
+    assert ra.cited_articles("Từ ngày Nghị định 254/2026 có hiệu lực thi hành, các quy định của Nghị định 123/2020/NĐ-CP "
+                             "về hóa đơn, chứng từ đã hết hiệu lực (Điều 43 Khoản 2).") == {("254", "43")}
+    # still cited: an article of the new document next to "có hiệu lực"; "các Nghị định trước" names no number
+    assert ra.cited_articles("Theo Điều 43 Nghị định 254/2026/NĐ-CP, các Nghị định trước hết hiệu lực.") == {("254", "43")}

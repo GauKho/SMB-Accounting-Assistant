@@ -39,6 +39,12 @@ _LAWS = {"quản lý thuế": "108", "phòng, chống rửa tiền": "14", "phò
 # "... thay thế (và bãi bỏ) Thông tư số 31/2021" names the document replaced: an Điều nearby is not one of its own
 _ENDS = r"(?:thay\s+thế|bãi\s+bỏ|(?:làm\s+)?hết\s+hiệu\s+lực(?:\s+thi\s+hành)?)"
 _REPLACED_BEFORE = re.compile(rf"{_ENDS}(?:\s*(?:và|,)\s*{_ENDS})*\s+$", re.IGNORECASE)
+# "Thông tư 32/2025/TT-BTC (và các Nghị định trên) đã hết hiệu lực": a document named before its end, no other in between
+_REPLACED_AFTER = re.compile(r"(?:\s+và\s+các\s+(?:Nghị\s+định|Thông\s+tư|văn\s+bản)\s+(?:nêu\s+)?(?:trên|này))?"
+                             r"(?:(?!Nghị\s+định|Thông\s+tư|Luật|văn\s+bản)[^.;:\n]){0,40}?\s"
+                             r"(?:(?:đã|bị|cũng|sẽ)\s+)*(?:hết\s+hiệu\s+lực|bị\s+thay\s+thế|bị\s+bãi\s+bỏ)", re.IGNORECASE)
+# a list under "... các Nghị định sau đây hết hiệu lực thi hành:" names replaced documents, not the answer's basis
+_LIST_ITEM = re.compile(r"(\s*)(?:[-+*•]|[a-zđ]\)|\d+[.)])\s")
 # "Điều 23 Khoản 15, điểm a Nghị định 181": the document after the Khoản/điểm is as close as one right after Điều
 _CLAUSE_AFTER = re.compile(r"(?:\s*,?\s*(?:khoản|điểm)\s+\d*[a-zđ]?\b)+", re.IGNORECASE)
 _NUMBER_TAIL = re.compile(r"(?:/[\w\-]+)+")  # "/NĐ-CP", "/2024/QH15": part of the document's name, for distances
@@ -65,14 +71,23 @@ def _key(m: re.Match) -> str:
 def cited_articles(reply: str) -> set[tuple[str | None, str]]:
     """(document number, Điều) cited in a reply. An Điều takes the nearest document named in the same sentence,
     before ("Nghị định 254 (Điều 3)") or after ("Điều 3 Nghị định 254"), the one after on a tie; else the last
-    document named earlier in the reply; None if none. A document named as replaced ("thay thế Thông tư 31") is
-    passed over."""
+    document named earlier in the reply; None if none. A document named as replaced ("thay thế Thông tư 31",
+    "Thông tư 32 đã hết hiệu lực") is passed over, and so is a list under "... sau đây hết hiệu lực thi hành:"."""
     text = unicodedata.normalize("NFC", reply or "")
     out: set = set()
-    last_doc = None
+    last_doc, replaced_list = None, None  # replaced_list: depth of the header of a list of replaced documents
     for seg in _SEGMENT.split(text):
-        docs = [(m.start(), (_NUMBER_TAIL.match(seg, m.end()) or m).end(), _key(m)) for m in _DOC.finditer(seg)
-                if not _REPLACED_BEFORE.search(seg[:m.start()])]
+        item = _LIST_ITEM.match(seg)
+        depth = len(item.group(1)) + 0.5 if item else len(seg) - len(seg.lstrip())
+        if replaced_list is not None:
+            if item and depth > replaced_list:
+                continue
+            replaced_list = None
+        if re.search(_ENDS, seg, re.IGNORECASE) and seg.rstrip().endswith(":"):
+            replaced_list = depth
+        docs = [(m.start(), end, _key(m)) for m in _DOC.finditer(seg)
+                for end in [(_NUMBER_TAIL.match(seg, m.end()) or m).end()]
+                if not _REPLACED_BEFORE.search(seg[:m.start()]) and not _REPLACED_AFTER.match(seg, end)]
         refs = [(m, [m.group(1)] + re.findall(r"\d+[a-z]?", m.group(2) or "")) for m in _DIEU.finditer(seg)]
         refs += [(m, ["Phụ lục" + (f" {m.group(1).upper()}" if m.group(1) else "")]) for m in _APPENDIX.finditer(seg)
                  if not _FORM_BEFORE.search(seg[:m.start()])]

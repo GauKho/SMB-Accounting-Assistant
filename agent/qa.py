@@ -112,6 +112,28 @@ def cite_label(hit: dict) -> str:
     return f"{part} {hit.get('van_ban') or ''}".strip()
 
 
+_CHUNK_ID = r"\d+_\d{4}_[\w\-]+(?::(?:Phụ\s+lục|[\w.])+)+"  # 254_2026_ND-CP_713085:5:2, ..._713085:Phụ lục:3
+_ID = rf"(?:chunk_ids?\s*:?\s*)?[\"']?{_CHUNK_ID}[\"']?"
+_CHUNK_REF = re.compile(rf"\s*[(\[]\s*{_ID}(?:\s*[,;]\s*{_ID})*\s*[)\]]|{_ID}", re.IGNORECASE)
+_EMPTY_BRACKETS = re.compile(r"\s*(?:\(\s*\)|\[\s*\])")
+_LEFTOVER = re.compile(r"(?:nguồn(?:\s+tham\s+khảo)?|chunk_ids?|căn\s+cứ)|[\s\-+*•:,;.\"'()\[\]]", re.IGNORECASE)
+
+
+def strip_chunk_ids(reply: str) -> str:
+    """Take chunk_ids out of the answer ("(chunk_id: 254_...:5:2)", a line "Nguồn: ..."): they belong in sources,
+    and their digits would be flagged as unsourced numbers. A line left with nothing else goes."""
+    if not re.search(_CHUNK_ID, reply):
+        return reply
+    lines = []
+    for line in reply.split("\n"):
+        if re.search(_CHUNK_ID, line) or re.search(r"chunk_ids?", line, re.IGNORECASE):
+            line = _EMPTY_BRACKETS.sub("", _CHUNK_REF.sub("", line))
+            if not _LEFTOVER.sub("", line):  # "Nguồn tham khảo (chunk_id):", a bare list of ids
+                continue
+        lines.append(line)
+    return "\n".join(lines)
+
+
 def add_sources(reply: str, sources: list[str], hits: list[dict]) -> str:
     """Append "Căn cứ: ..." built by code from the sources that search_rules really returned; others are dropped."""
     by_id = {h.get("chunk_id"): h for h in hits}
@@ -209,7 +231,7 @@ class AgentQA:
         used = list(dict.fromkeys(m.name for m in tool_msgs))
         structured = out.get("structured_response")
         final = next((m for m in reversed(msgs) if isinstance(m, AIMessage)), None)
-        text = structured.answer if structured else (_text(final.content) if final else "")
+        text = strip_chunk_ids(structured.answer if structured else (_text(final.content) if final else ""))
         sources = list(structured.sources) if structured else []
         all_hits = _rule_hits([b for m in tool_msgs if m.name == "search_rules" for b in _blocks(m.content)])
         reply, outcome = check_reply(add_sources(text, sources, all_hits),

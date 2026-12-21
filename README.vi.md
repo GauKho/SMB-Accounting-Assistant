@@ -551,6 +551,30 @@ Các lượt trượt lẻ còn lại phần lớn là trích một Điều khô
 - Xếp hạng R3r không đổi, vì `dan_chieu` được gắn sau khi xếp hạng. `R4_graphrag` dùng chung graph, nên số E1 của R4 sẽ khác nếu đo lại.
 - h02 và h12 được sửa từ chính lỗi của bộ kiểm riêng, nên lần đo lại trên bộ này không còn là phép kiểm độc lập cho hai câu đó. Cần đo cả bộ câu chính để xem có lùi không.
 
+**Đo lại sau khi gửi kèm Điều được dẫn chiếu (21/12/2026, 3 lần mỗi câu).** Kết quả lưu ở `eval/baselines/qa-holdout-20261221-1250.rescored.json` và `eval/baselines/qa-20261221-1459.rescored.json`, chấm bằng bộ chấm sau khi sửa (xem dưới).
+
+| Bộ câu | Loại | ok trước → sau | pass^k trước → sau |
+|---|---|---|---|
+| kiểm riêng (so với `1023`) | a | 85% → 96% | 78% → 89% |
+| | b | 78% → 78% | 58% → 75% |
+| | ngay | 89% → 100% | 67% → 100% |
+| | d | 88% → 88% | 88% → 88% |
+| chính (so với `2005`, chấm lại) | a | 97% → 90% | 91% → 81% |
+| | b | 57% → 79% | 46% → 75% |
+| | ngay | 100% → 88% | 100% → 83% |
+| | d | 100% → 100% | 100% → 100% |
+
+- Bộ kiểm riêng là phép so sánh sạch: code chỉ khác đúng thay đổi này. h02 đúng 3/3 (trước 0/3), h12 đúng 2/3 (trước 0/3). hb01 và hd06 vẫn sai cả 3 lượt.
+- Bộ câu chính không so sạch được. Mốc `2005` đo khi kho có 6 văn bản, còn bây giờ kho có 15. Ngoài ra 17 lượt hỏng vì hết hạn mức (lỗi 429), nên pass^k chỉ tính trên 2 lượt. Loại b tốt lên rõ (b02, b05, b06, b17, q49, q51, q52 đúng cả 3 lượt).
+- Loại a và ngay tụt vì hai lỗi do dòng prompt mới gây ra:
+  - Model chép `chunk_id` vào câu trả lời ở 34 lượt (trước là 2), nên người dùng thấy cảnh báo sai kiểu "⚠ Số liệu 713085 ...".
+  - Model nêu Điều không có trong kết quả tìm ở 19 lượt (trước là 3). 18 trong 24 Điều như vậy được nhắc ngay trong đoạn tìm thấy trực tiếp ("theo Điều 43 Luật Quản lý thuế"), chỉ 3 Điều đến từ `dan_chieu`.
+- Đã sửa theo kết quả này (chưa đo lại bằng LLM):
+  - Prompt bỏ câu "ghi đủ tên văn bản… đưa chunk_id vào sources". Dòng sources nói rõ được dùng cả đoạn trong `dan_chieu` và không ghi chunk_id trong answer. Dòng `dan_chieu` chỉ còn hai ý: nói ngắn Điều được dẫn chiếu quy định gì, và chỉ nêu số Điều có trong kết quả.
+  - Code (`strip_chunk_ids`) xóa chunk_id còn lọt vào câu trả lời trước khi kiểm số liệu và gửi cho người dùng. Bước này xử lý được 45 câu trả lời có chunk_id của hai lần đo.
+  - Bộ chấm không tính là trích dẫn văn bản được nêu là đã hết hiệu lực ("Thông tư 32/2025/TT-BTC đã hết hiệu lực"), cũng như danh sách dưới dòng "… hết hiệu lực thi hành:". Chấm lại thì chỉ 5 lượt của lần đo `1459` chuyển sang đúng (n01, n02, n04, q14 ×2), các file cũ không đổi.
+- b07 sai cả 3 lượt vì model trích khoản 6 Điều 25 NĐ 254 thay cho Điều 29; cần đọc văn bản trước khi quyết định có thêm Điều thay thế hay không.
+
 - Luật mới được viết từ chính lỗi của bộ câu này và chưa có bộ câu quy định riêng để kiểm, nên 100% là mức lạc quan. Ví dụ trong prompt ("xuất nhầm hóa đơn cho khách", "bán cho khách lẻ", "chữ ký số của người bán", "làm mất hóa đơn đầu vào") không trùng chủ đề câu nào trong các bộ eval.
 
 **Ghi sổ đầu-cuối (100 hóa đơn: 50 XML, 50 PDF; 49 hóa đơn sạch khi kiểm lại theo ngày chạy)**

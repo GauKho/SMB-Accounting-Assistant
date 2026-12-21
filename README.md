@@ -551,6 +551,30 @@ Effects (not yet measured with the LLM):
 - R3r ranking is unchanged, because `dan_chieu` is attached after ranking. `R4_graphrag` uses the same graph, so its E1 numbers would change if measured again.
 - h02 and h12 were fixed from the holdout set's own failures, so a new run on that set is no longer an independent check of those two questions. The main set has to be run too, to see whether anything got worse.
 
+**Measured again after sending referenced articles along (2026-12-21, 3 runs per question).** Results are in `eval/baselines/qa-holdout-20261221-1250.rescored.json` and `eval/baselines/qa-20261221-1459.rescored.json`, scored with the fixed scorer (below).
+
+| Set | Type | ok before → after | pass^k before → after |
+|---|---|---|---|
+| holdout (against `1023`) | a | 85% → 96% | 78% → 89% |
+| | b | 78% → 78% | 58% → 75% |
+| | ngay | 89% → 100% | 67% → 100% |
+| | d | 88% → 88% | 88% → 88% |
+| main (against `2005`, rescored) | a | 97% → 90% | 91% → 81% |
+| | b | 57% → 79% | 46% → 75% |
+| | ngay | 100% → 88% | 100% → 83% |
+| | d | 100% → 100% | 100% → 100% |
+
+- The holdout comparison is clean: the code differs only by this change. h02 is right 3/3 (was 0/3), h12 2/3 (was 0/3). hb01 and hd06 still fail all 3 runs.
+- The main comparison is not clean. Baseline `2005` was measured with 6 documents in the corpus, now there are 15. Also, 17 runs failed on quota (429), so pass^k covers 2 runs only. Type b improved clearly (b02, b05, b06, b17, q49, q51, q52 right in all 3 runs).
+- Types a and ngay dropped because of two errors caused by the new prompt line:
+  - The model wrote `chunk_id` into the answer in 34 runs (was 2), so users saw false warnings such as "⚠ Số liệu 713085 ...".
+  - The model named articles that were not retrieved in 19 runs (was 3). 18 of those 24 articles are mentioned in the text of a directly retrieved passage ("theo Điều 43 Luật Quản lý thuế"); only 3 come from `dan_chieu`.
+- Fixed from these results (not yet measured with the LLM):
+  - The prompt drops "name the document in full… put its chunk_id in sources". The sources line says passages in `dan_chieu` may be used, and that chunk_ids do not go into the answer. The `dan_chieu` line keeps two points: say briefly what the referenced article requires, and name only articles that were returned.
+  - Code (`strip_chunk_ids`) removes chunk_ids left in the answer before the number check and before the user sees it. It handles the 45 answers with chunk_ids in the two runs.
+  - The scorer does not count as cited a document named as ended ("Thông tư 32/2025/TT-BTC đã hết hiệu lực"), nor a list under "… hết hiệu lực thi hành:". Rescoring turns only 5 runs of `1459` from failed to right (n01, n02, n04, q14 ×2); older files do not change.
+- b07 fails all 3 runs: the model cites khoản 6 Điều 25 NĐ 254 instead of Điều 29. The text needs reading before deciding whether to add an alternative.
+
 - The new rules come from this set's own failures and there is no separate regulation set to check them, so 100% is optimistic. The prompt examples ("xuất nhầm hóa đơn cho khách", "bán cho khách lẻ", "chữ ký số của người bán", "làm mất hóa đơn đầu vào") share no topic with any eval question.
 
 **Posting end to end (100 invoices: 50 XML, 50 PDF; 49 clean after re-checking with today's date)**

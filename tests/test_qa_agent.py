@@ -330,3 +330,20 @@ def test_referenced_passages_count_as_retrieved_and_citable():  # h02: Điều 2
     assert [h["chunk_id"] for h in hits] == ["nd:26:2", "nd:23:1"]
     assert add_sources("Trả lời.", ["nd:26:2", "nd:23:1"], hits).endswith(
         "Căn cứ: khoản 2 Điều 26 Nghị định 254/2026/NĐ-CP; khoản 1 Điều 23 Nghị định 254/2026/NĐ-CP.")
+
+
+@pytest.mark.parametrize("reply, kept", [  # forms seen in qa-20261221-1459
+    ("- Lưu trữ dưới dạng thông điệp dữ liệu (chunk_id: 254_2026_ND-CP_713085:5:2).",
+     "- Lưu trữ dưới dạng thông điệp dữ liệu."),
+    ("Trả lời.\nNguồn: chunk_id \"254_2026_ND-CP_713085:9:2\"", "Trả lời."),
+    ("Trả lời.\nNguồn tham khảo: 48_2024_QH15_556390:14:3, 181_2025_ND-CP_646124:23:15", "Trả lời."),
+    ("Trả lời.\n- 254_2026_ND-CP_713085:5:4\n- 108_2025_QH15_m_675268:27:2", "Trả lời."),
+    ("Trả lời.\nNguồn tham khảo (chunk_id):\n- 91_2026_TT-BTC_699151:9:1:a", "Trả lời."),
+    ("- Ghi mã số thuế (Nghị định 254/2026/NĐ-CP, Phụ lục Mục 3) [chunk_ids: 254_2026_ND-CP_713085:Phụ lục:3].",
+     "- Ghi mã số thuế (Nghị định 254/2026/NĐ-CP, Phụ lục Mục 3)."),
+    ("Theo Điều 5 Nghị định 254/2026/NĐ-CP, lưu trữ 10 năm.", "Theo Điều 5 Nghị định 254/2026/NĐ-CP, lưu trữ 10 năm."),
+])
+def test_chunk_ids_are_taken_out_of_the_answer(reply, kept):
+    from agent.qa import strip_chunk_ids
+
+    assert strip_chunk_ids(reply) == kept
