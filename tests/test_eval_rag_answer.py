@@ -124,10 +124,33 @@ def test_rescore_uses_saved_reply_and_retrieved():
 def test_laws_are_documents_of_their_own():
     assert ra.doc_key("Luật Quản lý thuế số 108/2025/QH15") == "108"
     assert ra.doc_key("Nghị quyết 43/2022/QH15") == "43"
-    # a law named without its number does not lend its articles to the decree named before it
+    # a law named without its number is known by its name, and does not lend its articles to the decree before it
     assert ra.cited_articles("Theo Nghị định 254/2026/NĐ-CP, Điều 26 Luật Quản lý thuế quy định thời hạn.") == {
-        ("Luật", "26")}
+        ("108", "26")}
+    assert ra.cited_articles("Theo Nghị định 254/2026/NĐ-CP, Điều 3 Luật Thuế thu nhập doanh nghiệp.") == {("Luật", "3")}
+    assert ra.cited_articles("bị nghiêm cấm (theo Điều 13 Luật Thuế GTGT) không được khấu trừ.") == {("48", "13")}
+    assert ra.cited_articles("Theo Luật GTGT Điều 14 Khoản 2.") == {("48", "14")}
+    assert ra.cited_articles("Luật Thuế GTGT 48/2024/QH15, Điều 14, Khoản 1.") == {("48", "14")}
+    assert ra.cited_articles("Điều 5 Luật Phòng, chống rửa tiền số 14/2022/QH15.") == {("14", "5")}
     assert ra.cited_articles("Điều 10 Nghị định 254/2026/NĐ-CP theo pháp luật Việt Nam và Luật này.") == {("254", "10")}
+
+
+
+def test_a_replaced_document_does_not_take_the_article():  # hn02, hn03 of the holdout set
+    assert ra.cited_articles("Luật Thuế GTGT số 48/2024/QH15 có hiệu lực (theo Khoản 1 Điều 18). Luật này thay thế và "
+                             "bãi bỏ Luật Thuế GTGT số 13/2008/QH12 kể từ ngày có hiệu lực (theo Khoản 3 Điều 18).") \
+        == {("48", "18")}
+    assert ra.cited_articles("Thông tư 94/2026/TT-BTC:\n- Thay thế: Thông tư này thay thế Thông tư số 31/2021/TT-BTC.\n"
+                             "- Hiệu lực: kèm Phụ lục II.") == {("94", "Phụ lục II")}
+    assert ra.cited_articles("Bãi bỏ Điều 5 Thông tư 31/2021/TT-BTC.") == {("31", "5")}
+    assert ra.cited_articles("Luật Thuế GTGT số 48/2024/QH15 (Khoản 1 Điều 18). Luật này thay thế và làm hết hiệu lực "
+                             "Luật Thuế GTGT số 13/2008/QH12 (theo Khoản 3 Điều 18).") == {("48", "18")}
+
+
+def test_an_article_takes_the_document_after_its_clause():  # hb12 of the holdout set
+    assert ra.cited_articles("Theo Điều 14 Khoản 3 Luật Thuế GTGT Số 48/2024/QH15 và Điều 23 Khoản 15 Nghị định "
+                             "181/2025/NĐ-CP: không được khấu trừ.") == {("48", "14"), ("181", "23")}
+    assert ra.cited_articles("Nghị định 254/2026/NĐ-CP (Điều 3, Khoản 8) quy định.") == {("254", "3")}
 
 
 @pytest.mark.asyncio

@@ -510,6 +510,34 @@ Ngưỡng 0,85 không đứng vững trên bộ này:
 - hd06 ("khoản chi được trừ khi tính thuế TNDN") khớp Điều 23 NĐ 181 về khấu trừ thuế GTGT với điểm 0,958, cao hơn nhiều câu trong phạm vi, nên không ngưỡng nào chặn được.
 
 Câu trong phạm vi được trả lời: 97% ở ngưỡng 0,7, còn 91% ở 0,8–0,9. Câu ngoài phạm vi bị từ chối: 88% ở mọi ngưỡng từ 0,4. Điểm reranker không tách được câu gần chủ đề, nên việc nhận ra "văn bản không quy định" phải nằm ở bước trả lời. Vì vậy `RAG_MIN_SCORE` trở lại 0,7: từ chối nhầm câu trong phạm vi hại hơn để lọt câu gần chủ đề, vốn còn bước trả lời chặn. Từ đây bộ kiểm riêng đã được dùng một lần để chọn ngưỡng. Kết quả gốc: `eval/baselines/rag-holdout-20261219-0206.json`.
+
+**Bộ câu kiểm riêng, câu trả lời (21/12/2026, dùng LLM, `eval.run_eval qa --repeats 3`).** 41 câu × 3 lượt = 123 lượt, không lượt nào hỏng khi chạy. Lần đo ngày 20/12 có 12 lượt hỏng vì model gửi `patch: "None"` (dạng chuỗi), đã sửa ở `d516d8c`. Kết quả gốc: `eval/baselines/qa-holdout-20261221-1023.rescored.json`.
+
+| Loại | Lượt | Đúng | pass^3 | pass@3 | Citation recall | Trích dẫn có căn cứ |
+|---|---|---|---|---|---|---|
+| a | 54 | 85% | 78% | 89% | 93% | 95% |
+| b | 36 | 78% | 58% | 92% | 93% | 97% |
+| theo ngày | 9 | 89% | 67% | 100% | 100% | 94% |
+| d (ngoài phạm vi) | 24 | 88% | 88% | 88% | – | – |
+
+Bộ chấm được sửa trước khi lấy các số trên (21/12/2026). Các lỗi chấm làm trượt những câu trả lời đúng:
+- Tên luật không kèm số ("Điều 13 Luật Thuế GTGT", "Luật GTGT Điều 14") trước đây mang khóa "Luật", nên không khớp luật 48/2024. Giờ tên được tra trong bảng `_LAWS` gồm 6 luật của kho (có cả cách viết tắt như GTGT). Tên không có trong bảng vẫn mang khóa "Luật".
+- Văn bản bị thay thế ("thay thế và bãi bỏ Luật số 13/2008", "làm hết hiệu lực", "thay thế Thông tư số 31/2021") không nhận Điều đứng cạnh nó.
+- "Điều 23 Khoản 15 Nghị định 181": khoảng cách tới văn bản tính từ sau "Khoản 15", và tên văn bản gồm cả đuôi "/NĐ-CP". Trước đây Điều 23 bị gán cho luật đứng trước.
+- "Luật Thuế GTGT 48/2024/QH15" (không có chữ "số") và "Luật Phòng, chống rửa tiền số 14/2022" (tên có dấu phẩy) được nhận đúng số.
+
+Kết quả chấm lại:
+- Bộ câu chính: chỉ một lượt đổi (q06 trong `qa-20261218-0338`, loại a 20% → 21%). File mốc đó giữ nguyên để khớp bảng ở trên.
+- Bộ câu kiểm riêng: 15 lượt chuyển từ trượt sang đúng (lần đo 20/12 và 21/12), không lượt nào chuyển ngược lại. Với lần 21/12, b tăng từ 64% lên 78% và theo ngày từ 67% lên 89%.
+
+Lỗi còn lại, lặp lại ở cả 3 lượt:
+- h12: không trích Điều cần trích, lại trích Điều 9 Luật 48 vốn không nằm trong kết quả tìm.
+- h02: nhắc "Điều 23" chép từ nội dung Điều 26.
+- hb01: thiếu một Điều ngay từ bước tìm.
+- hd06: câu gần chủ đề nhưng ngoài phạm vi vẫn được trả lời.
+
+Các lượt trượt lẻ còn lại phần lớn là trích một Điều không nằm trong kết quả tìm. Riêng một lượt hn02 trượt vì câu viết thật sự mơ hồ: "theo Khoản 3 Điều 18 (Luật số 13/2008/QH12 …)".
+
 - Luật mới được viết từ chính lỗi của bộ câu này và chưa có bộ câu quy định riêng để kiểm, nên 100% là mức lạc quan. Ví dụ trong prompt ("xuất nhầm hóa đơn cho khách", "bán cho khách lẻ", "chữ ký số của người bán", "làm mất hóa đơn đầu vào") không trùng chủ đề câu nào trong các bộ eval.
 
 **Ghi sổ đầu-cuối (100 hóa đơn: 50 XML, 50 PDF; 49 hóa đơn sạch khi kiểm lại theo ngày chạy)**

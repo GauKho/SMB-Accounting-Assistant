@@ -26,10 +26,22 @@ from agent.session import is_quota_error
 
 # shortcut: a document is keyed by its leading number ("254", "91"); Luật 15/2017/QH14 and TT 15/2022/TT-BTC share
 # "15", harmless while no label names either; key by number/year when a label does.
-# A law named without its number ("Điều 26 Luật Quản lý thuế") is keyed "Luật", so its articles are not taken
-# for those of a decree named earlier.
+# A law named without its number ("Điều 13 Luật Thuế GTGT") is keyed by its name in _LAWS; a name not there is
+# keyed "Luật", so its articles are not taken for those of a decree named earlier.
 _DOC = re.compile(r"(?:Nghị\s+định|NĐ|Thông\s+tư|TT)(?:-[A-ZĐ]+)?\s+(?:số\s+)?(\d+)(?:/\d{4})?|(\d+)/\d{4}/(?:NĐ|TT|QH)"
-                  r"|(?-i:Luật)(?:\s+[^\d,.;:()]{1,60}?\s+số\s+(\d+)/\d{4}|(?=\s+(?-i:[A-ZĐ])))", re.IGNORECASE)
+                  r"|(?-i:Luật)(?:\s+(?:(?!Luật)[^\d,.;:()]){1,60}?\s+(?:số\s+)?(\d+)/\d{4}|(?=\s+(?-i:[A-ZĐ])))", re.IGNORECASE)
+# shortcut: the laws of data/regulations by name (lower case, with the short forms replies use); add a line when a
+# law joins the corpus, or read the names from the index when that happens often.
+_LAWS = {"quản lý thuế": "108", "phòng, chống rửa tiền": "14", "phòng chống rửa tiền": "14",
+         "quản lý, sử dụng tài sản công": "15", "quản lý sử dụng tài sản công": "15", "giao dịch điện tử": "20",
+         "thuế giá trị gia tăng": "48", "giá trị gia tăng": "48", "thuế gtgt": "48", "gtgt": "48",
+         "phí và lệ phí": "97"}
+# "... thay thế (và bãi bỏ) Thông tư số 31/2021" names the document replaced: an Điều nearby is not one of its own
+_ENDS = r"(?:thay\s+thế|bãi\s+bỏ|(?:làm\s+)?hết\s+hiệu\s+lực(?:\s+thi\s+hành)?)"
+_REPLACED_BEFORE = re.compile(rf"{_ENDS}(?:\s*(?:và|,)\s*{_ENDS})*\s+$", re.IGNORECASE)
+# "Điều 23 Khoản 15, điểm a Nghị định 181": the document after the Khoản/điểm is as close as one right after Điều
+_CLAUSE_AFTER = re.compile(r"(?:\s*,?\s*(?:khoản|điểm)\s+\d*[a-zđ]?\b)+", re.IGNORECASE)
+_NUMBER_TAIL = re.compile(r"(?:/[\w\-]+)+")  # "/NĐ-CP", "/2024/QH15": part of the document's name, for distances
 _APPENDIX = re.compile(r"Phụ\s+lục(?:\s+([IVX]+)\b)?", re.IGNORECASE)
 # "Mẫu số 04/SS-HĐĐT Phụ lục III", "01/TB-RSĐT Phụ lục IV" name a form, not a legal basis; "91/2026/TT-BTC" is no form
 _FORM_BEFORE = re.compile(r"(?:Mẫu\s+(?:số\s+)?\S+|\b\d{2}/[A-ZĐ]\S*)\s*$", re.IGNORECASE)
@@ -43,23 +55,31 @@ def doc_key(text: str | None) -> str | None:
 
 
 def _key(m: re.Match) -> str:
-    return m.group(1) or m.group(2) or m.group(3) or "Luật"
+    if m.group(1) or m.group(2) or m.group(3):
+        return m.group(1) or m.group(2) or m.group(3)
+    after = " ".join(m.string[m.end():m.end() + 60].split()).lower()
+    names = [n for n in _LAWS if after.startswith(n) and not after[len(n):len(n) + 1].isalnum()]
+    return _LAWS[max(names, key=len)] if names else "Luật"
 
 
 def cited_articles(reply: str) -> set[tuple[str | None, str]]:
     """(document number, Điều) cited in a reply. An Điều takes the nearest document named in the same sentence,
     before ("Nghị định 254 (Điều 3)") or after ("Điều 3 Nghị định 254"), the one after on a tie; else the last
-    document named earlier in the reply; None if none."""
+    document named earlier in the reply; None if none. A document named as replaced ("thay thế Thông tư 31") is
+    passed over."""
     text = unicodedata.normalize("NFC", reply or "")
     out: set = set()
     last_doc = None
     for seg in _SEGMENT.split(text):
-        docs = [(m.start(), m.end(), _key(m)) for m in _DOC.finditer(seg)]
+        docs = [(m.start(), (_NUMBER_TAIL.match(seg, m.end()) or m).end(), _key(m)) for m in _DOC.finditer(seg)
+                if not _REPLACED_BEFORE.search(seg[:m.start()])]
         refs = [(m, [m.group(1)] + re.findall(r"\d+[a-z]?", m.group(2) or "")) for m in _DIEU.finditer(seg)]
         refs += [(m, ["Phụ lục" + (f" {m.group(1).upper()}" if m.group(1) else "")]) for m in _APPENDIX.finditer(seg)
                  if not _FORM_BEFORE.search(seg[:m.start()])]
         for m, nums in refs:
-            near = [(start - m.end() if start >= m.end() else m.start() - end + 0.5, d) for start, end, d in docs]
+            tail = _CLAUSE_AFTER.match(seg, m.end())
+            stop = tail.end() if tail else m.end()
+            near = [(start - stop if start >= stop else m.start() - end + 0.5, d) for start, end, d in docs]
             doc = min(near)[1] if near else last_doc
             for n in nums:
                 out.add((doc, n))

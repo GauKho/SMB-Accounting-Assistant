@@ -510,6 +510,34 @@ The 0.85 threshold does not hold on this set:
 - hd06 ("which expenses are deductible for corporate income tax") matches Điều 23 NĐ 181 on VAT input deduction at 0.958, above many in-scope questions, so no threshold blocks it.
 
 In-scope questions answered: 97% at 0.7, 91% at 0.8–0.9. Out-of-scope questions refused: 88% at every threshold from 0.4. The reranker score does not separate near-topic questions, so recognizing that "the regulations do not cover this" has to happen at the answer step. `RAG_MIN_SCORE` therefore goes back to 0.7: refusing an in-scope question does more harm than letting a near-topic one through to the answer step. The holdout set has now been used once to choose the threshold. Raw result: `eval/baselines/rag-holdout-20261219-0206.json`.
+
+**Holdout question set, answers (2026-12-21, LLM, `eval.run_eval qa --repeats 3`).** 41 questions × 3 runs = 123 runs, none failed to run. The run of 2026-12-20 had 12 failed runs because the model sent `patch: "None"` as a string, fixed in `d516d8c`. Raw results: `eval/baselines/qa-holdout-20261221-1023.rescored.json`.
+
+| Kind | Runs | Right | pass^3 | pass@3 | Citation recall | Grounded citations |
+|---|---|---|---|---|---|---|
+| a | 54 | 85% | 78% | 89% | 93% | 95% |
+| b | 36 | 78% | 58% | 92% | 93% | 97% |
+| by date | 9 | 89% | 67% | 100% | 100% | 94% |
+| d (out of scope) | 24 | 88% | 88% | 88% | – | – |
+
+The scorer was fixed before these numbers were taken (2026-12-21). These scoring errors failed correct answers:
+- A law named without its number ("Điều 13 Luật Thuế GTGT", "Luật GTGT Điều 14") used to be keyed "Luật", so it did not match law 48/2024. Its name is now looked up in `_LAWS`, the 6 laws of the corpus with short forms such as GTGT. A name not in the table is still keyed "Luật".
+- A replaced document ("thay thế và bãi bỏ Luật số 13/2008", "làm hết hiệu lực", "thay thế Thông tư số 31/2021") does not take the Điều next to it.
+- "Điều 23 Khoản 15 Nghị định 181": the distance to a document is counted from after "Khoản 15", and a document's name includes its "/NĐ-CP" tail. Before, Điều 23 went to the law named before it.
+- "Luật Thuế GTGT 48/2024/QH15" (no "số") and "Luật Phòng, chống rửa tiền số 14/2022" (comma in the name) now get their number.
+
+Rescoring results:
+- Main set: one run changed (q06 in `qa-20261218-0338`, kind a 20% → 21%). That baseline file is left as it was, so it still matches the table above.
+- Holdout set: 15 runs went from failed to right (runs of 2026-12-20 and 2026-12-21) and none the other way. For the 2026-12-21 run, b rose from 64% to 78% and by-date from 67% to 89%.
+
+Errors left that repeat in all 3 runs:
+- h12: does not cite the article it should, and cites Điều 9 of law 48, which was not retrieved.
+- h02: mentions "Điều 23", copied from the text of Điều 26.
+- hb01: one article is missing from retrieval.
+- hd06: a near-topic, out-of-scope question still gets an answer.
+
+Most other failed runs cite an article that was not retrieved. One hn02 run fails because the reply is truly ambiguous: "theo Khoản 3 Điều 18 (Luật số 13/2008/QH12 …)".
+
 - The new rules come from this set's own failures and there is no separate regulation set to check them, so 100% is optimistic. The prompt examples ("xuất nhầm hóa đơn cho khách", "bán cho khách lẻ", "chữ ký số của người bán", "làm mất hóa đơn đầu vào") share no topic with any eval question.
 
 **Posting end to end (100 invoices: 50 XML, 50 PDF; 49 clean after re-checking with today's date)**
