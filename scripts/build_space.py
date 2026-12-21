@@ -4,8 +4,9 @@
     hf auth login
     hf upload <user>/<space> dist/hf_space . --repo-type space
 
+The Space is a Gradio Space on ZeroGPU hardware (the free Gradio option; demo_gradio.py starts api.py itself).
 The folder holds the committed code only (git archive HEAD, so .env and other untracked files never go in),
-the Dockerfile, start script and Space card from deploy/hf_space, the prebuilt RAG index (data/rag, without
+the Space card from deploy/hf_space, the prebuilt RAG index (data/rag, without
 backups), the clean fake invoices for the demo ledger, and sample invoices for visitors from
 data/video_invoices (make them with: python -m scripts.gen_invoices --n 12 --seed 7 --out data/video_invoices).
 """
@@ -48,8 +49,7 @@ def build(out: Path) -> None:
     tar = subprocess.run(["git", "archive", "--format=tar", "HEAD"], check=True, capture_output=True).stdout
     with tarfile.open(fileobj=io.BytesIO(tar)) as t:
         t.extractall(out)  # our own HEAD; Python 3.11.0 has no filter= yet
-    for name in ("Dockerfile", "start.sh", "README.md"):  # the Space card replaces the project README
-        shutil.copy(DEPLOY / name, out / name)
+    shutil.copy(DEPLOY / "README.md", out / "README.md")  # the Space card replaces the project README
     shutil.copytree("data/rag", out / "data/rag", ignore=shutil.ignore_patterns("*.bak*"))
     synth = out / "data/synth_invoices"
     shutil.copytree("data/synth_invoices/xml", synth / "xml")

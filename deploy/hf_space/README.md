@@ -3,8 +3,10 @@ title: SMB Accounting Assistant
 emoji: 🧾
 colorFrom: blue
 colorTo: green
-sdk: docker
-app_port: 7860
+sdk: gradio
+sdk_version: 6.34.0
+python_version: "3.12"
+app_file: demo_gradio.py
 pinned: false
 short_description: Vietnamese invoice and tax-law assistant (LangGraph, MCP, RAG)
 ---
@@ -19,8 +21,8 @@ Code, đánh giá và nhật ký thiết kế: https://github.com/GauKho/SMB-Acc
 
 Bản demo này khác bản chạy trên máy:
 
-- Chạy trên CPU miễn phí: một câu hỏi mất 10–60 giây. Lần mở đầu sau khi Space ngủ mất 2–3 phút.
-- Chỉ nhận hóa đơn XML và PDF có lớp chữ. Đọc ảnh cần GPU nên đã tắt.
+- Tìm quy định chạy trên CPU: một câu hỏi mất 10–60 giây. Lần mở đầu sau khi Space ngủ mất 3–5 phút (tải model tìm kiếm).
+- Chỉ nhận hóa đơn XML và PDF có lớp chữ. Đọc ảnh đã tắt.
 - Mọi người dùng chung một sổ demo, xóa sạch mỗi lần Space khởi động lại. Hóa đơn mẫu tải ở mục "Hóa đơn mẫu"; báo trùng nghĩa là người khác đã ghi hóa đơn đó.
 - Chỉ dùng dữ liệu giả. Câu hỏi và nội dung hóa đơn được gửi tới một LLM bên ngoài.
 - Giới hạn số lượt hỏi mỗi ngày để giữ hạn mức LLM.

@@ -192,14 +192,21 @@ Both servers listen on `127.0.0.1` only (`.streamlit/config.toml`, `api.py`), an
 
 ### Public demo (Hugging Face Spaces)
 
-To send a link people can try without installing anything. It runs on the free Hugging Face CPU tier (2 vCPU, 16 GB): photos are not read (that needs a GPU), all visitors share one demo ledger, and the ledger starts fresh each time the Space restarts. Only Streamlit's port 7860 is exposed; `api.py` still listens on `127.0.0.1` inside the container.
+To send a link people can try without installing anything. The page is Gradio (`demo_gradio.py`, same features as `demo_ui.py`) because Hugging Face lets free accounts run Gradio Spaces only on **ZeroGPU** hardware; Docker Spaces and Gradio on CPU need PRO. On the Space, `demo_gradio.py` refreshes the demo ledger, downloads bge-m3 and bge-reranker, and runs `api.py --demo` on `127.0.0.1` inside; visitors only see the Gradio page. Retrieval runs on CPU; ZeroGPU gives a GPU only to `@spaces.GPU` functions in the main process, and the MCP servers are child processes, so photos are not read.
 
 | Variable | Set in | Effect |
 |---|---|---|
 | `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `OPENAI_MODEL` | Space secrets | The LLM. Use a separate key with a spending cap, not a personal one |
-| `DEMO_ACCESS_CODE` | Space secrets | The page asks for this code first; empty = no code |
-| `DEMO_MAX_TURNS_PER_DAY` | `Dockerfile` (150) | Most questions per day for all visitors together; beyond it the page says the quota is used |
-| `ACCEPT_IMAGES`, `SAMPLES_DIR`, `SHOP_TAX_ID` | `Dockerfile` | Hide photo upload; a "Hóa đơn mẫu" section to download sample invoices; the fake shop tax ID |
+| `DEMO_ACCESS_CODE` | Space secrets | The page asks for this code first (every handler checks it, not only the layout); empty = no code |
+| `DEMO_MAX_TURNS_PER_DAY` | 150 on the Space (`SPACE_DEFAULTS` in `demo_gradio.py`) | Most questions per day for all visitors together; beyond it the page says the quota is used |
+| `ACCEPT_IMAGES`, `SAMPLES_DIR`, `SHOP_TAX_ID`, `RAG_DEVICE` | same | Hide photo upload; a "Hóa đơn mẫu" section; the fake shop tax ID; retrieval models on CPU |
+
+**Try it locally first:** run `api.py --demo` as above, then
+
+```powershell
+$env:DEMO_ACCESS_CODE="thu123"; $env:ACCEPT_IMAGES="0"; $env:SAMPLES_DIR="dist/hf_space/samples"
+.\.venv\Scripts\python demo_gradio.py          # http://127.0.0.1:7860
+```
 
 **1. Make the folder to upload** (after committing: the script takes code from `HEAD`):
 
@@ -208,9 +215,9 @@ To send a link people can try without installing anything. It runs on the free H
 .\.venv\Scripts\python -m scripts.build_space                                                # -> dist/hf_space (~28 MB)
 ```
 
-It holds the committed code (`git archive HEAD`, so `.env` never goes in), `Dockerfile`, `start.sh` and the Space card from `deploy/hf_space/`, the prebuilt RAG index (`data/rag`, without backups), 200 fake invoices for the demo ledger (only clean ones are written), and 6 sample invoices (clean, wrong total, above the limit, wrong buyer tax ID, clean PDF, PDF with wrong VAT).
+It holds the committed code (`git archive HEAD`, so `.env` never goes in), the Space card from `deploy/hf_space/README.md` (`sdk: gradio`, `app_file: demo_gradio.py`), the prebuilt RAG index (`data/rag`, without backups), 200 fake invoices for the demo ledger (only clean ones are written), and 6 sample invoices (clean, wrong total, above the limit, wrong buyer tax ID, clean PDF, PDF with wrong VAT).
 
-**2. Create the Space** on huggingface.co → New Space → SDK **Docker**, hardware **CPU basic (free)**. In Settings → Variables and secrets add the four secrets above.
+**2. Create the Space** on huggingface.co → New Space → SDK **Gradio**, hardware **ZeroGPU**. In Settings → Variables and secrets add the four secrets above.
 
 **3. Upload:**
 
@@ -219,16 +226,7 @@ It holds the committed code (`git archive HEAD`, so `.env` never goes in), `Dock
 .\.venv\Scripts\hf upload <user>/<space> dist/hf_space . --repo-type space
 ```
 
-The first build takes about 15–25 minutes (CPU torch, and bge-m3 and bge-reranker, about 4.5 GB, baked into the image). Start-up takes 1–2 minutes behind the Space loading screen. A free Space sleeps after 48 hours without visitors; the next visit waits 2–3 minutes.
-
-**Try the image locally before uploading** (Docker Desktop running):
-
-```powershell
-docker build -t smb-demo dist/hf_space
-docker run --rm -p 7860:7860 --env-file .env -e DEMO_ACCESS_CODE=thu123 smb-demo   # http://127.0.0.1:7860
-```
-
-Each question is slower on CPU than on a GPU machine. Turns run one at a time (one MCP session), so a second visitor waits for the first.
+The first build installs `requirements.txt` (a few minutes). Each start downloads about 4.5 GB of models before the page opens (3–5 minutes). The Space sleeps after a while without visitors. Turns run one at a time (one MCP session), so a second visitor waits for the first. If the Space fails to start, read its Logs tab; a usual cause is a Python or torch version ZeroGPU does not support (change `python_version` in `deploy/hf_space/README.md`).
 
 ## Working session
 
@@ -699,7 +697,7 @@ config.py, logs.py, observability.py   settings, JSONL logging, Langfuse tracing
 | 3 | `qa_agent` for ledger and regulation questions, Langfuse tracing, chat | done |
 | 3b | Free-form questions via SQL (`gen_sql` → `run_report`) | done |
 | 4 | Full evaluation, ablations | done: 4a offline (extraction, rules, gate, retrieval), 4b real LLM (free SQL, 100 posting turns); E4, E5 not done |
-| 5 | Web page (`api.py`, `demo_ui.py`), install guide, video | web page done (5a); public demo on Hugging Face Spaces and video script ([`docs/video_script.md`](docs/video_script.md)) ready, not yet uploaded or recorded |
+| 5 | Web page (`api.py`, `demo_ui.py`), install guide, video | web page done (5a); public demo on Hugging Face Spaces (`demo_gradio.py`) and video script ([`docs/video_script.md`](docs/video_script.md)) ready, not yet uploaded or recorded |
 
 ## Security and data
 

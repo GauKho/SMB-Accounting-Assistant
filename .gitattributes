@@ -1,3 +1,0 @@
-# run inside Linux containers: CRLF would break them
-*.sh text eol=lf
-Dockerfile text eol=lf

@@ -192,14 +192,21 @@ Cả hai chỉ mở ở `127.0.0.1` (`.streamlit/config.toml`, `api.py`), và AP
 
 ### Bản demo công khai (Hugging Face Spaces)
 
-Để gửi link cho người khác dùng thử, không cần họ cài gì. Bản này chạy trên gói CPU miễn phí của Hugging Face (2 vCPU, 16 GB): không đọc ảnh (cần GPU), mọi người dùng chung một sổ demo và sổ được làm mới mỗi lần Space khởi động lại. Trang chỉ mở ra ngoài cổng 7860 của Streamlit; `api.py` vẫn chỉ nghe ở `127.0.0.1` bên trong container.
+Để gửi link cho người khác dùng thử mà họ không cần cài gì. Trang dùng Gradio (`demo_gradio.py`, cùng tính năng với `demo_ui.py`) vì Hugging Face chỉ cho tài khoản miễn phí chạy Space Gradio trên phần cứng **ZeroGPU**; Space Docker hay Gradio trên CPU cần gói PRO. Trên Space, `demo_gradio.py` tự làm mới sổ demo, tải bge-m3 và bge-reranker, rồi chạy `api.py --demo` ở `127.0.0.1` bên trong; người ngoài chỉ thấy trang Gradio. Tìm quy định chạy trên CPU; ZeroGPU chỉ cấp GPU cho hàm có `@spaces.GPU` trong tiến trình chính, còn các MCP server là tiến trình con, nên không đọc ảnh.
 
 | Biến | Đặt ở | Tác dụng |
 |---|---|---|
 | `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `OPENAI_MODEL` | Secrets của Space | LLM. Nên dùng key riêng có trần chi phí, không dùng key cá nhân |
-| `DEMO_ACCESS_CODE` | Secrets của Space | Trang hỏi mã này trước khi cho dùng; để trống = không hỏi |
-| `DEMO_MAX_TURNS_PER_DAY` | `Dockerfile` (150) | Số lượt hỏi tối đa mỗi ngày cho mọi người cộng lại; quá thì báo hết lượt |
-| `ACCEPT_IMAGES`, `SAMPLES_DIR`, `SHOP_TAX_ID` | `Dockerfile` | Ẩn nút tải ảnh; mục "Hóa đơn mẫu" để tải về thử; mã số thuế cửa hàng giả |
+| `DEMO_ACCESS_CODE` | Secrets của Space | Trang hỏi mã này trước khi cho dùng (mọi hàm xử lý đều kiểm, không chỉ ẩn giao diện); để trống = không hỏi |
+| `DEMO_MAX_TURNS_PER_DAY` | mặc định 150 trên Space (`SPACE_DEFAULTS` trong `demo_gradio.py`) | Số lượt hỏi tối đa mỗi ngày cho mọi người cộng lại; quá thì báo hết lượt |
+| `ACCEPT_IMAGES`, `SAMPLES_DIR`, `SHOP_TAX_ID`, `RAG_DEVICE` | như trên | Ẩn tải ảnh; mục "Hóa đơn mẫu"; mã số thuế cửa hàng giả; model tìm kiếm chạy CPU |
+
+**Thử trên máy trước:** chạy `api.py --demo` như ở trên, rồi
+
+```powershell
+$env:DEMO_ACCESS_CODE="thu123"; $env:ACCEPT_IMAGES="0"; $env:SAMPLES_DIR="dist/hf_space/samples"
+.\.venv\Scripts\python demo_gradio.py          # http://127.0.0.1:7860
+```
 
 **1. Tạo thư mục để đưa lên** (sau khi commit, vì script lấy code từ `HEAD`):
 
@@ -208,9 +215,9 @@ Cả hai chỉ mở ở `127.0.0.1` (`.streamlit/config.toml`, `api.py`), và AP
 .\.venv\Scripts\python -m scripts.build_space                                                # -> dist/hf_space (~28 MB)
 ```
 
-Thư mục gồm code đã commit (`git archive HEAD`, nên không bao giờ có `.env`), `Dockerfile`, `start.sh` và trang giới thiệu Space từ `deploy/hf_space/`, chỉ mục RAG đã build (`data/rag`, bỏ bản sao lưu), 200 hóa đơn giả để nạp sổ demo (chỉ hóa đơn sạch được ghi), và 6 hóa đơn mẫu (hợp lệ, sai tổng tiền, vượt hạn mức, sai mã số người mua, PDF hợp lệ, PDF sai tiền thuế).
+Thư mục gồm code đã commit (`git archive HEAD`, nên không bao giờ có `.env`), trang giới thiệu Space từ `deploy/hf_space/README.md` (khai báo `sdk: gradio`, `app_file: demo_gradio.py`), chỉ mục RAG đã build (`data/rag`, bỏ bản sao lưu), 200 hóa đơn giả để nạp sổ demo (chỉ hóa đơn sạch được ghi), và 6 hóa đơn mẫu (hợp lệ, sai tổng tiền, vượt hạn mức, sai mã số người mua, PDF hợp lệ, PDF sai tiền thuế).
 
-**2. Tạo Space** trên huggingface.co → New Space → SDK **Docker**, gói **CPU basic (free)**. Trong Settings → Variables and secrets thêm bốn secret ở bảng trên.
+**2. Tạo Space** trên huggingface.co → New Space → SDK **Gradio**, phần cứng **ZeroGPU**. Trong Settings → Variables and secrets thêm bốn secret ở bảng trên.
 
 **3. Đưa lên:**
 
@@ -219,16 +226,7 @@ Thư mục gồm code đã commit (`git archive HEAD`, nên không bao giờ có
 .\.venv\Scripts\hf upload <user>/<space> dist/hf_space . --repo-type space
 ```
 
-Lần build đầu mất khoảng 15–25 phút (cài torch bản CPU, tải bge-m3 và bge-reranker, khoảng 4,5 GB, vào image). Khởi động mất 1–2 phút; trong lúc đó Space hiện màn hình chờ. Space miễn phí ngủ sau 48 giờ không ai dùng; lần mở sau đó mất 2–3 phút.
-
-**Chạy thử image trên máy trước khi đưa lên** (cần Docker Desktop đang chạy):
-
-```powershell
-docker build -t smb-demo dist/hf_space
-docker run --rm -p 7860:7860 --env-file .env -e DEMO_ACCESS_CODE=thu123 smb-demo   # http://127.0.0.1:7860
-```
-
-Mỗi câu hỏi trên CPU chậm hơn trên máy có GPU. Các lượt chạy lần lượt (một phiên MCP), nên khi hai người cùng dùng, người sau phải chờ.
+Lần build đầu cài `requirements.txt` (vài phút). Mỗi lần khởi động, Space tải khoảng 4,5 GB model rồi mới mở trang (3–5 phút). Space ngủ sau một thời gian không ai dùng. Các lượt chạy lần lượt (một phiên MCP), nên khi hai người cùng dùng, người sau phải chờ. Nếu Space báo lỗi lúc khởi động, xem tab Logs; nguyên nhân hay gặp là phiên bản Python hoặc torch mà ZeroGPU không hỗ trợ (đổi `python_version` trong `deploy/hf_space/README.md`).
 
 ## Phiên làm việc
 
@@ -699,7 +697,7 @@ config.py, logs.py, observability.py   cấu hình, log JSONL, trace Langfuse
 | 3 | `qa_agent` hỏi sổ và quy định, trace Langfuse, khung chat | xong |
 | 3b | Hỏi tự do bằng SQL (`gen_sql` → `run_report`) | xong |
 | 4 | Đánh giá đầy đủ, ablation | xong: 4a không gọi LLM (trích xuất, luật, gate, truy hồi), 4b với LLM thật (SQL tự do, 100 lượt ghi sổ); E4, E5 chưa làm |
-| 5 | Giao diện web (`api.py`, `demo_ui.py`), hướng dẫn cài, video | giao diện xong (5a); bản demo công khai trên Hugging Face Spaces và kịch bản video ([`docs/video_script.md`](docs/video_script.md)) đã có, chưa đưa lên và chưa quay |
+| 5 | Giao diện web (`api.py`, `demo_ui.py`), hướng dẫn cài, video | giao diện xong (5a); bản demo công khai trên Hugging Face Spaces (`demo_gradio.py`) và kịch bản video ([`docs/video_script.md`](docs/video_script.md)) đã có, chưa đưa lên và chưa quay |
 
 ## Bảo mật và dữ liệu
 
