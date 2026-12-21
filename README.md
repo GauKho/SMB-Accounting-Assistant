@@ -538,6 +538,19 @@ Errors left that repeat in all 3 runs:
 
 Most other failed runs cite an article that was not retrieved. One hn02 run fails because the reply is truly ambiguous: "theo Khoản 3 Điều 18 (Luật số 13/2008/QH12 …)".
 
+**Referenced articles sent along (2026-12-21).** Two errors that repeated in all 3 runs, h02 and h12, are the same kind. A retrieved passage says "quy định tại Điều 23" or "khoản 1 Điều 9 của Luật Thuế giá trị gia tăng", but `search_rules` did not return that article. The model repeats the number, so the citation is not among the retrieved passages, and the reader cannot see what that article requires. Changes:
+- `search_rules` adds a `dan_chieu` field to each passage: up to 3 passages it refers to. They follow the graph's DAN_CHIEU edges, outgoing only, skip passages already in the results, and their text is cut at `RAG_MAX_CHUNK_CHARS`.
+- The agent treats the passages in `dan_chieu` as retrieved: the model may put their `chunk_id` in sources, and the Căn cứ line accepts them.
+- One prompt line: when the answer mentions a referenced article, name its document in full and say briefly what it requires.
+- `reg_graph` resolves a law referenced without its number ("Điều 9 của Luật Thuế giá trị gia tăng") by the law names in the index (`law_names`).
+- When a referenced khoản has no passage of its own in the index, the first passages of its Điều are used. The reason: chunking lost the khoản numbers of Luật 48 (Điều 9 has only "khoản 0", and khoản 27 of Điều 5 is labeled "khoản 3"). That chunking error is not fixed yet, because fixing it means re-ingesting the corpus.
+- The h12 label gains an alternative: khoản 16 Điều 4 NĐ 181 restates khoản 27 Điều 5 Luật 48.
+
+Effects (not yet measured with the LLM):
+- Over the 108 questions of the three sets, 64 have at least one referenced passage. `search_rules` output grows by 36% on average (about 1,400 characters, at most 6,100).
+- R3r ranking is unchanged, because `dan_chieu` is attached after ranking. `R4_graphrag` uses the same graph, so its E1 numbers would change if measured again.
+- h02 and h12 were fixed from the holdout set's own failures, so a new run on that set is no longer an independent check of those two questions. The main set has to be run too, to see whether anything got worse.
+
 - The new rules come from this set's own failures and there is no separate regulation set to check them, so 100% is optimistic. The prompt examples ("xuất nhầm hóa đơn cho khách", "bán cho khách lẻ", "chữ ký số của người bán", "làm mất hóa đơn đầu vào") share no topic with any eval question.
 
 **Posting end to end (100 invoices: 50 XML, 50 PDF; 49 clean after re-checking with today's date)**

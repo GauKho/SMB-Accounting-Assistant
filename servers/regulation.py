@@ -28,6 +28,9 @@ RANK_MODES = ("R1_bm25", "R2_dense", "R3_hybrid", "R3r_hybrid_rerank", "R4_graph
 # R4: the top GRAPH_SEEDS fused candidates each add up to GRAPH_PER_SEED chunks one reference away (either
 # direction), at most GRAPH_PER_TARGET chunks per referenced Điều/Khoản; the reranker then scores them all.
 GRAPH_SEEDS, GRAPH_PER_SEED, GRAPH_PER_TARGET = 10, 4, 2
+# search_rules: each kept passage carries up to DAN_CHIEU_MAX passages it refers to ("quy định tại Điều 23"), so the
+# answer can say what the referenced article requires instead of repeating a bare number.
+DAN_CHIEU_MAX = 3
 
 mcp = FastMCP("regulation")
 
@@ -99,14 +102,15 @@ def _corpus(settings: Settings) -> dict:
         "docs": docs,
         "bm25": BM25Okapi([tokenize_vi(d.page_content) for d in docs]),
         "links": _build_links(docs),
-        "neighbors": _graph_neighbors(docs),
     }
+    corpus["neighbors"], corpus["references"] = _graph_neighbors(docs)
     _cache["corpus"], _cache["corpus_key"] = corpus, key
     return corpus
 
 
-def _graph_neighbors(docs: list) -> dict[str, list[int]]:
-    """chunk_id -> indices of chunks one DAN_CHIEU edge away: the text it refers to, then the text referring to it."""
+def _graph_neighbors(docs: list) -> tuple[dict[str, list[int]], dict[str, list[int]]]:
+    """chunk_id -> indices of chunks one DAN_CHIEU edge away: (both ways, the text it refers to first; the text it
+    refers to only)."""
     by_key: dict[str, list[int]] = {}
     for i, d in enumerate(docs):
         m = d.metadata
@@ -117,10 +121,12 @@ def _graph_neighbors(docs: list) -> dict[str, list[int]]:
     backward: dict[str, list[int]] = {}
     for src, targets in references_index(build_graph(docs)).items():
         for t in targets:
-            for j in by_key.get(t, [])[:GRAPH_PER_TARGET]:
+            # a khoản the chunker did not number (Luật 48 Điều 9 is all "khoản 0"): take its Điều instead
+            for j in (by_key.get(t) or by_key.get(":".join(t.split(":")[:2]), []))[:GRAPH_PER_TARGET]:
                 forward.setdefault(src, []).append(j)
                 backward.setdefault(docs[j].metadata["chunk_id"], []).append(index[src])
-    return {cid: list(dict.fromkeys(forward.get(cid, []) + backward.get(cid, []))) for cid in {*forward, *backward}}
+    both = {cid: list(dict.fromkeys(forward.get(cid, []) + backward.get(cid, []))) for cid in {*forward, *backward}}
+    return both, {cid: list(dict.fromkeys(js)) for cid, js in forward.items()}
 
 
 def _build_links(docs: list) -> dict:
@@ -293,6 +299,16 @@ def _search(query: str, top_k: int) -> list[dict]:
     ]
     if not kept:
         raise DomainError("NO_RESULT", "không có điều khoản đủ liên quan")
+    shown = {h["chunk_id"] for h in kept}
+    for h in kept:
+        h["dan_chieu"] = []
+        for j in corpus["references"].get(h["chunk_id"], []):
+            ref = _hit(corpus["docs"][j])
+            if ref["chunk_id"] in shown or len(h["dan_chieu"]) == DAN_CHIEU_MAX:
+                continue
+            shown.add(ref["chunk_id"])
+            h["dan_chieu"].append({k: ref[k] for k in ("van_ban", "dieu", "khoan", "chunk_id")}
+                                  | {"text": ref["text"][: settings.rag_max_chunk_chars]})
     return kept
 
 
@@ -304,6 +320,7 @@ def search_rules(query: str, top_k: int = 5) -> list[dict]:
 
     Trả về tối đa top_k đoạn (source, van_ban, dieu, khoan, chunk_id, text, score) đã rerank
     và vượt ngưỡng liên quan; lỗi NO_RESULT nếu không có đoạn nào đủ liên quan.
+    Mỗi đoạn kèm dan_chieu: các đoạn mà đoạn này dẫn chiếu tới ("quy định tại Điều 23"), có chunk_id và text.
     Mỗi đoạn kèm sua_doi (đoạn này sửa điều khoản nào), sua_doi_boi (đoạn văn bản khác đã sửa
     đoạn này, kèm text bản sửa) và bai_bo (chuỗi nếu đoạn đã bị bãi bỏ, None nếu không):
     khi sua_doi_boi hoặc bai_bo có giá trị, trả lời theo nội dung bản sửa, không theo text gốc.

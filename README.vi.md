@@ -538,6 +538,19 @@ Lỗi còn lại, lặp lại ở cả 3 lượt:
 
 Các lượt trượt lẻ còn lại phần lớn là trích một Điều không nằm trong kết quả tìm. Riêng một lượt hn02 trượt vì câu viết thật sự mơ hồ: "theo Khoản 3 Điều 18 (Luật số 13/2008/QH12 …)".
 
+**Gửi kèm nội dung Điều được dẫn chiếu (21/12/2026).** Hai lỗi lặp lại ở cả 3 lượt, h02 và h12, cùng một kiểu. Đoạn tìm được viết "quy định tại Điều 23" hoặc "khoản 1 Điều 9 của Luật Thuế giá trị gia tăng", nhưng `search_rules` không trả nội dung Điều đó. Model chép lại số Điều, nên trích dẫn không nằm trong kết quả tìm, và người đọc không biết Điều đó quy định gì. Các thay đổi:
+- `search_rules` trả thêm trường `dan_chieu` cho mỗi đoạn: tối đa 3 đoạn mà đoạn đó dẫn chiếu tới. Các đoạn này lấy theo cạnh DAN_CHIEU của graph, chỉ theo chiều đi, bỏ đoạn đã có trong kết quả, và text được cắt theo `RAG_MAX_CHUNK_CHARS`.
+- Agent coi các đoạn trong `dan_chieu` là đã tìm được: model đưa được `chunk_id` của chúng vào sources, và dòng Căn cứ nhận chúng.
+- Prompt thêm một dòng: khi nhắc Điều được dẫn chiếu thì ghi đủ tên văn bản và nói ngắn Điều đó quy định gì.
+- `reg_graph` nhận luật dẫn chiếu không kèm số ("Điều 9 của Luật Thuế giá trị gia tăng") bằng tên luật trong chỉ mục (`law_names`).
+- Khoản được dẫn chiếu mà chỉ mục không có đoạn riêng thì lấy các đoạn đầu của Điều đó. Lý do: khi cắt đoạn, Luật 48 bị mất số khoản (Điều 9 chỉ có "khoản 0", còn khoản 27 Điều 5 bị gắn nhãn "khoản 3"). Lỗi cắt đoạn này chưa sửa, vì sửa thì phải nạp lại kho.
+- Nhãn h12 thêm Điều thay thế: khoản 16 Điều 4 NĐ 181 nhắc lại khoản 27 Điều 5 Luật 48.
+
+Ảnh hưởng (chưa đo bằng LLM):
+- Trên 108 câu của ba bộ, 64 câu có ít nhất một đoạn dẫn chiếu. Kết quả `search_rules` dài thêm trung bình 36% (khoảng 1.400 ký tự, nhiều nhất 6.100).
+- Xếp hạng R3r không đổi, vì `dan_chieu` được gắn sau khi xếp hạng. `R4_graphrag` dùng chung graph, nên số E1 của R4 sẽ khác nếu đo lại.
+- h02 và h12 được sửa từ chính lỗi của bộ kiểm riêng, nên lần đo lại trên bộ này không còn là phép kiểm độc lập cho hai câu đó. Cần đo cả bộ câu chính để xem có lùi không.
+
 - Luật mới được viết từ chính lỗi của bộ câu này và chưa có bộ câu quy định riêng để kiểm, nên 100% là mức lạc quan. Ví dụ trong prompt ("xuất nhầm hóa đơn cho khách", "bán cho khách lẻ", "chữ ký số của người bán", "làm mất hóa đơn đầu vào") không trùng chủ đề câu nào trong các bộ eval.
 
 **Ghi sổ đầu-cuối (100 hóa đơn: 50 XML, 50 PDF; 49 hóa đơn sạch khi kiểm lại theo ngày chạy)**

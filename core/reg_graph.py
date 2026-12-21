@@ -46,10 +46,29 @@ def _body(text: str) -> str:
     return rest if sep and head.count("Điều") <= 1 and len(head) < 400 else text
 
 
-def parse_references(text: str) -> list[dict]:
+def law_names(van_bans) -> dict[str, str]:
+    """Law name -> number, from index titles: "Luật Thuế giá trị gia tăng số 48/2024/QH15" gives
+    {"thuế giá trị gia tăng": "48/2024/QH"} (doc_number's form). A text often names a law without its number."""
+    out = {}
+    for v in van_bans:
+        m = re.match(r"Luật\s+(.+?)\s+số\s+\d+/\d{4}/", _nfc(v or ""))
+        if m:
+            out[" ".join(m.group(1).lower().split())] = doc_number(v)  # the same form as the graph's by_number keys
+    return out
+
+
+def _law_by_name(text: str, start: int, laws: dict[str, str]) -> str | None:
+    """The number of the law whose name starts text[start:] ("Luật| Thuế giá trị gia tăng ..."), longest name first."""
+    after = " ".join(text[start:start + 120].split()).lower()
+    names = [n for n in laws if after.startswith(n) and not after[len(n):len(n) + 1].isalnum()]
+    return laws[max(names, key=len)] if names else None
+
+
+def parse_references(text: str, laws: dict[str, str] | None = None) -> list[dict]:
     """[{dieu, khoan, doc}] in reading order; doc = a document number, or None for the same document.
 
     In a run, the khoản listed before an Điều belong to it; the document named after the run applies to all.
+    laws (from law_names) resolves a law named without its number ("Điều 9 của Luật Thuế giá trị gia tăng").
     """
     text = _nfc(text)
     out: list[dict] = []
@@ -66,7 +85,9 @@ def parse_references(text: str) -> list[dict]:
         target = _TARGET.match(text, run.end())
         if target and target.group("other") and not target.group("this"):
             doc = target.group("num")
-            if not doc:  # "Luật Giao dịch điện tử", a bare "Nghị định": not resolvable
+            if not doc and target.group("other").lower() == "luật" and laws:
+                doc = _law_by_name(text, target.end(), laws)
+            if not doc:  # a law outside the index, a bare "Nghị định": not resolvable
                 continue
         else:
             doc = None
@@ -97,6 +118,7 @@ def build_graph(docs: list) -> dict:
     nodes: dict[str, dict] = {}
     edges: list[tuple[str, str, str, str | None]] = []
     by_number = {doc_number(d.metadata.get("van_ban")): d.metadata["source"] for d in docs}
+    laws = law_names({d.metadata.get("van_ban") for d in docs})
     effective: dict[str, str] = {}
     for d in docs:
         m = d.metadata
@@ -115,7 +137,7 @@ def build_graph(docs: list) -> dict:
         in_effect_article = (m.get("ten_dieu") or "").lower().startswith("hiệu lực")
         if in_effect_article and (day := _effective(body)) and src not in effective:
             effective[src] = day
-        for ref in parse_references(body):
+        for ref in parse_references(body, laws):
             target_src = by_number.get(ref["doc"]) if ref["doc"] else src
             if target_src is None:
                 continue  # a document outside the index

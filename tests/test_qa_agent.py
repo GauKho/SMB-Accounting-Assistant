@@ -318,3 +318,15 @@ async def test_qa_rules_first_no_result_reaches_the_model(ledger_db):
                                   seen=[])
         res = await AgentQA(model, tools).answer("đổi hộ chiếu?", [], rules_first=True)
     assert res.reply.startswith("Không tìm thấy quy định.") and res.rule_hits == []
+
+
+def test_referenced_passages_count_as_retrieved_and_citable():  # h02: Điều 23 came with Điều 26 in dan_chieu
+    from agent.qa import _rule_hits, add_sources
+
+    out = json.dumps([{"van_ban": "Nghị định 254/2026/NĐ-CP", "dieu": "26", "khoan": "2", "chunk_id": "nd:26:2",
+                       "dan_chieu": [{"van_ban": "Nghị định 254/2026/NĐ-CP", "dieu": "23", "khoan": "1",
+                                      "chunk_id": "nd:23:1", "text": "Chứng từ phải có các nội dung sau."}]}])
+    hits = _rule_hits([out])
+    assert [h["chunk_id"] for h in hits] == ["nd:26:2", "nd:23:1"]
+    assert add_sources("Trả lời.", ["nd:26:2", "nd:23:1"], hits).endswith(
+        "Căn cứ: khoản 2 Điều 26 Nghị định 254/2026/NĐ-CP; khoản 1 Điều 23 Nghị định 254/2026/NĐ-CP.")

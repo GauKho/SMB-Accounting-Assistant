@@ -52,7 +52,8 @@ def test_search_rules_returns_reranked_hits_and_logs_top5(regulation):
     results = reg.search_rules("thời điểm lập hóa đơn cung cấp dịch vụ", top_k=5)
 
     assert results[0]["chunk_id"] == "ND_TEST:1:2"
-    assert {"source", "van_ban", "dieu", "khoan", "chunk_id", "text", "score", "sua_doi", "sua_doi_boi", "bai_bo"} == set(results[0])
+    assert {"source", "van_ban", "dieu", "khoan", "chunk_id", "text", "score", "sua_doi", "sua_doi_boi", "bai_bo",
+            "dan_chieu"} == set(results[0])
     assert all(r["score"] >= 0.7 for r in results)
     top5 = next(e for e in events if e["event"] == "rag_top5")
     assert {"chunk_id", "rerank", "kept", "bm25_rank", "dense_rank"} <= set(top5["items"][0])
@@ -315,3 +316,24 @@ def test_r4_adds_the_referenced_khoan_and_reranks(referenced, monkeypatch):
     assert target not in {c["chunk_id"] for c in plain}
     assert next(c for c in graph if c["chunk_id"] == target)["graph_from"].startswith("5_2026")
     assert all("rerank" in c for c in graph) and graph == sorted(graph, key=lambda c: -c["rerank"])
+
+
+def test_search_rules_brings_the_passages_a_hit_refers_to(referenced):  # h02: "không đúng quy định tại Điều 23"
+    reg, _ = referenced
+    hits = reg.search_rules("người nộp thuế đăng ký sử dụng theo quy định", top_k=1)
+    assert hits[0]["chunk_id"].startswith("5_2026") and hits[0]["chunk_id"].endswith(":1:1")
+    [ref] = hits[0]["dan_chieu"]
+    assert ref["chunk_id"].startswith("9_2020") and ref["chunk_id"].endswith(":1:2") and ref["dieu"] == "1"
+    assert set(ref) == {"van_ban", "dieu", "khoan", "chunk_id", "text"} and "hoàn thành dịch vụ" in ref["text"]
+
+
+def test_a_reference_to_an_unnumbered_khoan_falls_back_to_its_dieu(tmp_path, monkeypatch):
+    # BASE Điều 3 has no numbered khoản (one chunk, khoản 0); "khoản 1 Điều 3" still reaches it
+    reg, _ = _setup(tmp_path, monkeypatch, [("9_2020_ND-CP_1.txt", BASE), ("5_2026_TT-BTC_3.txt", """THÔNG TƯ
+Điều 1. Điều chỉnh hóa đơn
+1. Người bán xử lý theo khoản 1 Điều 3 Nghị định số 9/2020/NĐ-CP.
+""")])
+    corpus = reg._corpus(reg.Settings())
+    ids = [d.metadata["chunk_id"] for d in corpus["docs"]]
+    tt = next(i for i in ids if i.startswith("5_2026") and i.endswith(":1:1"))
+    assert [ids[j] for j in corpus["references"][tt]] == [next(i for i in ids if i.startswith("9_2020") and ":3:" in i)]

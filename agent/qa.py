@@ -97,6 +97,8 @@ def _rule_hits(tool_outputs: list[str]) -> list[dict]:
         for item in data if isinstance(data, list) else [data]:
             if isinstance(item, dict) and item.get("van_ban") and item.get("dieu"):
                 hits.append(item)
+                # passages it refers to came with it: the answer may use and cite them
+                hits += [r for r in item.get("dan_chieu") or [] if isinstance(r, dict) and r.get("van_ban") and r.get("dieu")]
     return hits
 
 

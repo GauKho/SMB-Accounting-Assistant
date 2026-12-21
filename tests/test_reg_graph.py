@@ -2,7 +2,7 @@
 
 from types import SimpleNamespace
 
-from core.reg_graph import build_graph, parse_references, references_index, replaced_documents
+from core.reg_graph import build_graph, law_names, parse_references, references_index, replaced_documents
 
 ND = "254_2026_ND-CP_713085"
 TT = "91_2026_TT-BTC_699151"
@@ -56,3 +56,21 @@ def test_build_graph_edges_and_dates():
     assert g["nodes"][ND]["hieu_luc_tu"] == "2026-07-01"
     assert (ND, "123/2020/NĐ-CP", "THAY_THE", "2026-07-01") in g["edges"]
     assert g["nodes"]["123/2020/NĐ-CP"]["hieu_luc_den"] == "2026-07-01"
+
+
+def test_a_law_named_without_its_number_is_found_by_name():  # "khoản 1 Điều 9 của Luật Thuế giá trị gia tăng" (NĐ 181)
+    laws = law_names(["Luật Thuế giá trị gia tăng số 48/2024/QH15", "Nghị định 181/2025/NĐ-CP"])
+    assert laws == {"thuế giá trị gia tăng": "48/2024/QH"}
+    text = "trừ trường hợp áp dụng mức thuế suất 0% quy định tại khoản 1 Điều 9 của Luật Thuế giá trị gia tăng."
+    assert parse_references(text, laws) == [{"dieu": "9", "khoan": "1", "doc": "48/2024/QH"}]
+    assert parse_references(text) == []  # no names given: as before
+    assert parse_references("Điều 27 Luật Quản lý thuế, bao gồm", laws) == []  # a law outside the index
+
+
+def test_build_graph_links_a_law_named_without_its_number():
+    law = "48_2024_QH15_556390"
+    docs = [_doc(law, "Luật Thuế giá trị gia tăng số 48/2024/QH15", "9", "1", "Thuế suất 0% áp dụng đối với hàng xuất khẩu."),
+            _doc("181_2025_ND-CP_646124", "Nghị định 181/2025/NĐ-CP", "4", "16",
+                 "không được khấu trừ, trừ trường hợp áp dụng mức thuế suất 0% quy định tại khoản 1 Điều 9 của Luật Thuế "
+                 "giá trị gia tăng.")]
+    assert references_index(build_graph(docs))["181_2025_ND-CP_646124:4:16"] == [f"{law}:9:1"]
