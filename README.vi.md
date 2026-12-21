@@ -22,6 +22,34 @@ flowchart LR
 
 Phạm vi và nguồn gốc thiết kế: proposal [`Proposal Trợ lý kế toán SMB bằng giọng nói + ảnh hóa đơn.md`](Proposal%20Trợ%20lý%20kế%20toán%20SMB%20bằng%20giọng%20nói%20+%20ảnh%20hóa%20đơn.md) và các spec theo phase trong [`docs/superpowers/specs/`](docs/superpowers/specs/).
 
+## Tóm tắt dự án
+
+**Video demo:** _(sẽ gắn link sau khi quay; kịch bản ở [`docs/video_script.md`](docs/video_script.md))_
+
+**Bài toán.** Chủ cửa hàng nhỏ ở Việt Nam nhận hóa đơn GTGT dạng XML, PDF hoặc ảnh chụp, và phải giữ sổ theo Nghị định 254/2026 cùng các luật thuế. Họ hiếm khi có kế toán bên cạnh, mà một bút toán sai hay một câu trả lời sai về luật đều gây tốn tiền.
+
+**Những gì đã làm.**
+- **Agent có người duyệt** (LangGraph): đọc hóa đơn, kiểm 9 luật kế toán, chọn danh mục, và chỉ ghi sổ khi an toàn; nếu không thì dừng chờ `/approve`, `/edit` hoặc `/reject` (`interrupt` với checkpointer SQLite, nên lượt đang chờ không mất khi khởi động lại).
+- **Ba MCP server** (stdio): `invoice-mcp` (đọc XML/PDF, và đọc ảnh bằng VLM chạy trên máy, Qwen2-VL-2B, nên ảnh hóa đơn không rời máy), `ledger-mcp` (các tool sổ SQLite), `regulation-mcp` (tra quy định).
+- **RAG quy định trên 15 văn bản**: BM25 + vector bge-m3, gộp RRF, xếp lại bằng bge-reranker; liên kết sửa đổi giữa các nghị định; graph dẫn chiếu gửi kèm các Điều mà đoạn tìm được nhắc tới ("quy định tại Điều 23"); dòng "Căn cứ: …" do code viết từ các đoạn thật sự tìm được, không do LLM viết.
+- **Hỏi bằng tiếng Việt**: agent ReAct trên các tool sổ chỉ đọc, cộng text-to-SQL cho câu hỏi tự do, có kiểm `sqlglot`, kết nối SQLite chỉ đọc, authorizer chỉ cho đọc hai view báo cáo, và bỏ phiếu trên 3 bản SQL.
+- **Trang web và API**: backend FastAPI, trang Streamlit có chat, tải hóa đơn, thẻ duyệt và tab xem sổ. Trace Langfuse, log JSON, 651 test tự động.
+
+**Kết quả** (chi tiết và từng lần đo ở [Đánh giá](#đánh-giá); LLM là model miễn phí qua gateway, nên số liệu có LLM là trung bình 3 lần chạy):
+
+| Đo gì | Kết quả |
+|---|---|
+| Đọc hóa đơn, 200 hóa đơn giả lập | 8/8 trường đúng trên 200/200 XML và 200/200 PDF; 9 luật có precision và recall 1,0 |
+| Ghi sổ từ đầu đến cuối, 100 hóa đơn qua agent thật | 100% hoàn thành, 0 hóa đơn bị ghi sai mà không qua duyệt, danh mục đúng 98% |
+| Tìm quy định (hybrid + reranker), 43 câu một Điều | Điều đúng đứng đầu 95%, nằm trong top 5 100%; từ chối 8/8 câu ngoài phạm vi |
+| Trả lời quy định, bộ câu kiểm riêng 41 câu × 3 lần | trích đúng Điều và không trích Điều ngoài kết quả: 96% câu một Điều, 78% câu liên văn bản, 100% câu theo ngày |
+| Câu hỏi sổ tự do, bộ 30 câu chưa thấy × 3 lần | kết quả khớp 78% khi bỏ phiếu 3 bản SQL (69% nếu không); đúng cả 3 lần 60% (47%) |
+| Chọn nhánh xử lý, 191 câu × 3 lần | câu quy định 100%, câu hỏi sổ 98% |
+
+**Cách làm.** Mỗi thay đổi đều được đo trước khi giữ lại: eval không dùng LLM cho từng bộ phận, eval có LLM chạy `--repeats 3` và tính pass^k, bộ câu kiểm riêng viết trước khi sửa, và những thay đổi không giúp được bỏ đi kèm ghi chép (ví dụ trả lời theo từng ý, và một luật chọn nhánh làm lệch câu khác). Mỗi thay đổi thiết kế được ghi kèm lý do ở Phụ lục B của proposal.
+
+**Giới hạn.** Hóa đơn là dữ liệu giả lập, do chính dự án tạo ra cùng với bộ đọc, nên số liệu đọc hóa đơn là cận trên. Câu hỏi liên văn bản là loại yếu nhất. Nhập bằng giọng nói đang hoãn. Trang web không có đăng nhập, chỉ để chạy trên máy (xem [Giao diện web](#giao-diện-web)).
+
 ## Mục lục
 
 - [Bắt đầu nhanh](#bắt-đầu-nhanh)

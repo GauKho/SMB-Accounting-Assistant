@@ -22,6 +22,34 @@ flowchart LR
 
 Scope and design source: the project proposal [`Proposal Trợ lý kế toán SMB bằng giọng nói + ảnh hóa đơn.md`](Proposal%20Trợ%20lý%20kế%20toán%20SMB%20bằng%20giọng%20nói%20+%20ảnh%20hóa%20đơn.md) (Vietnamese) and the per-phase specs in [`docs/superpowers/specs/`](docs/superpowers/specs/).
 
+## At a glance
+
+**Demo video:** _(link to be added after recording; script in [`docs/video_script.md`](docs/video_script.md))_
+
+**The problem.** Owners of small shops in Vietnam receive VAT invoices as XML, PDF or phone photos, and must keep a ledger that follows Decree 254/2026 and the tax laws. They rarely have an accountant at hand, and a wrong entry or a wrong legal answer costs money.
+
+**What I built.**
+- **Agent with human review** (LangGraph): reads an invoice, checks 9 accounting rules, picks a category, and writes to the ledger only when it is safe; otherwise it stops and waits for `/approve`, `/edit` or `/reject` (`interrupt` with a SQLite checkpointer, so a pending turn survives a restart).
+- **Three MCP servers** (stdio): `invoice-mcp` (XML/PDF parsers and a local VLM, Qwen2-VL-2B, for photos, so invoice images never leave the machine), `ledger-mcp` (SQLite ledger tools), `regulation-mcp` (legal search).
+- **Legal RAG over 15 documents**: BM25 + bge-m3 vectors, RRF fusion, bge-reranker; amendment links between decrees; a reference graph that sends along the articles a passage refers to ("quy định tại Điều 23"); citations ("Căn cứ: …") written by code from the passages actually retrieved, not by the LLM.
+- **Questions in plain Vietnamese**: a ReAct agent over read-only ledger tools, plus text-to-SQL for free-form questions with a `sqlglot` check, a read-only SQLite connection, an authorizer on two report views, and self-consistency voting over 3 SQL drafts.
+- **Web page and API**: FastAPI backend and a Streamlit page with chat, upload, review cards and a ledger view. Langfuse tracing, structured JSON logs, 651 automated tests.
+
+**Results** (details and every run in [Evaluation](#evaluation); the LLM is a free model behind a gateway, so LLM numbers are means of 3 runs):
+
+| What is measured | Result |
+|---|---|
+| Invoice extraction, 200 synthetic invoices | 8/8 fields right on 200/200 XML and 200/200 PDF; the 9 rules have precision and recall 1.0 |
+| Posting end to end, 100 invoices through the real agent | 100% task success, 0 invoices written wrong without review, category right 98% |
+| Legal retrieval (reranked hybrid), 43 single-article questions | right article first 95%, in the top 5 100%; 8/8 out-of-scope questions refused |
+| Legal answers, held-out set of 41 questions × 3 runs | answer cites the right article and nothing unretrieved: 96% single-article, 78% cross-document, 100% date questions |
+| Free-form ledger questions, unseen set of 30 × 3 runs | result matches 78% with 3-draft voting (69% without); right in all 3 runs 60% (47%) |
+| Intent routing, 191 questions × 3 runs | regulation questions 100%, ledger questions 98% |
+
+**How I worked.** Every change was measured before it was kept: no-LLM evals for each component, LLM evals with `--repeats 3` and pass^k, held-out question sets written before the fix they test, and changes that did not help were dropped and recorded (for example per-part answers, and a routing rule that moved other questions). Each design change is logged with its reason in Appendix B of the proposal.
+
+**Limits, stated plainly.** The invoices are synthetic and made by the same project as the readers, so extraction numbers are an upper bound. Cross-document legal questions are the weakest type. Speech input is postponed. The web page has no login and is meant to run locally (see [Web page](#web-page)).
+
 ## Contents
 
 - [Quick start](#quick-start)
