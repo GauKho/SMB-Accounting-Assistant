@@ -137,3 +137,12 @@ def test_entries_do_not_wait_for_a_running_turn(make_client):
         finally:
             c.portal.call(lock.release)
             t.join(10)
+
+
+def test_daily_turn_cap(make_client, s):  # FakeBrain([HOI, HOI]), FakeQA with two answers
+    from agent.qa import QAResult
+
+    s.demo_max_turns_per_day = 2
+    with make_client(FakeBrain([HOI, HOI]), FakeQA(*[QAResult(reply="ok", tools_used=[])] * 2)) as c:
+        assert [c.post("/turn", data={"text": "a?"}).status_code for _ in range(3)] == [200, 200, 429]
+        assert "hết 2 lượt" in c.post("/turn", data={"text": "a?"}).json()["detail"]

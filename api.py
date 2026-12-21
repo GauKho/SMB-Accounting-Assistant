@@ -53,6 +53,7 @@ def create_app(settings: Settings, *, servers: list[str] = SERVERS, brain=None, 
         ignore_close_errors()
         async with AgentSession(settings, servers=servers, brain=brain, qa=qa, tag="api") as session:
             app.state.session, app.state.lock = session, asyncio.Lock()
+            app.state.turns = (date.today(), 0)
             yield
 
     app = FastAPI(title="Trợ lý kế toán", lifespan=lifespan)
@@ -90,6 +91,13 @@ def create_app(settings: Settings, *, servers: list[str] = SERVERS, brain=None, 
 
     @app.post("/turn")
     async def turn(request: Request, text: str = Form(...), file: UploadFile | None = File(None)):
+        cap = settings.demo_max_turns_per_day
+        if cap:
+            day, n = request.app.state.turns
+            n = n if day == date.today() else 0
+            if n >= cap:
+                raise HTTPException(429, f"Bản demo đã dùng hết {cap} lượt hỏi hôm nay, mời quay lại ngày mai.")
+            request.app.state.turns = (date.today(), n + 1)
         upload = (await file.read(), Path(file.filename or "").suffix) if file is not None else None
 
         async def run(session):

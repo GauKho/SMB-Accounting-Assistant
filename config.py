@@ -55,6 +55,7 @@ class Settings(BaseSettings):
     vat_tolerance_vnd: int = 1
     invoice_max_age_days: int = 365
     max_file_mb: int = 10
+    demo_max_turns_per_day: int = 0  # public demo: cap on /turn calls per day to protect the LLM quota; 0 = no cap
     pdf_max_pages: int = 5
     # MST (10/13 so) hoac so dinh danh 12 so cua cua hang; trong = BUYER_INFO chi xet co/khong
     shop_tax_id: str = ""

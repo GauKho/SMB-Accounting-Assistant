@@ -190,6 +190,46 @@ Cả hai chỉ mở ở `127.0.0.1` (`.streamlit/config.toml`, `api.py`), và AP
 | `Lượt này không còn chờ gì` | Lượt duyệt đó đã được trả lời (bấm hai lần); gửi lượt mới |
 | `[Errno 10048]` khi chạy `api.py` | Cổng 8000 đang bận: còn một `api.py` khác đang chạy |
 
+### Bản demo công khai (Hugging Face Spaces)
+
+Để gửi link cho người khác dùng thử, không cần họ cài gì. Bản này chạy trên gói CPU miễn phí của Hugging Face (2 vCPU, 16 GB): không đọc ảnh (cần GPU), mọi người dùng chung một sổ demo và sổ được làm mới mỗi lần Space khởi động lại. Trang chỉ mở ra ngoài cổng 7860 của Streamlit; `api.py` vẫn chỉ nghe ở `127.0.0.1` bên trong container.
+
+| Biến | Đặt ở | Tác dụng |
+|---|---|---|
+| `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `OPENAI_MODEL` | Secrets của Space | LLM. Nên dùng key riêng có trần chi phí, không dùng key cá nhân |
+| `DEMO_ACCESS_CODE` | Secrets của Space | Trang hỏi mã này trước khi cho dùng; để trống = không hỏi |
+| `DEMO_MAX_TURNS_PER_DAY` | `Dockerfile` (150) | Số lượt hỏi tối đa mỗi ngày cho mọi người cộng lại; quá thì báo hết lượt |
+| `ACCEPT_IMAGES`, `SAMPLES_DIR`, `SHOP_TAX_ID` | `Dockerfile` | Ẩn nút tải ảnh; mục "Hóa đơn mẫu" để tải về thử; mã số thuế cửa hàng giả |
+
+**1. Tạo thư mục để đưa lên** (sau khi commit, vì script lấy code từ `HEAD`):
+
+```powershell
+.\.venv\Scripts\python -m scripts.gen_invoices --n 12 --seed 7 --out data/video_invoices   # hóa đơn mẫu, một lần
+.\.venv\Scripts\python -m scripts.build_space                                                # -> dist/hf_space (~28 MB)
+```
+
+Thư mục gồm code đã commit (`git archive HEAD`, nên không bao giờ có `.env`), `Dockerfile`, `start.sh` và trang giới thiệu Space từ `deploy/hf_space/`, chỉ mục RAG đã build (`data/rag`, bỏ bản sao lưu), 200 hóa đơn giả để nạp sổ demo (chỉ hóa đơn sạch được ghi), và 6 hóa đơn mẫu (hợp lệ, sai tổng tiền, vượt hạn mức, sai mã số người mua, PDF hợp lệ, PDF sai tiền thuế).
+
+**2. Tạo Space** trên huggingface.co → New Space → SDK **Docker**, gói **CPU basic (free)**. Trong Settings → Variables and secrets thêm bốn secret ở bảng trên.
+
+**3. Đưa lên:**
+
+```powershell
+.\.venv\Scripts\hf auth login                       # token quyền write, tạo ở huggingface.co/settings/tokens
+.\.venv\Scripts\hf upload <user>/<space> dist/hf_space . --repo-type space
+```
+
+Lần build đầu mất khoảng 15–25 phút (cài torch bản CPU, tải bge-m3 và bge-reranker, khoảng 4,5 GB, vào image). Khởi động mất 1–2 phút; trong lúc đó Space hiện màn hình chờ. Space miễn phí ngủ sau 48 giờ không ai dùng; lần mở sau đó mất 2–3 phút.
+
+**Chạy thử image trên máy trước khi đưa lên** (cần Docker Desktop đang chạy):
+
+```powershell
+docker build -t smb-demo dist/hf_space
+docker run --rm -p 7860:7860 --env-file .env -e DEMO_ACCESS_CODE=thu123 smb-demo   # http://127.0.0.1:7860
+```
+
+Mỗi câu hỏi trên CPU chậm hơn trên máy có GPU. Các lượt chạy lần lượt (một phiên MCP), nên khi hai người cùng dùng, người sau phải chờ.
+
 ## Phiên làm việc
 
 ```powershell
@@ -659,7 +699,7 @@ config.py, logs.py, observability.py   cấu hình, log JSONL, trace Langfuse
 | 3 | `qa_agent` hỏi sổ và quy định, trace Langfuse, khung chat | xong |
 | 3b | Hỏi tự do bằng SQL (`gen_sql` → `run_report`) | xong |
 | 4 | Đánh giá đầy đủ, ablation | xong: 4a không gọi LLM (trích xuất, luật, gate, truy hồi), 4b với LLM thật (SQL tự do, 100 lượt ghi sổ); E4, E5 chưa làm |
-| 5 | Giao diện web (`api.py`, `demo_ui.py`), hướng dẫn cài, video | giao diện xong (5a); phần còn lại chưa làm |
+| 5 | Giao diện web (`api.py`, `demo_ui.py`), hướng dẫn cài, video | giao diện xong (5a); bản demo công khai trên Hugging Face Spaces và kịch bản video ([`docs/video_script.md`](docs/video_script.md)) đã có, chưa đưa lên và chưa quay |
 
 ## Bảo mật và dữ liệu
 

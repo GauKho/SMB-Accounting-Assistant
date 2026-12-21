@@ -190,6 +190,46 @@ Both servers listen on `127.0.0.1` only (`.streamlit/config.toml`, `api.py`), an
 | `Lượt này không còn chờ gì` | That review was already answered (double click); send a new turn |
 | `[Errno 10048]` when starting `api.py` | Port 8000 in use: another `api.py` is still running |
 
+### Public demo (Hugging Face Spaces)
+
+To send a link people can try without installing anything. It runs on the free Hugging Face CPU tier (2 vCPU, 16 GB): photos are not read (that needs a GPU), all visitors share one demo ledger, and the ledger starts fresh each time the Space restarts. Only Streamlit's port 7860 is exposed; `api.py` still listens on `127.0.0.1` inside the container.
+
+| Variable | Set in | Effect |
+|---|---|---|
+| `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `OPENAI_MODEL` | Space secrets | The LLM. Use a separate key with a spending cap, not a personal one |
+| `DEMO_ACCESS_CODE` | Space secrets | The page asks for this code first; empty = no code |
+| `DEMO_MAX_TURNS_PER_DAY` | `Dockerfile` (150) | Most questions per day for all visitors together; beyond it the page says the quota is used |
+| `ACCEPT_IMAGES`, `SAMPLES_DIR`, `SHOP_TAX_ID` | `Dockerfile` | Hide photo upload; a "Hóa đơn mẫu" section to download sample invoices; the fake shop tax ID |
+
+**1. Make the folder to upload** (after committing: the script takes code from `HEAD`):
+
+```powershell
+.\.venv\Scripts\python -m scripts.gen_invoices --n 12 --seed 7 --out data/video_invoices   # sample invoices, once
+.\.venv\Scripts\python -m scripts.build_space                                                # -> dist/hf_space (~28 MB)
+```
+
+It holds the committed code (`git archive HEAD`, so `.env` never goes in), `Dockerfile`, `start.sh` and the Space card from `deploy/hf_space/`, the prebuilt RAG index (`data/rag`, without backups), 200 fake invoices for the demo ledger (only clean ones are written), and 6 sample invoices (clean, wrong total, above the limit, wrong buyer tax ID, clean PDF, PDF with wrong VAT).
+
+**2. Create the Space** on huggingface.co → New Space → SDK **Docker**, hardware **CPU basic (free)**. In Settings → Variables and secrets add the four secrets above.
+
+**3. Upload:**
+
+```powershell
+.\.venv\Scripts\hf auth login                       # a write token from huggingface.co/settings/tokens
+.\.venv\Scripts\hf upload <user>/<space> dist/hf_space . --repo-type space
+```
+
+The first build takes about 15–25 minutes (CPU torch, and bge-m3 and bge-reranker, about 4.5 GB, baked into the image). Start-up takes 1–2 minutes behind the Space loading screen. A free Space sleeps after 48 hours without visitors; the next visit waits 2–3 minutes.
+
+**Try the image locally before uploading** (Docker Desktop running):
+
+```powershell
+docker build -t smb-demo dist/hf_space
+docker run --rm -p 7860:7860 --env-file .env -e DEMO_ACCESS_CODE=thu123 smb-demo   # http://127.0.0.1:7860
+```
+
+Each question is slower on CPU than on a GPU machine. Turns run one at a time (one MCP session), so a second visitor waits for the first.
+
 ## Working session
 
 ```powershell
@@ -659,7 +699,7 @@ config.py, logs.py, observability.py   settings, JSONL logging, Langfuse tracing
 | 3 | `qa_agent` for ledger and regulation questions, Langfuse tracing, chat | done |
 | 3b | Free-form questions via SQL (`gen_sql` → `run_report`) | done |
 | 4 | Full evaluation, ablations | done: 4a offline (extraction, rules, gate, retrieval), 4b real LLM (free SQL, 100 posting turns); E4, E5 not done |
-| 5 | Web page (`api.py`, `demo_ui.py`), install guide, video | web page done (5a); rest not started |
+| 5 | Web page (`api.py`, `demo_ui.py`), install guide, video | web page done (5a); public demo on Hugging Face Spaces and video script ([`docs/video_script.md`](docs/video_script.md)) ready, not yet uploaded or recorded |
 
 ## Security and data
 
