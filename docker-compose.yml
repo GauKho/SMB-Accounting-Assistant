@@ -1,0 +1,23 @@
+# One command:
+#   docker compose up --build                     -> http://localhost:8501 (this machine only)
+#   docker compose --profile public up --build    -> also a public https://....trycloudflare.com link
+services:
+  app:
+    build: .
+    env_file: .env
+    environment:
+      DEMO_MAX_TURNS_PER_DAY: "150"   # the page has no login: cap LLM calls per day
+      HF_HUB_OFFLINE: "1"             # models come from the mounted cache
+    volumes:
+      - ./data:/seed:ro               # RAG index and fake invoices, copied in at start (SQLite WAL fails on Windows mounts)
+      - ./logs:/app/logs
+      - ${USERPROFILE}/.cache/huggingface:/root/.cache/huggingface
+    ports:
+      - "127.0.0.1:8501:8501"
+    gpus: all                         # photo reading (VLM) and faster retrieval; remove on a machine without NVIDIA GPU
+
+  tunnel:                             # Cloudflare quick tunnel: no account, random URL, new on each start
+    profiles: [public]
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate --url http://app:8501
+    depends_on: [app]

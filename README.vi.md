@@ -190,6 +190,22 @@ Cả hai chỉ mở ở `127.0.0.1` (`.streamlit/config.toml`, `api.py`), và AP
 | `Lượt này không còn chờ gì` | Lượt duyệt đó đã được trả lời (bấm hai lần); gửi lượt mới |
 | `[Errno 10048]` khi chạy `api.py` | Cổng 8000 đang bận: còn một `api.py` khác đang chạy |
 
+### Chạy bằng Docker (một lệnh)
+
+Chạy `api.py` và trang Streamlit trong một container, trên sổ demo. Cần Docker Desktop đang chạy, `.env` có LLM, và đã làm các bước 1–3 ở [Bắt đầu nhanh](#bắt-đầu-nhanh) (chỉ mục RAG trong `data/rag`, hóa đơn giả trong `data/synth_invoices`, model trong `%USERPROFILE%\.cache\huggingface`). Image chỉ chứa code; `.env` không nằm trong image. Lần đầu chạy, container chép chỉ mục RAG và hóa đơn giả từ `data/` vào trong nó (SQLite không chạy được trên thư mục Windows gắn vào), nên sổ demo nằm trong container: `docker compose down` rồi `up` lại là có sổ demo mới, sổ thật `data/ledger.db` không bị đụng tới.
+
+```powershell
+docker compose up --build                      # http://localhost:8501, chỉ máy này mở được
+docker compose --profile public up --build     # thêm link công khai https://....trycloudflare.com
+```
+
+- Lần đầu build mất 10–20 phút (cài torch bản CUDA); các lần sau dùng lại. Khởi động mất khoảng 1 phút: trang chờ `api.py` sẵn sàng rồi mới mở.
+- Link công khai: xem trong log, dòng có `trycloudflare.com` (`docker compose logs tunnel`). Đây là Cloudflare quick tunnel: không cần tài khoản, mỗi lần chạy có link mới, Cloudflare không cam kết thời gian sống. Đường hầm chạy trong container nên Windows Defender không chặn như `frpc` của Gradio.
+- Trang Streamlit không có đăng nhập: ai có link công khai cũng dùng được. Container luôn chạy trên sổ demo và giới hạn 150 lượt hỏi mỗi ngày (`DEMO_MAX_TURNS_PER_DAY` trong `docker-compose.yml`). `api.py` chỉ nghe ở `127.0.0.1` bên trong container, không mở ra ngoài.
+- `OPENAI_BASE_URL` trỏ tới `localhost` (gateway chạy trên máy) được tự đổi thành `host.docker.internal` trong container; gateway đó phải đang chạy.
+- `gpus: all` cho đọc ảnh bằng VLM; máy không có GPU NVIDIA thì xóa dòng đó (đọc ảnh sẽ báo `VLM_UNAVAILABLE`).
+- Dừng: Ctrl+C, hoặc `docker compose down`.
+
 ### Bản demo công khai (Hugging Face Spaces)
 
 Để gửi link cho người khác dùng thử mà họ không cần cài gì. Trang dùng Gradio (`demo_gradio.py`, cùng tính năng với `demo_ui.py`) vì Hugging Face chỉ cho tài khoản miễn phí chạy Space Gradio trên phần cứng **ZeroGPU**; Space Docker hay Gradio trên CPU cần gói PRO. Trên Space, `demo_gradio.py` tự làm mới sổ demo, tải bge-m3 và bge-reranker, rồi chạy `api.py --demo` ở `127.0.0.1` bên trong; người ngoài chỉ thấy trang Gradio. Tìm quy định chạy trên CPU; ZeroGPU chỉ cấp GPU cho hàm có `@spaces.GPU` trong tiến trình chính, còn các MCP server là tiến trình con, nên không đọc ảnh.

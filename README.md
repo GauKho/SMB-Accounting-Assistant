@@ -190,6 +190,22 @@ Both servers listen on `127.0.0.1` only (`.streamlit/config.toml`, `api.py`), an
 | `Lượt này không còn chờ gì` | That review was already answered (double click); send a new turn |
 | `[Errno 10048]` when starting `api.py` | Port 8000 in use: another `api.py` is still running |
 
+### Run with Docker (one command)
+
+Runs `api.py` and the Streamlit page in one container, on the demo ledger. Needs Docker Desktop running, an LLM in `.env`, and steps 1–3 of [Quick start](#quick-start) done (RAG index in `data/rag`, fake invoices in `data/synth_invoices`, models in `%USERPROFILE%\.cache\huggingface`). The image holds code only; `.env` is not in the image. On first start the container copies the RAG index and fake invoices from `data/` into itself (SQLite does not work on a mounted Windows folder), so the demo ledger lives in the container: `docker compose down` then `up` gives a fresh demo ledger, and the real `data/ledger.db` is never touched.
+
+```powershell
+docker compose up --build                      # http://localhost:8501, this machine only
+docker compose --profile public up --build     # plus a public link https://....trycloudflare.com
+```
+
+- The first build takes 10–20 minutes (CUDA torch); later runs reuse it. Start-up takes about a minute: the page waits for `api.py` to answer.
+- Public link: in the log, the line with `trycloudflare.com` (`docker compose logs tunnel`). It is a Cloudflare quick tunnel: no account, a new link each run, no uptime promise from Cloudflare. The tunnel runs in a container, so Windows Defender does not block it the way it blocks Gradio's `frpc`.
+- The Streamlit page has no login: anyone with the public link can use it. The container always uses the demo ledger and caps questions at 150 a day (`DEMO_MAX_TURNS_PER_DAY` in `docker-compose.yml`). `api.py` listens only on `127.0.0.1` inside the container, never outside.
+- An `OPENAI_BASE_URL` on `localhost` (a gateway on this machine) becomes `host.docker.internal` inside the container; that gateway must be running.
+- `gpus: all` lets the VLM read photos; on a machine without an NVIDIA GPU delete that line (photos then give `VLM_UNAVAILABLE`).
+- Stop: Ctrl+C, or `docker compose down`.
+
 ### Public demo (Hugging Face Spaces)
 
 To send a link people can try without installing anything. The page is Gradio (`demo_gradio.py`, same features as `demo_ui.py`) because Hugging Face lets free accounts run Gradio Spaces only on **ZeroGPU** hardware; Docker Spaces and Gradio on CPU need PRO. On the Space, `demo_gradio.py` refreshes the demo ledger, downloads bge-m3 and bge-reranker, and runs `api.py --demo` on `127.0.0.1` inside; visitors only see the Gradio page. Retrieval runs on CPU; ZeroGPU gives a GPU only to `@spaces.GPU` functions in the main process, and the MCP servers are child processes, so photos are not read.

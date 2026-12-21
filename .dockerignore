@@ -1,0 +1,16 @@
+.env
+.venv/
+.git/
+data/
+logs/
+backups/
+dist/
+ref_paper/
+notebooks/
+**/__pycache__/
+*.bak
+*.docx
+.pytest_cache/
+.playwright-mcp/
+test_default_db/
+test_ledger_isolation/
