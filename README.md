@@ -228,6 +228,26 @@ It holds the committed code (`git archive HEAD`, so `.env` never goes in), the S
 
 The first build installs `requirements.txt` (a few minutes). Each start downloads about 4.5 GB of models before the page opens (3–5 minutes). The Space sleeps after a while without visitors. Turns run one at a time (one MCP session), so a second visitor waits for the first. If the Space fails to start, read its Logs tab; a usual cause is a Python or torch version ZeroGPU does not support (change `python_version` in `deploy/hf_space/README.md`).
 
+### Public link from your own machine (Gradio share)
+
+No Hugging Face needed: run the Gradio page on your machine and let Gradio make a public link `https://....gradio.live` through its relay server. Free, and it uses the machine's GPU, so it is faster than the Space and reads photos. In return the machine must stay on while the link is shared, each restart gives a new link, and Gradio keeps a link for up to 1 week (best effort). No code change: `GRADIO_SHARE=True` is an environment variable Gradio reads itself.
+
+```powershell
+# Window 1: backend on the demo ledger, with the turn cap
+$env:DEMO_MAX_TURNS_PER_DAY="150"; .\.venv\Scripts\python api.py --demo
+
+# Window 2: Gradio page with a public link
+$env:DEMO_ACCESS_CODE="<code>"; $env:SAMPLES_DIR="dist/hf_space/samples"; $env:GRADIO_SHARE="True"
+.\.venv\Scripts\python demo_gradio.py        # prints: Running on public URL: https://....gradio.live
+```
+
+- Only the Gradio page is reachable; `api.py` still listens on `127.0.0.1`. Every page handler checks the access code.
+- Always run `api.py --demo` so visitors only touch the fake ledger, and set `DEMO_MAX_TURNS_PER_DAY` in window 1 (the cap lives in `api.py`).
+- `SAMPLES_DIR` needs `dist/hf_space/samples` from `scripts.build_space` (step 1 above); without it the page has no sample section.
+- Traffic passes through Gradio's relay server: use fake invoices only.
+- On first use Gradio downloads its tunnel program (`frpc`); if it says `Could not create share link`, check Windows Defender or the network.
+- Keep Windows from sleeping on power while applications are out; after a restart, send the new link.
+
 ## Working session
 
 ```powershell

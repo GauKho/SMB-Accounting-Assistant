@@ -228,6 +228,26 @@ Thư mục gồm code đã commit (`git archive HEAD`, nên không bao giờ có
 
 Lần build đầu cài `requirements.txt` (vài phút). Mỗi lần khởi động, Space tải khoảng 4,5 GB model rồi mới mở trang (3–5 phút). Space ngủ sau một thời gian không ai dùng. Các lượt chạy lần lượt (một phiên MCP), nên khi hai người cùng dùng, người sau phải chờ. Nếu Space báo lỗi lúc khởi động, xem tab Logs; nguyên nhân hay gặp là phiên bản Python hoặc torch mà ZeroGPU không hỗ trợ (đổi `python_version` trong `deploy/hf_space/README.md`).
 
+### Link công khai từ máy mình (Gradio share)
+
+Không cần Hugging Face: chạy trang Gradio trên máy mình và để Gradio tạo link công khai `https://....gradio.live` qua máy chủ trung gian của Gradio. Miễn phí, dùng GPU của máy nên nhanh hơn Space và đọc được ảnh. Đổi lại, máy phải bật suốt thời gian chia sẻ, mỗi lần chạy lại có link mới, và Gradio chỉ giữ link tối đa 1 tuần (không đảm bảo). Không cần sửa code: `GRADIO_SHARE=True` là biến môi trường Gradio tự đọc.
+
+```powershell
+# Cửa sổ 1: backend trên sổ demo, có trần lượt hỏi
+$env:DEMO_MAX_TURNS_PER_DAY="150"; .\.venv\Scripts\python api.py --demo
+
+# Cửa sổ 2: trang Gradio với link công khai
+$env:DEMO_ACCESS_CODE="<mã>"; $env:SAMPLES_DIR="dist/hf_space/samples"; $env:GRADIO_SHARE="True"
+.\.venv\Scripts\python demo_gradio.py        # in ra: Running on public URL: https://....gradio.live
+```
+
+- Chỉ trang Gradio ra ngoài; `api.py` vẫn nghe ở `127.0.0.1`. Mọi hàm xử lý của trang đều kiểm mã truy cập.
+- Luôn chạy `api.py --demo` để người ngoài chỉ chạm vào sổ giả, và đặt `DEMO_MAX_TURNS_PER_DAY` ở cửa sổ 1 (trần lượt nằm trong `api.py`).
+- `SAMPLES_DIR` cần `dist/hf_space/samples` do `scripts.build_space` tạo (bước 1 ở trên); bỏ biến này thì trang không có mục hóa đơn mẫu.
+- Dữ liệu đi qua máy chủ trung gian của Gradio: chỉ dùng hóa đơn giả.
+- Lần đầu Gradio tải chương trình tạo đường hầm (`frpc`); nếu báo `Could not create share link`, kiểm tra Windows Defender hoặc mạng.
+- Đặt Windows không ngủ khi cắm sạc trong thời gian gửi hồ sơ; khởi động lại máy thì gửi lại link mới.
+
 ## Phiên làm việc
 
 ```powershell
