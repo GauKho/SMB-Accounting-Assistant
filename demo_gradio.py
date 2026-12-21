@@ -240,7 +240,8 @@ def main() -> None:
     types = ["xml", "pdf"] + (["jpg", "jpeg", "png"] if os.environ.get("ACCEPT_IMAGES", "1") == "1" else [])
     build(Demo(access_code=os.environ.get("DEMO_ACCESS_CODE", "")), samples, types).launch(
         allowed_paths=[folder] if folder else None,
-        run_history=False, footer_links=["gradio"])  # run history would keep the access code in the browser
+        run_history=False, footer_links=["gradio"],
+        max_file_size="10mb")  # same as MAX_FILE_MB and Streamlit's maxUploadSize  # run history would keep the access code in the browser
 
 
 if __name__ == "__main__":
