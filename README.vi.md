@@ -203,7 +203,7 @@ docker compose --profile public up --build     # thêm link công khai https://.
 - Link công khai: xem trong log, dòng có `trycloudflare.com` (`docker compose logs tunnel`). Đây là Cloudflare quick tunnel: không cần tài khoản, mỗi lần chạy có link mới, Cloudflare không cam kết thời gian sống. Đường hầm chạy trong container nên Windows Defender không chặn như `frpc` của Gradio.
 - Trang Streamlit không có đăng nhập: ai có link công khai cũng dùng được. Container luôn chạy trên sổ demo và giới hạn 150 lượt hỏi mỗi ngày (`DEMO_MAX_TURNS_PER_DAY` trong `docker-compose.yml`). `api.py` chỉ nghe ở `127.0.0.1` bên trong container, không mở ra ngoài.
 - `OPENAI_BASE_URL` trỏ tới `localhost` (gateway chạy trên máy) được tự đổi thành `host.docker.internal` trong container; gateway đó phải đang chạy.
-- `gpus: all` cho đọc ảnh bằng VLM; máy không có GPU NVIDIA thì xóa dòng đó (đọc ảnh sẽ báo `VLM_UNAVAILABLE`).
+- `gpus: all` cho đọc ảnh bằng VLM; máy không có GPU NVIDIA thì xóa dòng đó (đọc ảnh sẽ báo `VLM_UNAVAILABLE`). Model tìm quy định chạy CPU (`RAG_DEVICE=cpu`) để GPU 6 GB đủ cho VLM (4,7 GB). Ảnh đầu tiên sau mỗi lần khởi động chờ thêm khoảng 80 giây để nạp VLM từ thư mục model gắn vào; các ảnh sau 12–18 giây.
 - Dừng: Ctrl+C, hoặc `docker compose down`.
 
 ### Bản demo công khai (Hugging Face Spaces)

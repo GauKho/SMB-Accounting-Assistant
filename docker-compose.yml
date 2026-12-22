@@ -8,6 +8,7 @@ services:
     environment:
       DEMO_MAX_TURNS_PER_DAY: "150"   # the page has no login: cap LLM calls per day
       HF_HUB_OFFLINE: "1"             # models come from the mounted cache
+      RAG_DEVICE: "cpu"               # 6 GB GPU: retrieval models on CPU leave the GPU to the photo model (VLM)
     volumes:
       - ./data:/seed:ro               # RAG index and fake invoices, copied in at start (SQLite WAL fails on Windows mounts)
       - ./logs:/app/logs

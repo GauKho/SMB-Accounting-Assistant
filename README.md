@@ -203,7 +203,7 @@ docker compose --profile public up --build     # plus a public link https://....
 - Public link: in the log, the line with `trycloudflare.com` (`docker compose logs tunnel`). It is a Cloudflare quick tunnel: no account, a new link each run, no uptime promise from Cloudflare. The tunnel runs in a container, so Windows Defender does not block it the way it blocks Gradio's `frpc`.
 - The Streamlit page has no login: anyone with the public link can use it. The container always uses the demo ledger and caps questions at 150 a day (`DEMO_MAX_TURNS_PER_DAY` in `docker-compose.yml`). `api.py` listens only on `127.0.0.1` inside the container, never outside.
 - An `OPENAI_BASE_URL` on `localhost` (a gateway on this machine) becomes `host.docker.internal` inside the container; that gateway must be running.
-- `gpus: all` lets the VLM read photos; on a machine without an NVIDIA GPU delete that line (photos then give `VLM_UNAVAILABLE`).
+- `gpus: all` lets the VLM read photos; on a machine without an NVIDIA GPU delete that line (photos then give `VLM_UNAVAILABLE`). Retrieval models run on CPU (`RAG_DEVICE=cpu`) so a 6 GB GPU fits the VLM (4.7 GB). The first photo after each start waits about 80 s more while the VLM loads from the mounted model folder; later photos take 12–18 s.
 - Stop: Ctrl+C, or `docker compose down`.
 
 ### Public demo (Hugging Face Spaces)
