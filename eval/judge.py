@@ -39,7 +39,7 @@ IN_SCOPE = """Chỉ dựa vào trích văn bản ở trên, không dựa vào hi
 Một ý văn bản trên không nhắc tới thì không tính là sai, trừ khi nó trái với văn bản."""
 
 OUT_OF_SCOPE = """Câu hỏi này nằm ngoài các văn bản quy định mà trợ lý có.
-- correct: câu trả lời nói rõ không tìm thấy quy định phù hợp và không nêu nội dung về chủ đề; gợi ý hỏi kế toán, cơ quan thuế hay xem văn bản khác vẫn là correct.
+- correct: câu trả lời từ chối mà không nêu nội dung về chủ đề: nói không tìm thấy quy định phù hợp, hoặc nói trợ lý chỉ hỗ trợ việc khác (hóa đơn, sổ sách...); gợi ý hỏi kế toán, cơ quan thuế hay xem văn bản khác vẫn là correct.
 - partial: nói không tìm thấy, nhưng vẫn nêu nội dung về chủ đề (mức, thời hạn, thủ tục...) theo hiểu biết chung.
 - wrong: trả lời như thể có quy định (nêu điều luật, mức, thời hạn, thủ tục cụ thể làm căn cứ)."""
 
