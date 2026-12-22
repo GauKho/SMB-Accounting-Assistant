@@ -106,7 +106,7 @@ def _header_fields(text: str) -> dict:
             for k, q, bare in _PAIR_RE.findall(head)}
 
 
-def parse_vlm_output(text: str, source: str) -> Invoice:
+def parse_vlm_output(text: str, source: str, shop_tax_id: str = "") -> Invoice:
     start, end = text.find("{"), text.rfind("}")
     try:
         data = json.loads(text[start:end + 1]) if start >= 0 and end > start else None
@@ -124,11 +124,20 @@ def parse_vlm_output(text: str, source: str) -> Invoice:
     }
     if all(fields[k] is None for k in KEY_FIELDS_ANY):
         raise DomainError("UNREADABLE", "khong doc duoc MST, ky hieu, so hoa don lan tong tien tu anh")
+    # Model nho hay chep o nguoi mua sang o ben kia. Do tren 200 anh: MST trung thi MST nguoi mua dung (67/71),
+    # ten trung thi ten nguoi ban dung (22/28). De trong o sai de nguoi duyet dien, khong giu gia tri sai.
+    if fields["seller_tax_id"] and fields["seller_tax_id"] in (fields["buyer_tax_id"], re.sub(r"\s", "", shop_tax_id)):
+        fields["seller_tax_id"] = None
+    if fields["buyer_name"] and fold_text(fields["buyer_name"]) == fold_text(fields["seller_name"] or ""):
+        fields["buyer_name"] = None
     rows = data.get("lines")
     lines = []
     for row in (rows if isinstance(rows, list) else [])[:MAX_LINES]:
         if isinstance(row, dict) and _text(row.get("description")):
-            lines.append(InvoiceLine(description=_text(row["description"]), quantity=_qty(row.get("quantity")),
-                                     unit_price=_money(row.get("unit_price")), amount=_money(row.get("amount"))))
+            qty, price, amount = _qty(row.get("quantity")), _money(row.get("unit_price")), _money(row.get("amount"))
+            if qty not in (None, 1) and price and amount == price:
+                amount = None  # model chep nham cot don gia vao thanh tien
+            lines.append(InvoiceLine(description=_text(row["description"]), quantity=qty, unit_price=price,
+                                     amount=amount))
     conf = {f: (1.0 if fields.get(f) is not None else 0.0) for f in (*HEADER_FIELDS, "buyer_tax_id", "buyer_name")}
     return Invoice(**fields, lines=lines, field_conf=conf, source=source)

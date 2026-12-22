@@ -356,7 +356,7 @@ From 2026-12-18 every `eval/results/*.json` file has a `uses_llm` field; for fil
 | Speech WER, OCR/VLM comparison | Local models (ASR, OCR, VLM), no API LLM | `scripts/measure_wer.py`, `scripts/compare_ocr.py`, runbook [`notebooks/asr_ocr_compare.md`](notebooks/asr_ocr_compare.md) |
 | Supabase FileStore | No | `python -m scripts.smoke.smoke_supabase` (one fake invoice, tax ID 99…) |
 
-Photo reading results (RTX 4050 6 GB, Qwen2-VL-2B bf16): tax ID, number, subtotal, VAT, total and date 10/10; symbol 9/10; 16 s per photo. The model comparison table is in [`notebooks/asr_ocr_compare.md`](notebooks/asr_ocr_compare.md).
+Photo reading results (RTX 4050 6 GB, Qwen2-VL-2B bf16): tax ID, number, subtotal, VAT, total and date 10/10; symbol 9/10; 16 s per photo. On 200 photos made from the fake invoices' PDFs (`python -m scripts.measure_vlm_photos --read`, about 20 s per photo; rescoring without `--read` needs no GPU): invoice number 198/200, date 200, VAT and total 199, subtotal 189, symbol 171. The model often copies the buyer's tax ID into the seller's box; the parser then leaves the seller's tax ID blank for the reviewer (wrong and not blank: 97 → 2 of 200). Names are weak (seller name exact 60/200), so every photo goes to a reviewer. The model comparison table is in [`notebooks/asr_ocr_compare.md`](notebooks/asr_ocr_compare.md).
 
 ### No LLM: one component at a time, repeatable results (phase 4a)
 

@@ -718,7 +718,7 @@ class AgentState(BaseModel):            # BaseModel để node viết s.checks; 
     sql_explain: str | None = None           # một câu mô tả truy vấn, đưa vào reply
     report: Result | None = None             # kết quả ledger.run_report: dữ liệu, hoặc lỗi để gen_sql sửa
     clarify_count: int = 0                # số lần đã hỏi lại cho cùng một lệnh
-    edit_rounds: int = 0                  # số vòng human_review -> edit -> validate
+    edit_rounds: int = 0                  # số vòng human_review -> edit -> check_duplicate -> validate
     sql_attempts: int = 0                 # số lần gen_sql đã viết SQL cho câu hỏi này
     reply: str | None = None
 ```
@@ -781,7 +781,7 @@ def after_review(s: AgentState) -> str:
     a = s.review['action']
     if a == 'edit' and s.edit_rounds > MAX_EDIT:              # sửa quá 3 vòng: dừng, đề nghị chụp lại hoặc nhập tay
         return 'reply'
-    return {'approve': 'write', 'edit': 'validate', 'reject': 'reply'}[a]
+    return {'approve': 'write', 'edit': 'check_duplicate', 'reject': 'reply'}[a]
 
 g.add_edge(START, 'transcribe')
 g.add_edge('transcribe', 'parse_intent')
@@ -842,7 +842,7 @@ def human_review(s: AgentState) -> dict:
 # app.invoke(Command(resume={'action': 'approve'}), config={'configurable': {'thread_id': tid}})
 ```
 
-Sau `edit`, graph quay lại `validate` để luật cứng kiểm tra lại số liệu người dùng vừa sửa. `reasons` được đưa vào thẻ duyệt để người dùng thấy vì sao agent hỏi lại.
+Sau `edit`, graph quay lại `check_duplicate` rồi `validate`: người dùng vừa điền MST, ký hiệu hay số hóa đơn thì có thể thành hóa đơn đã ghi sổ, và luật cứng kiểm tra lại số liệu vừa sửa. `reasons` được đưa vào thẻ duyệt để người dùng thấy vì sao agent hỏi lại.
 
 ### A.3 Hợp đồng tool theo server
 
@@ -2015,3 +2015,4 @@ Ghi thay đổi so với bản đã chốt, kèm lý do. Thay đổi phát sinh 
 | 21/12/2026 | Bản demo công khai trên Hugging Face Spaces (`deploy/hf_space`, `scripts/build_space.py`): một container chạy `api.py` ở 127.0.0.1 và trang Streamlit ở cổng 7860; trang hỏi mã truy cập (`DEMO_ACCESS_CODE`), API giới hạn số lượt mỗi ngày (`DEMO_MAX_TURNS_PER_DAY`), tắt đọc ảnh, có hóa đơn mẫu để tải về (mục A.7) | Để gửi link dùng thử kèm hồ sơ mà không mở trang không đăng nhập ra mạng và không để người lạ dùng hết hạn mức LLM. Gói CPU miễn phí không có GPU nên không đọc ảnh; RAG chạy bge-m3 và reranker trên CPU |
 | 21/12/2026 | Bản demo công khai đổi từ Docker + Streamlit sang Gradio (`demo_gradio.py`) trên phần cứng ZeroGPU: trang tự chạy `api.py` ở 127.0.0.1, giữ mã truy cập (kiểm ở mọi hàm xử lý), trần lượt mỗi ngày, hóa đơn mẫu; tắt lịch sử chạy của Gradio (mục A.7) | Hugging Face tính phí cho Space Docker và Gradio trên CPU; tài khoản miễn phí chỉ chạy được Gradio trên ZeroGPU. Lịch sử chạy của Gradio sẽ lưu mã truy cập trong trình duyệt nên tắt |
 | 22/12/2026 | Chạy bằng Docker một lệnh: `docker compose up --build` chạy `api.py` (127.0.0.1 trong container) và trang Streamlit trên sổ demo; `--profile public` thêm Cloudflare quick tunnel cho link công khai. Chỉ mục RAG và hóa đơn giả được chép vào container lúc khởi động; gateway LLM ở `localhost` được đổi thành `host.docker.internal` (mục A.7) | Để gửi link dùng thử với đủ thẻ duyệt hóa đơn của Streamlit, không phụ thuộc gói trả phí của Hugging Face và không bị Windows Defender chặn như đường hầm `frpc` của Gradio. SQLite ở chế độ WAL báo `disk I/O error` trên thư mục Windows gắn vào container nên phải chép vào |
+| 22/12/2026 | Đọc ảnh (`core/vlm_invoice.py`): MST người bán trùng MST người mua hoặc `SHOP_TAX_ID` thì để trống MST người bán; tên người mua trùng tên người bán thì để trống tên người mua; số lượng khác 1 mà thành tiền dòng bằng đơn giá thì để trống thành tiền. Sau `edit`, graph đi qua `check_duplicate` trước `validate` (A.1, A.2). Thêm `scripts/measure_vlm_photos.py` đo trên 200 ảnh chụp giả lập từ PDF của `data/synth_invoices`, lưu chữ thô của model để chấm lại không cần GPU | Ảnh INV-0001 trên trang demo: model chép MST người mua sang ô người bán, tên người bán sang ô người mua, đơn giá sang thành tiền, nên thẻ duyệt báo `LINE_AMOUNT` giả và MST người bán sai mà độ tin cậy vẫn 1,0. Trên 200 ảnh: MST người bán sai mà không bị để trống 97 → 2, thành tiền dòng sai 31 → 3, `LINE_AMOUNT` báo giả 29 → 4. Tên vẫn yếu (tên người bán đúng 60/200, ký hiệu 171/200); ảnh luôn qua người duyệt |

@@ -356,7 +356,7 @@ Từ 18/12/2026 mỗi file `eval/results/*.json` có trường `uses_llm`; các 
 | WER giọng nói, so sánh OCR/VLM | Model trên máy (ASR, OCR, VLM), không gọi LLM qua API | `scripts/measure_wer.py`, `scripts/compare_ocr.py`, runbook [`notebooks/asr_ocr_compare.md`](notebooks/asr_ocr_compare.md) |
 | FileStore Supabase | Không | `python -m scripts.smoke.smoke_supabase` (một hóa đơn giả MST 99…) |
 
-Kết quả đọc ảnh (RTX 4050 6 GB, Qwen2-VL-2B bf16): MST, số, trước thuế, thuế, tổng, ngày 10/10; ký hiệu 9/10; 16 giây mỗi ảnh. Bảng so sánh model ở [`notebooks/asr_ocr_compare.md`](notebooks/asr_ocr_compare.md).
+Kết quả đọc ảnh (RTX 4050 6 GB, Qwen2-VL-2B bf16): MST, số, trước thuế, thuế, tổng, ngày 10/10; ký hiệu 9/10; 16 giây mỗi ảnh. Trên 200 ảnh làm từ PDF của bộ hóa đơn giả (`python -m scripts.measure_vlm_photos --read`, khoảng 20 giây mỗi ảnh; chấm lại không có `--read` thì không cần GPU): số hóa đơn 198/200, ngày 200, thuế và tổng 199, trước thuế 189, ký hiệu 171. Model hay chép MST người mua sang ô người bán; parser khi đó để trống MST người bán cho người duyệt điền (sai mà không để trống: 97 → 2 trên 200). Tên đọc kém (tên người bán đúng nguyên văn 60/200), nên ảnh nào cũng qua người duyệt. Bảng so sánh model ở [`notebooks/asr_ocr_compare.md`](notebooks/asr_ocr_compare.md).
 
 ### Không dùng LLM: đo từng bộ phận, kết quả lặp lại được (phase 4a)
 

@@ -7,6 +7,7 @@ services:
     env_file: .env
     environment:
       DEMO_MAX_TURNS_PER_DAY: "150"   # the page has no login: cap LLM calls per day
+      SHOP_TAX_ID: "9900000001"       # fake shop that buys every demo invoice; photos check the seller MST against it
       HF_HUB_OFFLINE: "1"             # models come from the mounted cache
       RAG_DEVICE: "cpu"               # 6 GB GPU: retrieval models on CPU leave the GPU to the photo model (VLM)
     volumes:

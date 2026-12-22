@@ -344,7 +344,7 @@ class Nodes:
             return "write"
         if action == "reject":
             return "reply"
-        return "reply" if s.edit_rounds > self.s.max_edit else "validate"
+        return "reply" if s.edit_rounds > self.s.max_edit else "check_duplicate"  # sua MST/so co the thanh hoa don da ghi
 
     # ------------------------------------------------------------ update existing entry
 

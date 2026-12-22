@@ -73,7 +73,7 @@ def extract_from_bytes(data: bytes, settings: Settings, reader) -> dict:
     else:
         source = "pdf_scan" if kind == "pdf" else "image"
         image = _render_page_one(data) if kind == "pdf" else load_image(data)
-        invoice = parse_vlm_output(reader.read(image, VLM_PROMPT), source)
+        invoice = parse_vlm_output(reader.read(image, VLM_PROMPT), source, settings.shop_tax_id)
     invoice.sha256 = hashlib.sha256(data).hexdigest()
     return {"invoice": invoice.model_dump(), "meta": {"source": source, "n_items": len(invoice.lines)}}
 
