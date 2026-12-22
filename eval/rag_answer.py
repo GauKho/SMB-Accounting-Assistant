@@ -220,6 +220,9 @@ def summarize_answers(records: list[dict]) -> dict:
             "k": k,
             "pass_all_k": _mean([float(all(v[:k])) for v in by_q.values()]),
             "pass_any_k": _mean([float(any(v[:k])) for v in by_q.values()]),
+            # LLM judge (eval.judge), None until a run is judged; judged records only
+            "judge_correct": _mean([float(r["judge_verdict"] == "correct") for r in rs if r.get("judge_verdict")]),
+            "judge_wrong": _mean([float(r["judge_verdict"] == "wrong") for r in rs if r.get("judge_verdict")]),
             "ms_mean": _mean(ms),
             "ms_p95": ms[min(len(ms) - 1, int(0.95 * len(ms)))] if ms else None,
         }

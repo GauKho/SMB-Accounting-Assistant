@@ -410,6 +410,7 @@ $env:LOG_STDERR_LEVEL="WARNING"
 .\.venv\Scripts\python -m eval.run_eval e2e   # 100 posting turns on a temporary ledger, simulated reviewer
 .\.venv\Scripts\python -m eval.run_eval sql --questions eval/sql_questions.holdout.jsonl --repeats 3   # 3 runs per question: pass^k, pass@k
 .\.venv\Scripts\python -m eval.run_eval qa --repeats 3   # answers to the 81 E1 regulation questions: citations, grounding, refusal
+.\.venv\Scripts\python -m eval.run_eval qa --judge eval/results/qa-<time>.json   # LLM judge on saved answers: is what they say right (JUDGE_MODEL, else OPENAI_MODEL)
 .\.venv\Scripts\python -m eval.run_eval route --repeats 3   # routing only, on regulation and ledger questions
 ```
 

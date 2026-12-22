@@ -5,6 +5,7 @@
     python -m eval.run_eval sql [--modes S0_no_retry,S1_retry] [--limit N]     # real LLM (phase 4b)
     python -m eval.run_eval e2e [--n-xml 50 --n-pdf 50]                        # real LLM (phase 4b)
     python -m eval.run_eval qa [--questions A.jsonl B.jsonl] [--repeats K]      # real LLM: answers to E1 questions
+    python -m eval.run_eval qa --judge eval/results/qa-*.json [--questions ...]  # LLM judge on saved answers
     python -m eval.run_eval route [--questions ...] [--repeats K]              # real LLM: parse_intent routing only
 
 Prints Markdown tables and writes eval/results/<sub>-<YYYYMMDD-HHMM>.json.
@@ -89,7 +90,8 @@ def _sql_tables(summary: dict) -> str:
 
 def _qa_tables(summary: dict) -> str:
     keys = ("n", "errors", "routed_rules", "rules_called", "mean_rule_calls", "retr_recall", "with_sources", "bad_sources",
-            "cite_recall", "cite_precision", "grounded", "ok", "k", "pass_all_k", "pass_any_k", "ms_mean", "ms_p95")
+            "cite_recall", "cite_precision", "grounded", "ok", "k", "pass_all_k", "pass_any_k", "judge_correct",
+            "judge_wrong", "ms_mean", "ms_p95")
     return _table(["loai", *keys], [[g, *(v[k] for k in keys)] for g, v in summary.items()])
 
 
@@ -153,6 +155,35 @@ async def _run_qa(args) -> tuple[list[dict], str | None]:
             if stopped:
                 return records, stopped
     return records, None
+
+
+async def _judge(args) -> int:
+    from langchain_openai import ChatOpenAI
+
+    from eval.judge import Verdict, article_texts, judge_records
+    from servers.regulation import _corpus
+
+    s = Settings()
+    model = s.judge_model or s.llm_model
+    llm = ChatOpenAI(base_url=s.llm_base_url, api_key=s.llm_api_key, model=model, temperature=0,
+                     name="judge-answer").with_structured_output(Verdict, method="function_calling")
+    texts = article_texts(_corpus(s)["docs"])
+    questions = [json.loads(l) for f in args.questions for l in f.read_text(encoding="utf-8").splitlines() if l.strip()]
+    for f in args.judge:
+        doc = json.loads(f.read_text(encoding="utf-8"))
+        records, stopped = await judge_records(doc["records"], questions, llm, texts)
+        summary = {**summarize_answers(records), "stopped": stopped}
+        out = f.with_name(f.stem.removesuffix(".judged") + ".judged.json")
+        out.write_text(json.dumps({**doc, "judge_model": model, "summary": summary, "records": records},
+                                  ensure_ascii=False, indent=1), encoding="utf-8")
+        skipped = sum(r.get("reply") is not None and not r.get("judge_verdict") for r in records)
+        print(f"{f}\n{_qa_tables({k: v for k, v in summary.items() if k != 'stopped'})}\n"
+              f"not judged: {skipped} (unknown id, no reference text or an error; give --questions for its set)\n"
+              f"wrote {out}\n")
+        if stopped:
+            print(f"STOPPED EARLY: {stopped}; run --judge {out} to finish")
+            return 1
+    return 0
 
 
 async def _run_route(args) -> tuple[list[dict], str | None]:
@@ -242,6 +273,9 @@ def build_parser() -> argparse.ArgumentParser:
     qa.add_argument("--out-dir", type=Path, default=argparse.SUPPRESS)
     qa.add_argument("--rescore", type=Path, nargs="+", default=None,
                     help="score saved qa result files again (no LLM); writes <file>.rescored.json beside each")
+    qa.add_argument("--judge", type=Path, nargs="+", default=None,
+                    help="LLM judge on the answers in saved qa result files (JUDGE_MODEL, else OPENAI_MODEL); "
+                         "writes <file>.judged.json beside each; a .judged.json given again is finished, not redone")
     ro = sub.add_parser("route", help="parse_intent routing on regulation and ledger questions (LLM)")
     ro.add_argument("--db", type=Path, default=Path("data/ledger_demo.db"))
     ro.add_argument("--questions", type=Path, nargs="+", default=[
@@ -299,6 +333,8 @@ def main(argv: list[str] | None = None) -> int:
                            encoding="utf-8")
             print(f"{f}\n{_qa_tables(summary)}\nwrote {out}\n")
         return 0
+    elif args.sub == "qa" and args.judge:
+        return asyncio.run(_judge(args))
     elif args.sub == "qa":
         if not args.db.exists():
             print(f"{args.db} not found; run: python -m scripts.seed_ledger", file=sys.stderr)

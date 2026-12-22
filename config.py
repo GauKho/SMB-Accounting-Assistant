@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     openai_base_url: str = ""
     openai_api_key: str = ""
     openai_model: str = ""
+    judge_model: str = ""  # eval.judge only; empty = OPENAI_MODEL (a model judging its own answers is lenient)
 
     # ASR / OCR
     asr_model: str = "vinai/PhoWhisper-small"

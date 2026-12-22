@@ -410,6 +410,7 @@ $env:LOG_STDERR_LEVEL="WARNING"
 .\.venv\Scripts\python -m eval.run_eval e2e   # 100 lượt ghi sổ trên sổ tạm, người duyệt giả lập
 .\.venv\Scripts\python -m eval.run_eval sql --questions eval/sql_questions.holdout.jsonl --repeats 3   # mỗi câu 3 lần: pass^k, pass@k
 .\.venv\Scripts\python -m eval.run_eval qa --repeats 3   # câu trả lời cho 81 câu hỏi quy định E1: trích dẫn đúng, có căn cứ, từ chối
+.\.venv\Scripts\python -m eval.run_eval qa --judge eval/results/qa-<time>.json   # LLM chấm nội dung câu trả lời đã lưu (JUDGE_MODEL, trống thì OPENAI_MODEL)
 .\.venv\Scripts\python -m eval.run_eval route --repeats 3   # chỉ bước chọn nhánh, trên câu quy định và câu hỏi sổ
 ```
 
