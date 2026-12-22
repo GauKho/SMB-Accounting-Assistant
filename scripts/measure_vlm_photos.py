@@ -59,9 +59,11 @@ def read_all(labels: list[dict], root: Path, raw_path: Path) -> None:
             print(f"{i}/{len(labels)} {label['id']} {time.monotonic() - t:.1f}s", flush=True)
 
 
-def _same(got, want) -> bool:
+def _same(got, want, field: str = "") -> bool:
     if got is None or want is None:
         return got == want
+    if field.endswith("_name"):  # tên người bán in HOA trên hóa đơn; dấu vẫn phải đúng
+        return " ".join(str(got).lower().split()) == " ".join(want.lower().split())
     if isinstance(want, str):
         return str(got).strip().lstrip("0") == want.strip().lstrip("0")
     return got == want
@@ -84,7 +86,7 @@ def score(labels: list[dict], raw_path: Path) -> dict:
             got = getattr(inv, f)
             if got is None and truth.get(f) is not None:
                 blank[f] += 1  # để trống: người duyệt thấy và điền
-            elif _same(got, truth.get(f)):
+            elif _same(got, truth.get(f), f):
                 right[f] += 1
             else:
                 wrong[f] += 1  # sai mà không bị để trống: lọt qua mắt nếu người duyệt không đối chiếu

@@ -74,6 +74,7 @@ def _qty(v) -> float | None:
 
 
 _EMPTY = {"null", "none", "n/a", "na", "-", ""}
+_SIGNATURE_LABELS = {"nguoi mua hang", "nguoi mua", "nguoi ban hang", "nguoi ban"}
 
 
 def _text(v) -> str | None:
@@ -130,6 +131,9 @@ def parse_vlm_output(text: str, source: str, shop_tax_id: str = "") -> Invoice:
         fields["seller_tax_id"] = None
     if fields["buyer_name"] and fold_text(fields["buyer_name"]) == fold_text(fields["seller_name"] or ""):
         fields["buyer_name"] = None
+    for f in ("seller_name", "buyer_name"):
+        if fields[f] and fold_text(fields[f]) in _SIGNATURE_LABELS:
+            fields[f] = None  # chu o cho ky ("Nguoi mua hang"), khong phai ten
     rows = data.get("lines")
     lines = []
     for row in (rows if isinstance(rows, list) else [])[:MAX_LINES]:

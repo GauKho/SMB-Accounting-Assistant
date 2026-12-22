@@ -146,3 +146,9 @@ def test_line_amount_equal_to_unit_price_is_cleared():
              {"description": "Điện", "quantity": 1, "unit_price": "2.289.000", "amount": "2.289.000"}]
     inv = parse_vlm_output(json.dumps(dict(BASE, lines=lines), ensure_ascii=False), "image")
     assert [l.amount for l in inv.lines] == [None, 2289000]
+
+
+@pytest.mark.parametrize("name", ["Người mua hàng", "người mua", "NGƯỜI BÁN HÀNG"])
+def test_signature_label_is_not_a_name(name):
+    inv = parse_vlm_output(json.dumps({**BASE, "buyer_name": name}, ensure_ascii=False), "image")
+    assert inv.buyer_name is None
