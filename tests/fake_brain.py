@@ -8,8 +8,10 @@ from core.schemas import CategoryPick
 
 class FakeBrain:
     def __init__(self, commands: list[ParsedCommand], category: str = "hang_hoa_mua_vao", conf: float = 0.95,
-                 sql_drafts: list = (), answers: list = ()):
+                 sql_drafts: list = (), answers: list = (), rewrites: list = ()):
         self.commands = list(commands)
+        self.rewrites = list(rewrites)  # str, one per condense call
+        self.condense_calls: list[dict] = []
         self.sql_drafts = list(sql_drafts)  # SqlDraft or Exception, one per gen_sql call
         self.answers = list(answers)  # str or Exception, one per answer_report call
         self.sql_calls: list[dict] = []
@@ -17,6 +19,10 @@ class FakeBrain:
         self.pick = CategoryPick(name=category, confidence=conf)
         self.classify_calls = 0
         self.texts: list[str] = []
+
+    async def condense(self, history, text):
+        self.condense_calls.append({"history": history, "text": text})
+        return self._next(self.rewrites)
 
     async def parse_intent(self, text: str) -> ParsedCommand:
         self.texts.append(text)

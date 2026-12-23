@@ -23,7 +23,8 @@ from agent.session import (MODEL_REPLY_MESSAGE, QUOTA_MESSAGE, AgentSession, Tur
 from config import Settings  # noqa: E402
 
 HELP = ("Gõ câu hỏi, hoặc /file <đường dẫn> [câu lệnh] để ghi hóa đơn. "
-        "/approve, /reject, /edit KEY=VALUE khi đang chờ duyệt; /huy bỏ lượt chờ; /thoat để thoát.")
+        "/approve, /reject, /edit KEY=VALUE khi đang chờ duyệt; /huy bỏ lượt chờ; /moi bắt đầu cuộc trò chuyện mới "
+        "(quên các câu trước); /thoat để thoát.")
 WAIT_REVIEW = "Đang chờ duyệt: /approve, /reject, /edit hoặc /huy."
 DEMO_MISSING = "Chưa có sổ demo. Chạy: .\\.venv\\Scripts\\python -m scripts.seed_ledger"
 
@@ -48,7 +49,8 @@ def _render(r: TurnResult) -> list[str]:
             flags = {"approve": "/approve", "reject": "/reject", "edit": "/edit KEY=VALUE"}
             lines.append("Gõ: " + " | ".join(flags[a] for a in r.pending["allowed"]) + " | /huy")
         return lines
-    meta = [", ".join(r.tools_used)] if r.tools_used else []
+    meta = [f"hiểu là: {r.understood}"] if r.understood else []
+    meta += [", ".join(r.tools_used)] if r.tools_used else []
     meta.append(f"{r.ms / 1000:.1f}".replace(".", ",") + " s")
     if r.trace_url:
         meta.append(r.trace_url)
@@ -58,6 +60,7 @@ def _render(r: TurnResult) -> list[str]:
 async def chat_loop(session: AgentSession, read_line: Callable[[], str], write: Callable[[str], None]) -> int:
     write(HELP)
     thread, pending = None, None  # the paused turn, if any
+    conversation = None  # one chat memory for the whole session (agent/session.py: last 3 turns)
     while True:
         try:
             line = read_line().strip()
@@ -69,6 +72,10 @@ async def chat_loop(session: AgentSession, read_line: Callable[[], str], write: 
         try:
             if cmd == "/thoat":
                 return 0
+            if cmd == "/moi" and not pending:
+                conversation = None
+                write("Đã bắt đầu cuộc trò chuyện mới.")
+                continue
             if cmd == "/huy":
                 write("Đã bỏ lượt đang chờ." if pending else "Không có lượt nào đang chờ.")
                 thread, pending = None, None
@@ -89,12 +96,12 @@ async def chat_loop(session: AgentSession, read_line: Callable[[], str], write: 
                 result = await session.resume(thread, value)
             elif cmd == "/file":
                 path, text = _split_file(arg)
-                result = await session.start(text, path, user="chat")
+                result = await session.start(text, path, user="chat", conversation_id=conversation)
             elif line.startswith("/"):
                 write(HELP)
                 continue
             else:
-                result = await session.start(line, user="chat")
+                result = await session.start(line, user="chat", conversation_id=conversation)
         except UsageError as e:
             write(str(e))
             continue
@@ -109,6 +116,7 @@ async def chat_loop(session: AgentSession, read_line: Callable[[], str], write: 
             thread, pending = None, None
             continue
         thread, pending = (result.thread_id, result.pending) if result.pending else (None, None)
+        conversation = result.conversation_id or conversation
         for out in _render(result):
             write(out)
 

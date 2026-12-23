@@ -9,6 +9,7 @@ from contextlib import AsyncExitStack
 from pathlib import Path
 
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
+from langgraph.store.sqlite.aio import AsyncSqliteStore
 from langgraph.types import Command
 from pydantic import BaseModel
 
@@ -40,6 +41,10 @@ def ignore_close_errors() -> None:
     loop.set_exception_handler(handler)
 
 
+MEMORY_TURNS = 3  # finished turns of a chat shown to the rewrite step
+MEMORY_CHARS = 600  # per question or reply kept in memory
+
+
 MODEL_REPLY_MESSAGE = ("LLM trả lời không đúng dạng (đã thử lại một lần), nên chưa xử lý được lượt này. "
                        "Gửi lại câu sau ít phút; nếu lặp lại, kiểm tra hạn mức hoặc model trong .env.")
 QUOTA_MESSAGE = ("LLM đã hết lượt gọi (429). Chờ hạn mức làm mới, hoặc đổi OPENAI_BASE_URL/OPENAI_MODEL/"
@@ -57,12 +62,24 @@ class UsageError(Exception):
 
 class TurnResult(BaseModel):
     thread_id: str
+    conversation_id: str | None = None
+    understood: str | None = None  # the follow-up as the agent rewrote it, when it differs from what was typed
     reply: str | None
     pending: dict | None
     outcome: str | None
     tools_used: list[str] = []
     ms: int
     trace_url: str | None = None
+
+
+def _check_conversation(conversation_id: str | None) -> str | None:
+    """Ids are made here (uuid4) and only echoed back by clients: anything else is refused."""
+    if conversation_id is None:
+        return None
+    try:
+        return str(uuid.UUID(conversation_id))
+    except ValueError:
+        raise UsageError("conversation_id không hợp lệ.") from None
 
 
 def _check_suffix(suffix: str) -> None:
@@ -171,6 +188,9 @@ class AgentSession:
         s.checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
         try:
             saver = await self._stack.enter_async_context(AsyncSqliteSaver.from_conn_string(str(s.checkpoint_path)))
+            # chat memory: last finished turns per conversation, in the same file as the checkpoints
+            self.store = await self._stack.enter_async_context(AsyncSqliteStore.from_conn_string(str(s.checkpoint_path)))
+            await self.store.setup()
             tools = self.tools = await open_tools(self._stack, self.servers, s)
             if self.brain is None:
                 from agent.brain import OpenAIBrain  # LLM client only when actually used
@@ -191,8 +211,10 @@ class AgentSession:
         await self._stack.aclose()
 
     async def start(self, text: str, file: Path | None = None, user: str = "cli", *,
-                    upload: tuple[bytes, str] | None = None) -> TurnResult:
-        """upload=(data, suffix): a file that arrived as bytes (web API) instead of a path."""
+                    upload: tuple[bytes, str] | None = None, conversation_id: str | None = None) -> TurnResult:
+        """upload=(data, suffix): a file that arrived as bytes (web API) instead of a path.
+        conversation_id: the chat this turn continues (from an earlier TurnResult); None starts a new chat."""
+        conversation_id = _check_conversation(conversation_id) or str(uuid.uuid4())
         if file is not None and upload is not None:
             raise UsageError("Chỉ gửi một file mỗi lượt.")
         if file is not None:
@@ -204,11 +226,22 @@ class AgentSession:
         thread_id = str(uuid.uuid4())
         # shortcut: name picked before the run (a file means a ledger turn), so an edit without a file is a qa-turn
         name = "ledger-turn" if upload is not None else "qa-turn"
-        payload = {"thread_id": thread_id, "user_id": user, "text": text, "file_uri": file_uri}
-        return await self._run(payload, thread_id, name, user)
+        payload = {"thread_id": thread_id, "user_id": user, "text": text, "file_uri": file_uri,
+                   "conversation_id": conversation_id, "history": await self.recent_turns(conversation_id)}
+        return await self._run(payload, thread_id, name, user, conversation_id)
 
     async def resume(self, thread_id: str, value: dict, user: str = "cli") -> TurnResult:
-        return await self._run(Command(resume=value), thread_id, "ledger-resume", user)
+        snap = await self.app.aget_state({"configurable": {"thread_id": thread_id}})
+        conversation_id = snap.values.get("conversation_id") if snap.values else None
+        return await self._run(Command(resume=value), thread_id, "ledger-resume", user, conversation_id)
+
+    async def recent_turns(self, conversation_id: str) -> list[dict]:
+        item = await self.store.aget(("chat", conversation_id), "recent")
+        return item.value["turns"] if item else []
+
+    async def _remember(self, conversation_id: str, question: str, reply: str) -> None:
+        turns = await self.recent_turns(conversation_id) + [{"q": question[:MEMORY_CHARS], "a": reply[:MEMORY_CHARS]}]
+        await self.store.aput(("chat", conversation_id), "recent", {"turns": turns[-MEMORY_TURNS:]})
 
     async def read_tool(self, name: str, args: dict):
         """Read-only ledger tools for the web page (ledger tab, category picker)."""
@@ -223,8 +256,9 @@ class AgentSession:
             raise UsageError(f"Không có lượt {thread_id}.")
         return snap.interrupts[0].value if snap.interrupts else None
 
-    async def _run(self, payload, thread_id: str, trace_name: str, user: str) -> TurnResult:
-        """One graph run = one Langfuse trace; resumes share the thread's session."""
+    async def _run(self, payload, thread_id: str, trace_name: str, user: str,
+                   conversation_id: str | None) -> TurnResult:
+        """One graph run = one Langfuse trace; the turns of one chat share a Langfuse session."""
         cfg = {"configurable": {"thread_id": thread_id}}
         t0, trace_url = time.perf_counter(), None
         if self.tracer is None:
@@ -234,13 +268,19 @@ class AgentSession:
             from langfuse.langchain import CallbackHandler
 
             handler = CallbackHandler()
-            with propagate_attributes(trace_name=trace_name, session_id=thread_id, user_id=user, tags=[self.tag]):
+            with propagate_attributes(trace_name=trace_name, session_id=conversation_id or thread_id, user_id=user,
+                                      tags=[self.tag]):
                 out = await self.app.ainvoke(payload, {**cfg, "callbacks": [handler], "run_name": trace_name})
             self.tracer.flush()  # short-lived processes: send before exit
             if handler.last_trace_id:
                 trace_url = self.tracer.get_trace_url(trace_id=handler.last_trace_id)
         intr = out.get("__interrupt__")
-        return TurnResult(thread_id=thread_id, reply=None if intr else out.get("reply"),
+        asked, text = out.get("asked"), out.get("text")
+        if conversation_id and not intr and out.get("reply"):  # a turn waiting for review is not remembered yet
+            await self._remember(conversation_id, text or "", out["reply"])
+        return TurnResult(thread_id=thread_id, conversation_id=conversation_id,
+                          understood=text if asked and text != asked else None,
+                          reply=None if intr else out.get("reply"),
                           pending=intr[0].value if intr else None, outcome=out.get("outcome"),
                           tools_used=out.get("tools_used") or [], ms=int((time.perf_counter() - t0) * 1000),
                           trace_url=trace_url)

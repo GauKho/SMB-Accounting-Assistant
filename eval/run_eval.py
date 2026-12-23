@@ -6,6 +6,7 @@
     python -m eval.run_eval e2e [--n-xml 50 --n-pdf 50]                        # real LLM (phase 4b)
     python -m eval.run_eval qa [--questions A.jsonl B.jsonl] [--repeats K]      # real LLM: answers to E1 questions
     python -m eval.run_eval route [--questions ...] [--repeats K]              # real LLM: parse_intent routing only
+    python -m eval.run_eval followup [--repeats K]                              # real LLM: chat memory rewrite + routing
 
 Prints Markdown tables and writes eval/results/<sub>-<YYYYMMDD-HHMM>.json.
 """
@@ -21,6 +22,7 @@ from pathlib import Path
 
 from config import Settings
 from eval.e2e import build_samples, run_e2e, summarize_e2e
+from eval.followup import run_followup_eval, summarize_followup
 
 from eval.invoices import COMPARED_FIELDS, GATE_MODES, run_invoices, summarize_invoices
 from eval.rag import RANK_MODES, run_rag, summarize_rag
@@ -99,6 +101,11 @@ def _route_tables(summary: dict) -> str:
                    for g, v in summary.items()])
 
 
+def _followup_tables(summary: dict) -> str:
+    keys = ("n", "ok", "intent_ok", "period_ok", "must_ok", "must_not_ok", "k", "pass_all_k", "errors")
+    return _table(["kind", *keys], [[g, *(v[k] for k in keys)] for g, v in summary.items()])
+
+
 def _e2e_tables(summary: dict) -> str:
     keys = ("n", "clean", "intent_ok", "task_success", "silent_error", "review_rate", "category_acc", "errors",
             "ms_mean", "ms_p95")
@@ -173,6 +180,24 @@ async def _run_route(args) -> tuple[list[dict], str | None]:
     return records, None
 
 
+async def _run_followup(args) -> tuple[list[dict], str | None]:
+    s = Settings()
+    s.database_path, s.checkpoint_path = args.db, args.out_dir / "checkpoints_eval_followup.db"
+    cases = [json.loads(l) for l in args.questions.read_text(encoding="utf-8").splitlines() if l.strip()]
+    records = []
+    partial = _appender(args.out_dir / f"followup-{datetime.now():%Y%m%d-%H%M}.partial.jsonl")
+    async with open_session(s, ["ledger"]) as session:
+        for rep in range(args.repeats):
+            def on_record(rec, rep=rep):
+                rec["rep"] = rep
+                partial(rec)
+            got, stopped = await run_followup_eval(session.brain, cases, date.today(), on_record=on_record)
+            records += got
+            if stopped:
+                return records, stopped
+    return records, None
+
+
 async def _run_e2e(args) -> tuple[list[dict], str | None, Path]:
     run_dir = args.out_dir / f"e2e-{datetime.now():%Y%m%d-%H%M}"
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -193,7 +218,7 @@ def _sql_modes(value: str) -> list[str]:
     return modes
 
 
-LLM_SUBS = frozenset({"sql", "e2e", "qa", "route"})  # invoices --images uses a local VLM, not the LLM
+LLM_SUBS = frozenset({"sql", "e2e", "qa", "route", "followup"})  # invoices --images uses a local VLM, not the LLM
 
 
 def _write(out_dir: Path, sub: str, summary: dict, records: list[dict]) -> Path:
@@ -250,6 +275,11 @@ def build_parser() -> argparse.ArgumentParser:
         Path("eval/sql_questions.holdout2.jsonl")])
     ro.add_argument("--repeats", type=int, default=1, help="runs per question, for pass^k")
     ro.add_argument("--out-dir", type=Path, default=argparse.SUPPRESS)
+    fu = sub.add_parser("followup", help="chat memory: follow-up rewritten from earlier turns, then routed (LLM)")
+    fu.add_argument("--db", type=Path, default=Path("data/ledger_demo.db"))
+    fu.add_argument("--questions", type=Path, default=Path("eval/followup_questions.jsonl"))
+    fu.add_argument("--repeats", type=int, default=1, help="runs per case, for pass^k")
+    fu.add_argument("--out-dir", type=Path, default=argparse.SUPPRESS)
     ee = sub.add_parser("e2e", help="posting turns through the real agent (LLM) on a temporary ledger")
     ee.add_argument("--src", type=Path, default=Path("data/synth_invoices"))
     ee.add_argument("--n-xml", type=int, default=50)
@@ -287,6 +317,10 @@ def main(argv: list[str] | None = None) -> int:
         records, stopped = asyncio.run(_run_route(args))
         summary = {**summarize_route(records), "stopped": stopped}
         print(_route_tables({k: v for k, v in summary.items() if k != "stopped"}))
+    elif args.sub == "followup":
+        records, stopped = asyncio.run(_run_followup(args))
+        summary = {**summarize_followup(records), "stopped": stopped}
+        print(_followup_tables({k: v for k, v in summary.items() if k != "stopped"}))
     elif args.sub == "qa" and args.rescore:
         questions = [json.loads(l) for f in args.questions for l in f.read_text(encoding="utf-8").splitlines()
                      if l.strip()]

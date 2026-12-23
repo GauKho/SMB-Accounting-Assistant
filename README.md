@@ -175,7 +175,7 @@ Open http://127.0.0.1:8501. The title shows `· sổ demo` when the backend runs
 | Answer a follow-up question | When the agent asks back (e.g. which entry), type the answer in the box |
 | See the ledger | Tab **Sổ**: 50 latest entries, newest first; **Làm mới** reloads |
 
-Under each reply: the tools the agent called, the time, and a Langfuse trace link when tracing is on. Chat history lives in the browser tab only (lost on reload); entries stay in the ledger.
+Under each reply: the tools the agent called, the time, and a Langfuse trace link when tracing is on. The chat lives in the browser tab (a reload starts a new one); the agent remembers its last 3 turns ([Chat memory](#chat-memory)); entries stay in the ledger.
 
 **Stop:** Ctrl+C in both terminals.
 
@@ -278,6 +278,7 @@ $env:DEMO_ACCESS_CODE="<code>"; $env:SAMPLES_DIR="dist/hf_space/samples"; $env:G
 | `/edit KEY=VALUE ...` | fix fields before approving, e.g. `/edit invoice_date=2026-11-25 category=van_phong_pham` |
 | `/reject` | drop the pending invoice |
 | `/huy` | cancel the pending turn |
+| `/moi` | start a new chat: forget the earlier questions ([Chat memory](#chat-memory)) |
 | `/thoat` | quit |
 
 Plain messages (no `/`) go through `parse_intent` and are routed by intent:
@@ -292,6 +293,17 @@ Plain messages (no `/`) go through `parse_intent` and are routed by intent:
 | `huy_thao_tac`, `ngoai_pham_vi` (cancel, out of scope) | "thôi", "thời tiết hôm nay" | short reply |
 
 Each answer prints its duration and a trace link (when Langfuse is on).
+
+### Chat memory
+
+The agent remembers the last 3 finished turns of a chat, so a follow-up can lean on them: "Tháng 5 chi bao nhiêu cho văn phòng phẩm?" then "còn tháng 6 thì sao?".
+
+- Every turn still runs on its own graph thread (`thread_id`, for resuming a review). A chat has a `conversation_id`, made by the server and returned with each reply; the client sends it back with the next turn. Without it, a turn starts a new chat.
+- The last turns (question as understood, reply; 600 characters each) are kept in a LangGraph `AsyncSqliteStore`, in the checkpoint file, under `("chat", conversation_id)`. A turn waiting for review is stored only once it finishes.
+- When a chat has earlier turns, `parse_intent` first asks the LLM to rewrite the new message as a question that stands alone (`agent/prompts/condense.md`), then routes that question as before; every later step sees only the rewritten question. A turn with a file is not rewritten, nor is the text again after a clarify question. A chat with no earlier turns makes no extra call, so earlier evals are unchanged.
+- The rewritten question is shown under the reply ("hiểu là: ..."), so a wrong reading is visible. Earlier turns go into the prompt fenced as data.
+- Terminal chat: one chat per session, `/moi` starts a new one. Web page: the chat lives in the browser tab; **Cuộc trò chuyện mới** starts a new one, a reload too. Langfuse groups the traces of one chat in one session. `demo_gradio.py` and `agent.cli` send no `conversation_id`: one turn, no memory.
+- Measured by `eval.run_eval followup` (20 follow-ups, see [Evaluation](#evaluation)).
 
 ## MCP server tools
 
@@ -341,7 +353,7 @@ Each server is a FastMCP stdio process; the agent opens all three at start-up an
 | Group | Includes | Repeatable? | How to read the numbers |
 |---|---|---|---|
 | **No LLM** | `eval.run_eval invoices`, `eval.run_eval rag` (E1), `scripts.check_rag` | Yes: the same input always gives the same result, one run is enough | Quality of one component (invoice readers, rule checks, retriever), not of the final answer |
-| **LLM through the API** (`LLM_MODEL`) | `eval.run_eval sql` (E3), `eval.run_eval e2e`, `eval.run_eval qa`, `eval.run_eval route`, `scripts.smoke.smoke_qa` | No: a reasoning model still varies at `temperature=0` | One run is one sample (30 questions can move by 3–4); run `--repeats 3` and read the mean, pass^k (right every time) and pass@k (right at least once) |
+| **LLM through the API** (`LLM_MODEL`) | `eval.run_eval sql` (E3), `eval.run_eval e2e`, `eval.run_eval qa`, `eval.run_eval route`, `eval.run_eval followup`, `scripts.smoke.smoke_qa` | No: a reasoning model still varies at `temperature=0` | One run is one sample (30 questions can move by 3–4); run `--repeats 3` and read the mean, pass^k (right every time) and pass@k (right at least once) |
 | **Local models** (photo VLM, ASR, OCR) | `tests/test_vlm_it.py`, `eval.run_eval invoices --images`, `scripts/measure_wer.py`, `scripts/compare_ocr.py` | Nearly, but depends on GPU and model version | Photo or speech reading quality, separate from the LLM |
 
 For regulation questions the LLM steps in at three points E1 does not measure: routing (does `parse_intent` send the question to `hoi_quy_dinh`), writing the query sent to `search_rules` (and how many calls), and writing the answer (which articles it cites). E1 feeds the original question straight to the retriever, so E1 is retriever quality with a good query; `eval.run_eval qa` measures what the agent really does. Compare `qa`'s `retr_recall` (the agent's own queries) with E1 (the original question) to see whether the LLM helps or hurts retrieval, and `retr_recall` with `cite_recall` to see what the answer drops from what it found.
@@ -411,6 +423,7 @@ $env:LOG_STDERR_LEVEL="WARNING"
 .\.venv\Scripts\python -m eval.run_eval sql --questions eval/sql_questions.holdout.jsonl --repeats 3   # 3 runs per question: pass^k, pass@k
 .\.venv\Scripts\python -m eval.run_eval qa --repeats 3   # answers to the 81 E1 regulation questions: citations, grounding, refusal
 .\.venv\Scripts\python -m eval.run_eval route --repeats 3   # routing only, on regulation and ledger questions
+.\.venv\Scripts\python -m eval.run_eval followup --repeats 3   # chat memory: 20 follow-ups rewritten, then routed
 ```
 
 A second held-out set, `eval/sql_questions.holdout2.jsonl` (30 questions), was kept sealed until the self-consistency run below, its first use; it is no longer unseen.

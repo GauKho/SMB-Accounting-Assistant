@@ -39,7 +39,10 @@ class ParsedCommand(BaseModel):
 class AgentState(BaseModel):
     thread_id: str
     user_id: str = "cli"
+    conversation_id: str | None = None  # chat this turn belongs to (memory key); one thread per turn
+    history: list[dict] = Field(default_factory=list)  # last finished turns of the chat: {"q": ..., "a": ...}
     text: str | None = None
+    asked: str | None = None  # the user's own words when parse_intent rewrote a follow-up into `text`
     file_uri: str | None = None
     command: ParsedCommand | None = None
     periods: list[DateRange] = Field(default_factory=list)  # computed by code from slots.period_texts
@@ -94,6 +97,8 @@ class ToolCaller(Protocol):
 
 
 class Brain(Protocol):
+    async def condense(self, history: list[dict], text: str) -> str: ...
+
     async def parse_intent(self, text: str) -> ParsedCommand: ...
 
     async def classify(self, invoice: Invoice, categories: list[str]) -> CategoryPick: ...
