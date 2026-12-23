@@ -42,7 +42,7 @@ Phạm vi và nguồn gốc thiết kế: proposal [`Proposal Trợ lý kế to�
 | Đọc hóa đơn, 200 hóa đơn giả lập | 8/8 trường đúng trên 200/200 XML và 200/200 PDF; 9 luật có precision và recall 1,0 |
 | Ghi sổ từ đầu đến cuối, 100 hóa đơn qua agent thật | 100% hoàn thành, 0 hóa đơn bị ghi sai mà không qua duyệt, danh mục đúng 98% |
 | Tìm quy định (hybrid + reranker), 43 câu một Điều | Điều đúng đứng đầu 95%, nằm trong top 5 100%; từ chối 8/8 câu ngoài phạm vi |
-| Trả lời quy định, bộ câu kiểm riêng 41 câu × 3 lần | trích đúng Điều và không trích Điều ngoài kết quả: 96% câu một Điều, 78% câu liên văn bản, 100% câu theo ngày |
+| Trả lời quy định, bộ câu kiểm riêng 41 câu × 3 lần | trích đúng Điều và không trích Điều ngoài kết quả: 98% câu một Điều, 75% câu liên văn bản, 89% câu theo ngày; từ chối 88% câu ngoài phạm vi |
 | Câu hỏi sổ tự do, bộ 30 câu chưa thấy × 3 lần | kết quả khớp 78% khi bỏ phiếu 3 bản SQL (69% nếu không); đúng cả 3 lần 60% (47%) |
 | Chọn nhánh xử lý, 191 câu × 3 lần | câu quy định 100%, câu hỏi sổ 98% |
 
@@ -676,6 +676,25 @@ Các lượt trượt lẻ còn lại phần lớn là trích một Điều khô
   - Code (`strip_chunk_ids`) xóa chunk_id còn lọt vào câu trả lời trước khi kiểm số liệu và gửi cho người dùng. Bước này xử lý được 45 câu trả lời có chunk_id của hai lần đo.
   - Bộ chấm không tính là trích dẫn văn bản được nêu là đã hết hiệu lực ("Thông tư 32/2025/TT-BTC đã hết hiệu lực"), cũng như danh sách dưới dòng "… hết hiệu lực thi hành:". Chấm lại thì chỉ 5 lượt của lần đo `1459` chuyển sang đúng (n01, n02, n04, q14 ×2), các file cũ không đổi.
 - b07 sai cả 3 lượt vì model trích khoản 6 Điều 25 NĐ 254 thay cho Điều 29; cần đọc văn bản trước khi quyết định có thêm Điều thay thế hay không.
+
+**Đo lại sau khi sửa prompt, `strip_chunk_ids` và bộ chấm (22/12/2026, 3 lần mỗi câu).** Kết quả lưu ở `eval/baselines/qa-holdout-20261222-2245.json` và `eval/baselines/qa-20261223-0126.json`. Trước khi so, hai file cũ `1250` và `1459` được chấm lại bằng bộ chấm hiện tại; số của chúng không đổi.
+
+| Bộ câu | Loại | ok trước → sau | pass^k trước → sau | Trích dẫn có căn cứ (sau) |
+|---|---|---|---|---|
+| kiểm riêng (so với `1250`) | a | 96% → 98% | 89% → 94% | 100% |
+| | b | 78% → 75% | 75% → 50% | 97% |
+| | ngay | 100% → 89% | 100% → 67% | 94% |
+| | d | 88% → 88% | 88% → 88% | – |
+| chính (so với `1459`) | a | 90% → 92% | 81% → 86% | 97% |
+| | b | 79% → 76% | 75% → 67% | 97% |
+| | ngay | 88% → 94% | 83% → 83% | 97% |
+| | d | 100% → 100% | 100% → 100% | – |
+
+- Không lượt nào lỗi khi chạy (lần `1459` có 8 lượt `LLM_UNAVAILABLE`), nên pass^k của bộ câu chính giờ tính trên đủ 3 lượt. Tính chung hai bộ, khoảng 89% lượt trả lời đúng.
+- Cảnh báo sai "⚠ Số liệu …" gần như hết: `warn:UNSOURCED_NUMBER` từ 15 xuống 1 lượt (bộ kiểm riêng) và từ 38 xuống 0 (bộ chính). Không câu trả lời nào còn chunk_id. Vì `strip_chunk_ids` chạy trước khi câu trả lời được lưu, tác dụng riêng của việc sửa prompt chưa đo được.
+- Câu hỏi quy định vẫn luôn vào đúng nhánh và luôn gọi `search_rules`.
+- Câu sai cả 3 lượt: hb01 và hd06 (bộ kiểm riêng, như trước); q37, q41, q50, b04, b11, b12 (bộ chính).
+- Loại b trên bộ kiểm riêng kém ổn định hơn: pass^k từ 75% xuống 50% trong khi ok gần như giữ nguyên (78% → 75%); hb05, hb07, hb08, hb11, hb12 chỉ đúng 1–2/3 lượt. Bộ kiểm riêng đã được dùng để sửa h02 và h12, nên không còn là phép kiểm độc lập hoàn toàn.
 
 - Luật mới được viết từ chính lỗi của bộ câu này và chưa có bộ câu quy định riêng để kiểm, nên 100% là mức lạc quan. Ví dụ trong prompt ("xuất nhầm hóa đơn cho khách", "bán cho khách lẻ", "chữ ký số của người bán", "làm mất hóa đơn đầu vào") không trùng chủ đề câu nào trong các bộ eval.
 

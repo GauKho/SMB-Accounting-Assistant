@@ -42,7 +42,7 @@ Scope and design source: the project proposal [`Proposal Trợ lý kế toán SM
 | Invoice extraction, 200 synthetic invoices | 8/8 fields right on 200/200 XML and 200/200 PDF; the 9 rules have precision and recall 1.0 |
 | Posting end to end, 100 invoices through the real agent | 100% task success, 0 invoices written wrong without review, category right 98% |
 | Legal retrieval (reranked hybrid), 43 single-article questions | right article first 95%, in the top 5 100%; 8/8 out-of-scope questions refused |
-| Legal answers, held-out set of 41 questions × 3 runs | answer cites the right article and nothing unretrieved: 96% single-article, 78% cross-document, 100% date questions |
+| Legal answers, held-out set of 41 questions × 3 runs | answer cites the right article and nothing unretrieved: 98% single-article, 75% cross-document, 89% date questions; 88% of out-of-scope questions refused |
 | Free-form ledger questions, unseen set of 30 × 3 runs | result matches 78% with 3-draft voting (69% without); right in all 3 runs 60% (47%) |
 | Intent routing, 191 questions × 3 runs | regulation questions 100%, ledger questions 98% |
 
@@ -676,6 +676,25 @@ Effects (not yet measured with the LLM):
   - Code (`strip_chunk_ids`) removes chunk_ids left in the answer before the number check and before the user sees it. It handles the 45 answers with chunk_ids in the two runs.
   - The scorer does not count as cited a document named as ended ("Thông tư 32/2025/TT-BTC đã hết hiệu lực"), nor a list under "… hết hiệu lực thi hành:". Rescoring turns only 5 runs of `1459` from failed to right (n01, n02, n04, q14 ×2); older files do not change.
 - b07 fails all 3 runs: the model cites khoản 6 Điều 25 NĐ 254 instead of Điều 29. The text needs reading before deciding whether to add an alternative.
+
+**Measured after the prompt, `strip_chunk_ids` and scorer fixes (2026-12-22, 3 runs per question).** Results are in `eval/baselines/qa-holdout-20261222-2245.json` and `eval/baselines/qa-20261223-0126.json`. The earlier files `1250` and `1459` were scored again with today's scorer before comparing; their numbers do not change.
+
+| Set | Type | ok before → after | pass^k before → after | grounded after |
+|---|---|---|---|---|
+| holdout (against `1250`) | a | 96% → 98% | 89% → 94% | 100% |
+| | b | 78% → 75% | 75% → 50% | 97% |
+| | ngay | 100% → 89% | 100% → 67% | 94% |
+| | d | 88% → 88% | 88% → 88% | – |
+| main (against `1459`) | a | 90% → 92% | 81% → 86% | 97% |
+| | b | 79% → 76% | 75% → 67% | 97% |
+| | ngay | 88% → 94% | 83% → 83% | 97% |
+| | d | 100% → 100% | 100% → 100% | – |
+
+- No run failed with an error (`1459` had 8 `LLM_UNAVAILABLE`), so pass^k on the main set now covers all 3 runs. Across both sets about 89% of the runs are right.
+- False "⚠ Số liệu …" warnings almost disappear: `warn:UNSOURCED_NUMBER` 15 → 1 runs (holdout) and 38 → 0 (main). No reply shows a chunk_id. Since `strip_chunk_ids` runs before the reply is stored, the prompt change alone is not measured.
+- Regulation questions are still always routed to the regulation branch and always call `search_rules`.
+- Fails left in all 3 runs: hb01 and hd06 (holdout, as before); q37, q41, q50, b04, b11, b12 (main).
+- Type b on the holdout is less stable: pass^k 75% → 50% while ok barely moves (78% → 75%); hb05, hb07, hb08, hb11 and hb12 are right in only 1–2 of 3 runs. The holdout was already used to fix h02 and h12, so it is no longer a fully independent check.
 
 - The new rules come from this set's own failures and there is no separate regulation set to check them, so 100% is optimistic. The prompt examples ("xuất nhầm hóa đơn cho khách", "bán cho khách lẻ", "chữ ký số của người bán", "làm mất hóa đơn đầu vào") share no topic with any eval question.
 
