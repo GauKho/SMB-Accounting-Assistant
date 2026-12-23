@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Awaitable, Literal, Protocol
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationInfo, field_validator
 
 from core.periods import DateRange
 from core.schemas import CategoryPick, CheckResult, Invoice
@@ -27,6 +27,14 @@ class ParsedCommand(BaseModel):
     confidence: float = 0.0
     ambiguous: bool = False
 
+    @field_validator("slots", "patch", mode="before")
+    @classmethod
+    def _null_text(cls, v, info: ValidationInfo):
+        """Some models send the text "None"/"null" for an empty object: read it as empty."""
+        if v is None or isinstance(v, str) and v.strip().lower() in ("", "none", "null"):
+            return {} if info.field_name == "slots" else None
+        return v
+
 
 class AgentState(BaseModel):
     thread_id: str
@@ -37,6 +45,9 @@ class AgentState(BaseModel):
     periods: list[DateRange] = Field(default_factory=list)  # computed by code from slots.period_texts
     unknown_period: str | None = None  # a phrase normalize_period could not read
     tools_used: list[str] = Field(default_factory=list)  # read tools qa_agent called
+    rule_queries: list[str] = Field(default_factory=list)  # search_rules queries qa_agent wrote
+    rule_hits: list[dict] = Field(default_factory=list)  # {van_ban, dieu, khoan} search_rules returned
+    rule_sources: list[str] = Field(default_factory=list)  # chunk_ids qa_agent named as its sources
     invoice: Invoice | None = None
     category: CategoryPick | None = None
     checks: list[CheckResult] = Field(default_factory=list)
@@ -53,6 +64,8 @@ class AgentState(BaseModel):
     sql: str | None = None  # truy_van_tu_do: last SELECT gen_sql wrote
     sql_explain: str | None = None
     sql_attempts: int = 0
+    sql_drafts: list[dict] = Field(default_factory=list)  # all drafts of the last try when sql_samples > 1
+    sql_votes: int | None = None  # drafts whose result matched the chosen one (out of len(sql_drafts))
     report: dict | None = None  # run_report output, or {"error_code", "error"}
 
 

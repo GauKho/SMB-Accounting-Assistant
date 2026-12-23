@@ -70,6 +70,7 @@ def read_source_text(path: Path) -> str:
 # Official file names such as "123_2020_ND-CP_445980" carry the document number.
 _DOC_NUMBER_RE = re.compile(r"^(\d+)_(\d{4})_(ND|TT|QD)-([A-Z]+)", re.IGNORECASE)
 _DOC_TYPES = {"ND": ("Nghị định", "NĐ"), "TT": ("Thông tư", "TT"), "QD": ("Quyết định", "QĐ")}
+_QH_NUMBER_RE = re.compile(r"^(\d+)_(\d{4})_(QH\d+)", re.IGNORECASE)
 # A first line that is only the document type ("NGHỊ ĐỊNH") is not a usable name.
 _BARE_DOC_TYPES = {"NGHỊ ĐỊNH", "THÔNG TƯ", "QUYẾT ĐỊNH", "LUẬT"}
 
@@ -86,6 +87,15 @@ def derive_source_and_van_ban(path: Path, text: str) -> tuple[str, str]:
 
     # Only the leading title lines; do not scan past legal structure.
     lines = [line.strip() for line in normalize_text(text).splitlines() if line.strip()]
+
+    # "108_2025_QH15_...": a law ("LUẬT" / "QUẢN LÝ THUẾ") or a resolution of the National Assembly.
+    qh = _QH_NUMBER_RE.match(source)
+    if qh and lines:
+        number = f"{qh[1]}/{qh[2]}/{qh[3].upper()}"
+        if lines[0].upper() == "LUẬT" and len(lines) > 1:
+            return source, f"Luật {lines[1][:1]}{lines[1][1:].lower()} số {number}"
+        if lines[0].upper() == "NGHỊ QUYẾT":
+            return source, f"Nghị quyết {number}"
     if not lines:
         return source, source
     # Support simple Markdown headings for .md regulation files.

@@ -217,6 +217,15 @@ async def test_same_invoice_different_file_is_duplicate(env):
     assert out["duplicate_of"] == 1 and tools.count("add_entry") == 1
 
 
+async def test_edit_that_fills_tax_id_finds_duplicate(env):
+    app, tools, _ = env([GHI, GHI], settings=_settings(**HIGH_LIMIT))
+    await _start(app, tools.add_file("valid.xml"), tid="a")
+    out, cfg = await _start(app, tools.add_file("missing_tax_id.xml"), tid="b")  # same symbol/number, no seller MST
+    assert _pending(out)["type"] == "review"
+    out = await app.ainvoke(Command(resume={"action": "edit", "fields": {"seller_tax_id": "0101234567"}}), cfg)
+    assert out["duplicate_of"] == 1 and tools.count("add_entry") == 1
+
+
 async def test_classify_outside_list_forces_review(env):
     app, tools, _ = env([GHI], category="ghi_vao_muc_bi_mat", conf=0.99, settings=_settings(**HIGH_LIMIT))
     out, _ = await _start(app, tools.add_file("valid.xml"))

@@ -2,11 +2,16 @@
 
     .\\.venv\\Scripts\\python api.py [--demo]
     .\\.venv\\Scripts\\streamlit run demo_ui.py        # API_URL, default http://127.0.0.1:8000
+
+Public demo (deploy/hf_space): DEMO_ACCESS_CODE asks for a code first, SAMPLES_DIR offers sample invoices
+to download, ACCEPT_IMAGES=0 hides photo upload (no GPU to read photos).
 """
 
 from __future__ import annotations
 
+import hmac
 import os
+from pathlib import Path
 
 import requests
 
@@ -15,6 +20,9 @@ DEFAULT_FILE_TEXT = "ghi hóa đơn này"
 LABELS = {"approve": "Duyệt", "edit": "Lưu bản sửa", "reject": "Từ chối"}
 MONEY_COLUMNS = ("subtotal", "vat_amount", "total_amount")
 TIMEOUT_S = 600  # a turn may load the image model or wait on the LLM
+ACCESS_CODE = os.environ.get("DEMO_ACCESS_CODE", "")
+SAMPLES_DIR = os.environ.get("SAMPLES_DIR", "")
+UPLOAD_TYPES = ["xml", "pdf"] + (["jpg", "jpeg", "png"] if os.environ.get("ACCEPT_IMAGES", "1") == "1" else [])
 
 
 def fmt_vnd(value: int | None) -> str:
@@ -36,6 +44,10 @@ def changed_fields(proposal: dict, form: dict[str, str], category_before: str | 
     return out
 
 
+def code_ok(entered: str, expected: str) -> bool:
+    return not expected or hmac.compare_digest(entered.strip().encode(), expected.encode())
+
+
 def meta_line(r: dict) -> str:
     parts = list(r.get("tools_used") or [])
     parts.append(f"{r['ms'] / 1000:.1f}".replace(".", ",") + " s")
@@ -53,6 +65,19 @@ def main() -> None:
     ss.setdefault("pending", None)
     ss.setdefault("thread_id", None)
     ss.setdefault("error", None)
+    if not ss.get("authed"):
+        if not ACCESS_CODE:
+            ss.authed = True
+        else:
+            st.title("Trợ lý kế toán · bản demo")
+            entered = st.text_input("Mã truy cập", type="password")
+            if not entered:
+                st.stop()
+            if not code_ok(entered, ACCESS_CODE):
+                st.error("Mã truy cập không đúng.")
+                st.stop()
+            ss.authed = True
+            st.rerun()
 
     def call(method: str, path: str, **kw) -> dict | None:
         try:
@@ -109,7 +134,9 @@ def main() -> None:
                 take(call("POST", "/resume", json={"thread_id": ss.thread_id, "answer": {"text": answer}}))
                 st.rerun()
         else:
-            upload = st.file_uploader("Hóa đơn (xml, pdf, jpg, png)", type=["xml", "pdf", "jpg", "jpeg", "png"])
+            if SAMPLES_DIR:
+                _samples(st, Path(SAMPLES_DIR))
+            upload = st.file_uploader(f"Hóa đơn ({', '.join(UPLOAD_TYPES)})", type=UPLOAD_TYPES)
             text = st.chat_input("Gõ câu hỏi hoặc lệnh...")
             send_file = upload is not None and st.button(f"Gửi {upload.name}")
             if text or send_file:
@@ -130,6 +157,12 @@ def main() -> None:
             rows = [{**e, **{c: fmt_vnd(e.get(c)) for c in MONEY_COLUMNS}} for e in data["entries"]]
             st.caption(f"Tổng {data['total']} bút toán, hiện {len(rows)} mới nhất.")
             st.dataframe(rows, hide_index=True, width="stretch")
+
+
+def _samples(st, folder: Path) -> None:
+    with st.expander("Hóa đơn mẫu để thử (dữ liệu giả, mọi người dùng chung một sổ demo)"):
+        for f in sorted(folder.iterdir()):
+            st.download_button(f.name, f.read_bytes(), file_name=f.name, key=f"sample-{f.name}")
 
 
 def _review_card(st, ss, p: dict, call, take) -> None:

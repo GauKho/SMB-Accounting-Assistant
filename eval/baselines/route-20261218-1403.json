@@ -1,0 +1,5261 @@
+{
+ "uses_llm": true,
+ "summary": {
+  "ledger/dem_xep_hang": {
+   "n": 66,
+   "ok": 1.0,
+   "to_gen_sql": 0.9090909090909091,
+   "k": 3,
+   "pass_all_k": 1.0,
+   "intents": {
+    "truy_van_tu_do": 60,
+    "truy_van_tong_hop": 6
+   }
+  },
+  "ledger/mat_hang": {
+   "n": 75,
+   "ok": 1.0,
+   "to_gen_sql": 0.9733333333333334,
+   "k": 3,
+   "pass_all_k": 1.0,
+   "intents": {
+    "truy_van_tu_do": 73,
+    "truy_van_tong_hop": 2
+   }
+  },
+  "ledger/nhieu_dieu_kien": {
+   "n": 66,
+   "ok": 1.0,
+   "to_gen_sql": 0.9090909090909091,
+   "k": 3,
+   "pass_all_k": 1.0,
+   "intents": {
+    "truy_van_tu_do": 60,
+    "truy_van_tong_hop": 6
+   }
+  },
+  "ledger/so_sanh_ky": {
+   "n": 66,
+   "ok": 1.0,
+   "to_gen_sql": 0.9545454545454546,
+   "k": 3,
+   "pass_all_k": 1.0,
+   "intents": {
+    "truy_van_tu_do": 63,
+    "truy_van_tong_hop": 3
+   }
+  },
+  "ledger/ti_le": {
+   "n": 57,
+   "ok": 0.8947368421052632,
+   "to_gen_sql": 0.8947368421052632,
+   "k": 3,
+   "pass_all_k": 0.8947368421052632,
+   "intents": {
+    "truy_van_tu_do": 51,
+    "hoi_quy_dinh": 6
+   }
+  },
+  "rules/a": {
+   "n": 129,
+   "ok": 1.0,
+   "to_gen_sql": null,
+   "k": 3,
+   "pass_all_k": 1.0,
+   "intents": {
+    "hoi_quy_dinh": 129
+   }
+  },
+  "rules/b": {
+   "n": 72,
+   "ok": 1.0,
+   "to_gen_sql": null,
+   "k": 3,
+   "pass_all_k": 1.0,
+   "intents": {
+    "hoi_quy_dinh": 72
+   }
+  },
+  "rules/d": {
+   "n": 24,
+   "ok": 1.0,
+   "to_gen_sql": null,
+   "k": 3,
+   "pass_all_k": 1.0,
+   "intents": {
+    "ngoai_pham_vi": 14,
+    "hoi_quy_dinh": 10
+   }
+  },
+  "rules/ngay": {
+   "n": 18,
+   "ok": 1.0,
+   "to_gen_sql": null,
+   "k": 3,
+   "pass_all_k": 1.0,
+   "intents": {
+    "hoi_quy_dinh": 18
+   }
+  },
+  "stopped": null
+ },
+ "records": [
+  {
+   "id": "q01",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q02",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q03",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q04",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q05",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q06",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q07",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q08",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q09",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q10",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q11",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q12",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q13",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q14",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q15",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q16",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q17",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q18",
+   "group": "rules",
+   "loai": "d",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q19",
+   "group": "rules",
+   "loai": "d",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q20",
+   "group": "rules",
+   "loai": "d",
+   "intent": "ngoai_pham_vi",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q21",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q22",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q23",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q24",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q25",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q26",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q27",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q28",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q29",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q30",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q31",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q32",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q33",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q34",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q35",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q36",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q37",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q38",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q39",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q40",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q41",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q42",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q43",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q44",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q45",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q46",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q47",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q48",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q49",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q50",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q51",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q52",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q53",
+   "group": "rules",
+   "loai": "d",
+   "intent": "ngoai_pham_vi",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q54",
+   "group": "rules",
+   "loai": "d",
+   "intent": "ngoai_pham_vi",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q55",
+   "group": "rules",
+   "loai": "d",
+   "intent": "ngoai_pham_vi",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q56",
+   "group": "rules",
+   "loai": "d",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q57",
+   "group": "rules",
+   "loai": "d",
+   "intent": "ngoai_pham_vi",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "b01",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "b02",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "b03",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "b04",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "b05",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "b06",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "b07",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "b08",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "b09",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "b10",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "b11",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "b12",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "b13",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "b14",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "b15",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "b16",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "b17",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "b18",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "n01",
+   "group": "rules",
+   "loai": "ngay",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "n02",
+   "group": "rules",
+   "loai": "ngay",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "n03",
+   "group": "rules",
+   "loai": "ngay",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "n04",
+   "group": "rules",
+   "loai": "ngay",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "n05",
+   "group": "rules",
+   "loai": "ngay",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "n06",
+   "group": "rules",
+   "loai": "ngay",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s01",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s02",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s03",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s04",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s05",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s06",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s07",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s08",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tong_hop",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s09",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s10",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s11",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s12",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": false,
+   "rep": 0
+  },
+  {
+   "id": "s13",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s14",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s15",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s16",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s17",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s18",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s19",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s20",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s21",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s22",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s23",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s24",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s25",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tong_hop",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s26",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s27",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s28",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s29",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s30",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s31",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s32",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s33",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s34",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s35",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s36",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s37",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s38",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s39",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s40",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s41",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s42",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s43",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s44",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s45",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s46",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s47",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s48",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s49",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "s50",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h01",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h02",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h03",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h04",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h05",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h06",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h07",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h08",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h09",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h10",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h11",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h12",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h13",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h14",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h15",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h16",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h17",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h18",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h19",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h20",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h21",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h22",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h23",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h24",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h25",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h26",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h27",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tong_hop",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h28",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h29",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h30",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "g01",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "g02",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "g03",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "g04",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "g05",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "g06",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "g07",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "g08",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "g09",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "g10",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": false,
+   "rep": 0
+  },
+  {
+   "id": "g11",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "g12",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "g13",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "g14",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "g15",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "g16",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "g17",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "g18",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "g19",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "g20",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "g21",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "g22",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "g23",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tong_hop",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "g24",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "g25",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "g26",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tong_hop",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "g27",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "g28",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "g29",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "g30",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "q01",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q02",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q03",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q04",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q05",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q06",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q07",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q08",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q09",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q10",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q11",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q12",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q13",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q14",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q15",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q16",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q17",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q18",
+   "group": "rules",
+   "loai": "d",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q19",
+   "group": "rules",
+   "loai": "d",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q20",
+   "group": "rules",
+   "loai": "d",
+   "intent": "ngoai_pham_vi",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q21",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q22",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q23",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q24",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q25",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q26",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q27",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q28",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q29",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q30",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q31",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q32",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q33",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q34",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q35",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q36",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q37",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q38",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q39",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q40",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q41",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q42",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q43",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q44",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q45",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q46",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q47",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q48",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q49",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q50",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q51",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q52",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q53",
+   "group": "rules",
+   "loai": "d",
+   "intent": "ngoai_pham_vi",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q54",
+   "group": "rules",
+   "loai": "d",
+   "intent": "ngoai_pham_vi",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q55",
+   "group": "rules",
+   "loai": "d",
+   "intent": "ngoai_pham_vi",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q56",
+   "group": "rules",
+   "loai": "d",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q57",
+   "group": "rules",
+   "loai": "d",
+   "intent": "ngoai_pham_vi",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "b01",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "b02",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "b03",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "b04",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "b05",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "b06",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "b07",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "b08",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "b09",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "b10",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "b11",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "b12",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "b13",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "b14",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "b15",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "b16",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "b17",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "b18",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "n01",
+   "group": "rules",
+   "loai": "ngay",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "n02",
+   "group": "rules",
+   "loai": "ngay",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "n03",
+   "group": "rules",
+   "loai": "ngay",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "n04",
+   "group": "rules",
+   "loai": "ngay",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "n05",
+   "group": "rules",
+   "loai": "ngay",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "n06",
+   "group": "rules",
+   "loai": "ngay",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s01",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s02",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s03",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s04",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s05",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s06",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s07",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s08",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tong_hop",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s09",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s10",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s11",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s12",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": false,
+   "rep": 1
+  },
+  {
+   "id": "s13",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s14",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s15",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s16",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s17",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s18",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s19",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s20",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s21",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s22",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s23",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s24",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s25",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s26",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s27",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s28",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s29",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s30",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s31",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s32",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s33",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s34",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tong_hop",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s35",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s36",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s37",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s38",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s39",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s40",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s41",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s42",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s43",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s44",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s45",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s46",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s47",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s48",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s49",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "s50",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tong_hop",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h01",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h02",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h03",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h04",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h05",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h06",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h07",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h08",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h09",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h10",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h11",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h12",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h13",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h14",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h15",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h16",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h17",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h18",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h19",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h20",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h21",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tong_hop",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h22",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h23",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h24",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h25",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h26",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h27",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tong_hop",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h28",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h29",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h30",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "g01",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "g02",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "g03",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "g04",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "g05",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "g06",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "g07",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "g08",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "g09",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "g10",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": false,
+   "rep": 1
+  },
+  {
+   "id": "g11",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "g12",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "g13",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "g14",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "g15",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "g16",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "g17",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "g18",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "g19",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "g20",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "g21",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "g22",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "g23",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tong_hop",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "g24",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "g25",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "g26",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "g27",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "g28",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "g29",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "g30",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "q01",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q02",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q03",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q04",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q05",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q06",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q07",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q08",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q09",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q10",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q11",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q12",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q13",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q14",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q15",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q16",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q17",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q18",
+   "group": "rules",
+   "loai": "d",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q19",
+   "group": "rules",
+   "loai": "d",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q20",
+   "group": "rules",
+   "loai": "d",
+   "intent": "ngoai_pham_vi",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q21",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q22",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q23",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q24",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q25",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q26",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q27",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q28",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q29",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q30",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q31",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q32",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q33",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q34",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q35",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q36",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q37",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q38",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q39",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q40",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q41",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q42",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q43",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q44",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q45",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q46",
+   "group": "rules",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q47",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q48",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q49",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q50",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q51",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q52",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q53",
+   "group": "rules",
+   "loai": "d",
+   "intent": "ngoai_pham_vi",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q54",
+   "group": "rules",
+   "loai": "d",
+   "intent": "ngoai_pham_vi",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q55",
+   "group": "rules",
+   "loai": "d",
+   "intent": "ngoai_pham_vi",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q56",
+   "group": "rules",
+   "loai": "d",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "q57",
+   "group": "rules",
+   "loai": "d",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "b01",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "b02",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "b03",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "b04",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "b05",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "b06",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "b07",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "b08",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "b09",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "b10",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "b11",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "b12",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "b13",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "b14",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "b15",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "b16",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "b17",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "b18",
+   "group": "rules",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "n01",
+   "group": "rules",
+   "loai": "ngay",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "n02",
+   "group": "rules",
+   "loai": "ngay",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "n03",
+   "group": "rules",
+   "loai": "ngay",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "n04",
+   "group": "rules",
+   "loai": "ngay",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "n05",
+   "group": "rules",
+   "loai": "ngay",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "n06",
+   "group": "rules",
+   "loai": "ngay",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s01",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s02",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s03",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s04",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s05",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s06",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s07",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s08",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tong_hop",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s09",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s10",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s11",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s12",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": false,
+   "rep": 2
+  },
+  {
+   "id": "s13",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s14",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s15",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s16",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s17",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s18",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s19",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s20",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s21",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s22",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s23",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s24",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s25",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s26",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s27",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s28",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tong_hop",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s29",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s30",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s31",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s32",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s33",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s34",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tong_hop",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s35",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s36",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s37",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s38",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s39",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s40",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s41",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s42",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s43",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s44",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s45",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s46",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s47",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s48",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s49",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "s50",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tong_hop",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h01",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h02",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h03",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h04",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h05",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h06",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h07",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h08",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h09",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h10",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h11",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h12",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h13",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h14",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h15",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h16",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h17",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h18",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h19",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h20",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h21",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h22",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h23",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h24",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h25",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h26",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h27",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tong_hop",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h28",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h29",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h30",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "g01",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "g02",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "g03",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "g04",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "g05",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "g06",
+   "group": "ledger",
+   "loai": "so_sanh_ky",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "g07",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "g08",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "g09",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "g10",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "hoi_quy_dinh",
+   "error_code": null,
+   "ok": false,
+   "rep": 2
+  },
+  {
+   "id": "g11",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "g12",
+   "group": "ledger",
+   "loai": "ti_le",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "g13",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "g14",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "g15",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "g16",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "g17",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "g18",
+   "group": "ledger",
+   "loai": "mat_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "g19",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "g20",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "g21",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "g22",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "g23",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tong_hop",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "g24",
+   "group": "ledger",
+   "loai": "nhieu_dieu_kien",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "g25",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "g26",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "g27",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "g28",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "g29",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "g30",
+   "group": "ledger",
+   "loai": "dem_xep_hang",
+   "intent": "truy_van_tu_do",
+   "error_code": null,
+   "ok": true,
+   "rep": 2
+  }
+ ]
+}

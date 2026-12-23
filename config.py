@@ -40,19 +40,22 @@ class Settings(BaseSettings):
     vector_store_dir: Path = Path("data/rag")
     embed_model: str = "BAAI/bge-m3"
     rerank_model: str = "BAAI/bge-reranker-v2-m3"
-    rag_min_score: float = 0.7
+    rag_min_score: float = 0.7  # 0,85 bỏ: trên bộ kiểm riêng từ chối nhầm h17 mà không chặn được câu gần chủ đề (hd06, 0,958)
     rag_max_chunk_chars: int = 1500
 
     # Ledger flow thresholds (Phase 2a)
     conf_min: float = 0.85
     auto_limit_vnd: int = 5_000_000
     intent_min_conf: float = 0.7
+    sql_max_attempts: int = 3  # gen_sql -> run_report tries; 1 = no retry (E3 S0_no_retry)
+    sql_samples: int = 1  # SQL drafts per try, majority vote on their results; 1 = no vote (E3 S2_vote = 3)
     max_clarify: int = 2
     max_edit: int = 3
     line_tolerance_vnd: int = 1
     vat_tolerance_vnd: int = 1
     invoice_max_age_days: int = 365
     max_file_mb: int = 10
+    demo_max_turns_per_day: int = 0  # public demo: cap on /turn calls per day to protect the LLM quota; 0 = no cap
     pdf_max_pages: int = 5
     # MST (10/13 so) hoac so dinh danh 12 so cua cua hang; trong = BUYER_INFO chi xet co/khong
     shop_tax_id: str = ""

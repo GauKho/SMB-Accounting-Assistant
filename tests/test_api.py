@@ -93,6 +93,16 @@ def test_quota_is_503(make_client):  # FakeQA(exc with status_code=429)
         assert r.status_code == 503 and r.json()["detail"] == QUOTA_MESSAGE
 
 
+def test_unusable_model_reply_is_503_with_message(make_client):
+    from agent.brain import ModelReplyError
+    from agent.session import MODEL_REPLY_MESSAGE
+
+    with make_client(FakeBrain([ModelReplyError("parse_intent"), HOI])) as c:
+        r = c.post("/turn", data={"text": "a?"})
+        assert r.status_code == 503 and r.json()["detail"] == MODEL_REPLY_MESSAGE
+        assert c.post("/turn", data={"text": "b?"}).status_code == 200
+
+
 def test_categories(make_client):
     with make_client() as c:
         assert "van_chuyen" in c.get("/categories").json()["categories"]
@@ -127,3 +137,12 @@ def test_entries_do_not_wait_for_a_running_turn(make_client):
         finally:
             c.portal.call(lock.release)
             t.join(10)
+
+
+def test_daily_turn_cap(make_client, s):  # FakeBrain([HOI, HOI]), FakeQA with two answers
+    from agent.qa import QAResult
+
+    s.demo_max_turns_per_day = 2
+    with make_client(FakeBrain([HOI, HOI]), FakeQA(*[QAResult(reply="ok", tools_used=[])] * 2)) as c:
+        assert [c.post("/turn", data={"text": "a?"}).status_code for _ in range(3)] == [200, 200, 429]
+        assert "hết 2 lượt" in c.post("/turn", data={"text": "a?"}).json()["detail"]

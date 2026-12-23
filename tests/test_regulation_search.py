@@ -52,7 +52,8 @@ def test_search_rules_returns_reranked_hits_and_logs_top5(regulation):
     results = reg.search_rules("thời điểm lập hóa đơn cung cấp dịch vụ", top_k=5)
 
     assert results[0]["chunk_id"] == "ND_TEST:1:2"
-    assert {"source", "van_ban", "dieu", "khoan", "chunk_id", "text", "score", "sua_doi", "sua_doi_boi", "bai_bo"} == set(results[0])
+    assert {"source", "van_ban", "dieu", "khoan", "chunk_id", "text", "score", "sua_doi", "sua_doi_boi", "bai_bo",
+            "dan_chieu"} == set(results[0])
     assert all(r["score"] >= 0.7 for r in results)
     top5 = next(e for e in events if e["event"] == "rag_top5")
     assert {"chunk_id", "rerank", "kept", "bm25_rank", "dense_rank"} <= set(top5["items"][0])
@@ -258,3 +259,81 @@ def test_server_env_passes_rag_device():
     from agent.mcp_client import server_env
     from config import Settings
     assert server_env("regulation", Settings(_env_file=None, rag_device="cpu"))["RAG_DEVICE"] == "cpu"
+
+
+def test_rank_modes_return_ranked_chunks(regulation):
+    reg, _, _, _ = regulation
+    query = "thời điểm lập hóa đơn cung cấp dịch vụ"
+    for mode in reg.RANK_MODES:
+        ranked = reg.rank(query, mode)
+        assert ranked, mode
+        assert {"chunk_id", "van_ban", "dieu", "khoan", "text"} <= set(ranked[0]), mode
+    r3r = reg.rank(query, "R3r_hybrid_rerank")
+    scores = [c["rerank"] for c in r3r]
+    assert scores == sorted(scores, reverse=True)
+    assert r3r[0]["chunk_id"] == "ND_TEST:1:2"
+    assert "rerank" not in reg.rank(query, "R3_hybrid")[0]
+
+
+def test_rank_unknown_mode(regulation):
+    from core.errors import DomainError
+
+    reg, _, _, _ = regulation
+    with pytest.raises(DomainError) as exc:
+        reg.rank("hóa đơn", "R9_magic")
+    assert exc.value.code == "BAD_REQUEST"
+
+
+REFERRING = """THÔNG TƯ
+Điều 1. Đăng ký sử dụng
+1. Người nộp thuế đăng ký sử dụng theo quy định tại khoản 2 Điều 1 Nghị định số 9/2020/NĐ-CP.
+2. Cơ quan thuế thông báo chấp nhận đăng ký.
+"""
+
+
+@pytest.fixture
+def referenced(tmp_path, monkeypatch):
+    return _setup(tmp_path, monkeypatch, [("9_2020_ND-CP_1.txt", BASE), ("5_2026_TT-BTC_3.txt", REFERRING)])
+
+
+def test_graph_neighbors_go_both_ways(referenced):
+    reg, _ = referenced
+    corpus = reg._corpus(reg.Settings())
+    ids = [d.metadata["chunk_id"] for d in corpus["docs"]]
+    tt, nd = next(i for i in ids if i.startswith("5_2026") and i.endswith(":1:1")), next(
+        i for i in ids if i.startswith("9_2020") and i.endswith(":1:2"))
+    neighbors = corpus["neighbors"]
+    assert [ids[j] for j in neighbors[tt]] == [nd] and [ids[j] for j in neighbors[nd]] == [tt]
+
+
+def test_r4_adds_the_referenced_khoan_and_reranks(referenced, monkeypatch):
+    reg, _ = referenced
+    store = reg._corpus(reg.Settings())["store"]
+    monkeypatch.setattr(store, "similarity_search", lambda query, k: [])  # fake embeddings rank at random
+    plain = reg.rank("người nộp thuế đăng ký sử dụng", "R3r_hybrid_rerank", n=1)
+    graph = reg.rank("người nộp thuế đăng ký sử dụng", "R4_graphrag", n=1)
+    target = next(c["chunk_id"] for c in graph if c["chunk_id"].startswith("9_2020") and c["chunk_id"].endswith(":1:2"))
+    assert target not in {c["chunk_id"] for c in plain}
+    assert next(c for c in graph if c["chunk_id"] == target)["graph_from"].startswith("5_2026")
+    assert all("rerank" in c for c in graph) and graph == sorted(graph, key=lambda c: -c["rerank"])
+
+
+def test_search_rules_brings_the_passages_a_hit_refers_to(referenced):  # h02: "không đúng quy định tại Điều 23"
+    reg, _ = referenced
+    hits = reg.search_rules("người nộp thuế đăng ký sử dụng theo quy định", top_k=1)
+    assert hits[0]["chunk_id"].startswith("5_2026") and hits[0]["chunk_id"].endswith(":1:1")
+    [ref] = hits[0]["dan_chieu"]
+    assert ref["chunk_id"].startswith("9_2020") and ref["chunk_id"].endswith(":1:2") and ref["dieu"] == "1"
+    assert set(ref) == {"van_ban", "dieu", "khoan", "chunk_id", "text"} and "hoàn thành dịch vụ" in ref["text"]
+
+
+def test_a_reference_to_an_unnumbered_khoan_falls_back_to_its_dieu(tmp_path, monkeypatch):
+    # BASE Điều 3 has no numbered khoản (one chunk, khoản 0); "khoản 1 Điều 3" still reaches it
+    reg, _ = _setup(tmp_path, monkeypatch, [("9_2020_ND-CP_1.txt", BASE), ("5_2026_TT-BTC_3.txt", """THÔNG TƯ
+Điều 1. Điều chỉnh hóa đơn
+1. Người bán xử lý theo khoản 1 Điều 3 Nghị định số 9/2020/NĐ-CP.
+""")])
+    corpus = reg._corpus(reg.Settings())
+    ids = [d.metadata["chunk_id"] for d in corpus["docs"]]
+    tt = next(i for i in ids if i.startswith("5_2026") and i.endswith(":1:1"))
+    assert [ids[j] for j in corpus["references"][tt]] == [next(i for i in ids if i.startswith("9_2020") and ":3:" in i)]

@@ -20,7 +20,7 @@ class FakeBrain:
 
     async def parse_intent(self, text: str) -> ParsedCommand:
         self.texts.append(text)
-        return self.commands.pop(0)
+        return self._next(self.commands)
 
     async def classify(self, invoice, categories):
         self.classify_calls += 1

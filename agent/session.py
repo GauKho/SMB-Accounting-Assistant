@@ -40,6 +40,8 @@ def ignore_close_errors() -> None:
     loop.set_exception_handler(handler)
 
 
+MODEL_REPLY_MESSAGE = ("LLM trả lời không đúng dạng (đã thử lại một lần), nên chưa xử lý được lượt này. "
+                       "Gửi lại câu sau ít phút; nếu lặp lại, kiểm tra hạn mức hoặc model trong .env.")
 QUOTA_MESSAGE = ("LLM đã hết lượt gọi (429). Chờ hạn mức làm mới, hoặc đổi OPENAI_BASE_URL/OPENAI_MODEL/"
                  "OPENAI_API_KEY trong .env.")
 

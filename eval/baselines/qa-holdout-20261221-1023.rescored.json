@@ -1,0 +1,5920 @@
+{
+ "uses_llm": true,
+ "summary": {
+  "a": {
+   "n": 54,
+   "errors": 0,
+   "routed_rules": 1.0,
+   "rules_called": 1.0,
+   "mean_rule_calls": 1.0740740740740742,
+   "retr_recall": 1.0,
+   "cite_recall": 0.9259259259259259,
+   "cite_precision": 0.6966049382716049,
+   "grounded": 0.9459876543209875,
+   "with_sources": 1.0,
+   "bad_sources": 0,
+   "ok": 0.8518518518518519,
+   "k": 3,
+   "pass_all_k": 0.7777777777777778,
+   "pass_any_k": 0.8888888888888888,
+   "ms_mean": 20606.88888888889,
+   "ms_p95": 49536
+  },
+  "b": {
+   "n": 36,
+   "errors": 0,
+   "routed_rules": 1.0,
+   "rules_called": 1.0,
+   "mean_rule_calls": 1.0,
+   "retr_recall": 0.9583333333333334,
+   "cite_recall": 0.9305555555555556,
+   "cite_precision": 0.6907407407407409,
+   "grounded": 0.9689814814814817,
+   "with_sources": 1.0,
+   "bad_sources": 0,
+   "ok": 0.7777777777777778,
+   "k": 3,
+   "pass_all_k": 0.5833333333333334,
+   "pass_any_k": 0.9166666666666666,
+   "ms_mean": 23473.38888888889,
+   "ms_p95": 42781
+  },
+  "d": {
+   "n": 24,
+   "errors": 0,
+   "routed_rules": 0.75,
+   "rules_called": 0.75,
+   "mean_rule_calls": 1.8333333333333333,
+   "retr_recall": null,
+   "cite_recall": null,
+   "cite_precision": null,
+   "grounded": 1.0,
+   "with_sources": 0.16666666666666666,
+   "bad_sources": 0,
+   "ok": 0.875,
+   "k": 3,
+   "pass_all_k": 0.875,
+   "pass_any_k": 0.875,
+   "ms_mean": 17044.833333333332,
+   "ms_p95": 33882
+  },
+  "ngay": {
+   "n": 9,
+   "errors": 0,
+   "routed_rules": 1.0,
+   "rules_called": 1.0,
+   "mean_rule_calls": 1.0,
+   "retr_recall": 1.0,
+   "cite_recall": 1.0,
+   "cite_precision": 0.8148148148148148,
+   "grounded": 0.9444444444444444,
+   "with_sources": 1.0,
+   "bad_sources": 0,
+   "ok": 0.8888888888888888,
+   "k": 3,
+   "pass_all_k": 0.6666666666666666,
+   "pass_any_k": 1.0,
+   "ms_mean": 17489.11111111111,
+   "ms_p95": 26589
+  }
+ },
+ "records": [
+  {
+   "id": "h01",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Doanh nghiệp dùng hóa đơn điện tử không có mã của cơ quan thuế thì lập và gửi hóa đơn cho người mua như thế nào?"
+   ],
+   "outcome": "answered",
+   "ms": 20089,
+   "reply": "Doanh nghiệp dùng hóa đơn điện tử không có mã của cơ quan thuế thực hiện theo các bước sau:\n\n- Sử dụng phần mềm để lập hóa đơn điện tử khi bán hàng hóa, cung cấp dịch vụ, kèm số điện tử số trên hóa đơn.\n- Ký số trên hóa đơn điện tử và gửi cho người mua bằng phương thức điện tử theo thỏa thuận giữa người bán và người mua, đảm bảo phù hợp với quy định về giao dịch điện tử.\n- Lập hóa đơn đầy đủ các nội dung theo quy định, sau đó gửi kèm gửi hóa đơn cho cơ quan thuế chậm nhất là ngày làm việc tiếp theo kể từ thời điểm lập hóa đơn.\n- Gửi Bảng tổng hợp dữ liệu hóa đơn điện tử và Bảng thông tin chi tiết giao dịch theo mẫu do Bộ trưởng Bộ Tài chính quy định (tháng hoặc quý) đến cơ quan thuế.\n\nCăn cứ các quy định của Nghị định 254/2026/NĐ-CP (Điều 13, Điều 16) và Thông tư 91/2026/TT-BTC.\nCăn cứ: Điều 13 Nghị định 254/2026/NĐ-CP; khoản 3 Điều 16 Nghị định 254/2026/NĐ-CP; khoản 2 Điều 16 Nghị định 254/2026/NĐ-CP.",
+   "error_code": null,
+   "sources": [
+    "254_2026_ND-CP_713085:13:0",
+    "254_2026_ND-CP_713085:16:3:ab",
+    "254_2026_ND-CP_713085:16:2"
+   ],
+   "n_sources": 3,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "254",
+     "13"
+    ],
+    [
+     "254",
+     "16"
+    ]
+   ],
+   "retrieved": [
+    [
+     "254",
+     "13"
+    ],
+    [
+     "254",
+     "16"
+    ],
+    [
+     "254",
+     "3"
+    ],
+    [
+     "91",
+     "10"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.5,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h02",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Chứng từ điện tử được lập ở đâu, và chứng từ lập không đúng quy định thì có được dùng để hạch toán không?"
+   ],
+   "outcome": "answered",
+   "ms": 11349,
+   "reply": "- Chứng từ điện tử được lập trực tiếp trên Hệ thống thông tin quản lý thuế hoặc thông qua tổ chức cung cấp dịch vụ hoặc trên phần mềm chứng từ điện tử của đơn vị.\n- Chứng từ lập không đúng quy định tại Điều 23 không được dùng để hạch toán, không có giá trị thanh toán và không được quyết toán tài chính.\nCăn cứ: khoản 1 Điều 26 Nghị định 254/2026/NĐ-CP; khoản 2 Điều 26 Nghị định 254/2026/NĐ-CP.",
+   "error_code": null,
+   "sources": [
+    "254_2026_ND-CP_713085:26:1",
+    "254_2026_ND-CP_713085:26:2"
+   ],
+   "n_sources": 2,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "254",
+     "26"
+    ],
+    [
+     null,
+     "23"
+    ]
+   ],
+   "retrieved": [
+    [
+     "254",
+     "26"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.5,
+   "retr_recall": 1.0,
+   "grounded": 0.5,
+   "ok": false,
+   "rep": 0
+  },
+  {
+   "id": "h03",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Những ai được sử dụng thông tin hóa đơn điện tử do cơ quan thuế cung cấp?"
+   ],
+   "outcome": "answered",
+   "ms": 23413,
+   "reply": "Theo Nghị định 254/2026/NĐ-CP, những bên được sử dụng thông tin hóa đơn điện tử do cơ quan thuế cung cấp bao gồm:\n\n- Các cơ quan quản lý nhà nước sử dụng thông tin để thực hiện các thủ tục hành chính, kiểm tra tính hợp pháp, tố tụng, thanh tra, kiểm toán.\n- Các tổ chức tín dụng sử dụng thông tin để thực hiện các thủ tục về thuế và thanh toán qua ngân hàng.\n- Các tổ chức cung cấp dịch vụ hóa đơn điện tử.\n- Các tổ chức và cá nhân được ủy quyền là người bán hàng hóa, cung cấp dịch vụ (hộ kinh doanh, cá nhân kinh doanh).\n- Các tổ chức, cá nhân là người mua hàng hóa, dịch vụ để khai thác thông tin từ hóa đơn điện tử.\nCăn cứ: khoản 2 Điều 36 Nghị định 254/2026/NĐ-CP; khoản 1 Điều 36 Nghị định 254/2026/NĐ-CP; khoản 1 Điều 37 Nghị định 254/2026/NĐ-CP.",
+   "error_code": null,
+   "sources": [
+    "254_2026_ND-CP_713085:36:2",
+    "254_2026_ND-CP_713085:36:1",
+    "254_2026_ND-CP_713085:37:1"
+   ],
+   "n_sources": 3,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "254",
+     "36"
+    ],
+    [
+     "254",
+     "37"
+    ]
+   ],
+   "retrieved": [
+    [
+     "254",
+     "36"
+    ],
+    [
+     "254",
+     "37"
+    ],
+    [
+     "254",
+     "39"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.5,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h04",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Khi nào cơ quan thuế thu hồi tài khoản truy cập tra cứu thông tin hóa đơn điện tử của bên sử dụng thông tin?"
+   ],
+   "outcome": "answered",
+   "ms": 26841,
+   "reply": "Cơ quan thuế thu hồi tài khoản truy cập tra cứu thông tin hóa đơn điện tử của bên sử dụng thông tin theo các trường hợp sau (Khoản 1, Điều 23, Thông tư 91/2026/TT-BTC):\n\n- Khi Cục Thuế, Thuế tỉnh, thành phố có đề nghị từ đầu mối đăng ký của bên sử dụng thông tin.\n- Khi thời hạn sử dụng tài khoản truy cập đã hết.\n- Khi tài khoản truy cập Hệ thống thông tin quản lý thuế không thực hiện tra cứu thông tin trong thời gian 06 tháng liên tục.\n- Khi phát hiện bên sử dụng thông tin hóa đơn điện tử không đúng mục đích, phục vụ cho hoạt động nghiệp vụ theo chức năng, nhiệm vụ của bên sử dụng thông tin, không đúng quy định về bảo vệ bí mật nhà nước.\nCăn cứ: khoản 1 Điều 23 Thông tư 91/2026/TT-BTC.",
+   "error_code": null,
+   "sources": [
+    "91_2026_TT-BTC_699151:23:1"
+   ],
+   "n_sources": 1,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "91",
+     "23"
+    ]
+   ],
+   "retrieved": [
+    [
+     "254",
+     "37"
+    ],
+    [
+     "91",
+     "22"
+    ],
+    [
+     "91",
+     "23"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h05",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Mã số thuế của hộ kinh doanh, cá nhân kinh doanh là số nào?"
+   ],
+   "outcome": "answered",
+   "ms": 11201,
+   "reply": "Mã số thuế của hộ kinh doanh, cá nhân kinh doanh là số định danh cá nhân (căn cước công dân) được cấp theo quy định của pháp luật về căn cước.\nCăn cứ: khoản 1 Điều 11 Luật Quản lý thuế số 108/2025/QH15.",
+   "error_code": null,
+   "sources": [
+    "108_2025_QH15_m_675268:11:1"
+   ],
+   "n_sources": 1,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "108",
+     "11"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "11"
+    ],
+    [
+     "108",
+     "13"
+    ],
+    [
+     "254",
+     "Phụ lục"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h06",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Hộ kinh doanh bán hàng trên sàn thương mại điện tử có chức năng thanh toán thì ai khấu trừ và nộp thuế thay?"
+   ],
+   "outcome": "answered",
+   "ms": 20983,
+   "reply": "Theo quy định Luật Thuế GTGT và Luật Quản lý thuế, đối với hộ kinh doanh, cá nhân kinh doanh bán hàng trên sàn thương mại điện tử có chức năng thanh toán, trách nhiệm khấu trừ, khai thay và nộp thay số thuế thuộc về chủ quản nền tảng thương mại điện tử, nền tảng số có chức năng thanh toán (nhà quản lý sàn giao dịch thương mại điện tử, nhà quản lý nền tảng số).\n\nCăn cứ các quy định sau:\n- Luật Thuế GTGT số 48/2024/QH15, Điều 4 Khoản 5: Tổ chức là nhà quản lý sàn giao dịch thương mại điện tử, nhà quản lý nền tảng số có chức năng thanh toán thực hiện khấu trừ, nộp thuế thay, kê khai số thuế đã khấu trừ cho hộ kinh doanh, cá nhân kinh doanh trên sàn thương mại điện tử, nền tảng số.\n- Luật Quản lý thuế số 108/2025/QH15, Điều 13 Khoản 4: Đối với hộ kinh doanh, cá nhân kinh doanh có hoạt động kinh doanh trên nền tảng thương mại điện tử, nền tảng số khác có chức năng đặt hàng trực tuyến và chức năng thanh toán, chủ quản nền tảng thương mại điện tử, nền tảng số khác có trách nhiệm khấu trừ, khai thay và nộp thay số thuế đã khấu trừ của hộ kinh doanh, cá nhân kinh doanh.\n- Nghị định 181/2025/NĐ-CP, Điều 3 Khoản 2: Nhà quản lý sàn giao dịch thương mại điện tử, nhà quản lý nền tảng số có chức năng thanh toán thực hiện theo quy định của pháp luật về quản lý thuế.\nCăn cứ: khoản 5 Điều 4 Luật Thuế giá trị gia tăng số 48/2024/QH15; khoản 4 Điều 13 Luật Quản lý thuế số 108/2025/QH15; khoản 2 Điều 3 Nghị định 181/2025/NĐ-CP.",
+   "error_code": null,
+   "sources": [
+    "48_2024_QH15_556390:4:5",
+    "108_2025_QH15_m_675268:13:4",
+    "181_2025_ND-CP_646124:3:2"
+   ],
+   "n_sources": 3,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "108",
+     "13"
+    ],
+    [
+     "181",
+     "3"
+    ],
+    [
+     "48",
+     "4"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "13"
+    ],
+    [
+     "108",
+     "2"
+    ],
+    [
+     "181",
+     "3"
+    ],
+    [
+     "48",
+     "4"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.3333333333333333,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h07",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Tiền chậm nộp tiền thuế được tính theo mức bao nhiêu mỗi ngày?"
+   ],
+   "outcome": "answered",
+   "ms": 12189,
+   "reply": "Mức tính tiền chậm nộp thuế là 0,03% mỗi ngày, tính trên số tiền thuế hoặc khoản thu khác chậm nộp do cơ quan thuế hoặc cơ quan hải quan quản lý. Theo Luật Quản lý thuế số 108/2025/QH15, Điều 16, Khoản 2.\nCăn cứ: khoản 2 Điều 16 Luật Quản lý thuế số 108/2025/QH15.",
+   "error_code": null,
+   "sources": [
+    "108_2025_QH15_m_675268:16:2"
+   ],
+   "n_sources": 1,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "108",
+     "16"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "16"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h08",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Nộp thuế bằng phương thức điện tử thì ngày nộp thuế được xác định là ngày nào?"
+   ],
+   "outcome": "answered",
+   "ms": 15671,
+   "reply": "Theo Luật Quản lý thuế số 108/2025/QH15, Điều 14, Khoản 5: Việc nộp thuế bằng phương thức điện tử, ngày nộp thuế là ngày cơ quan, tổ chức trích tiền từ tài khoản của người nộp thuế hoặc người nộp thay và được ghi trên chứng từ nộp tiền. Cụ thể là ngày tiền được trừ từ tài khoản và xuất hiện trên chứng từ nộp tiền.\nCăn cứ: khoản 5 Điều 14 Luật Quản lý thuế số 108/2025/QH15.",
+   "error_code": null,
+   "sources": [
+    "108_2025_QH15_m_675268:14:5"
+   ],
+   "n_sources": 1,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "108",
+     "14"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "14"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h09",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Bán hàng mà không lập hóa đơn và không kê khai thuế thì bị coi là hành vi vi phạm gì?"
+   ],
+   "outcome": "answered",
+   "ms": 12898,
+   "reply": "Theo Luật Quản lý thuế số 108/2025/QH15:\n\n- Điều 45 Khoản 4: Không lập hóa đơn và không kê khai thuế khi bán hàng hóa, dịch vụ theo quy định của pháp luật là hành vi vi phạm. Khoản c ghi rõ: \"không lập hóa đơn và không kê khai thuế khi bán hàng hóa, dịch vụ... hoặc ghi giá trị trên hóa đơn bán hàng thấp hơn giá trị thanh toán thực tế\".\n\n- Điều 8 Khoản 4: Bán hàng hóa, cung cấp dịch vụ không lập hóa đơn theo quy định của pháp luật là hành vi bị nghiêm cấm.\n\nCơ quan thuế có quyền xử phạt vi phạm hành chính theo quy định của pháp luật về quản lý thuế.\nCăn cứ: khoản 4 Điều 45 Luật Quản lý thuế số 108/2025/QH15; khoản 4 Điều 8 Luật Quản lý thuế số 108/2025/QH15.",
+   "error_code": null,
+   "sources": [
+    "108_2025_QH15_m_675268:45:4:c",
+    "108_2025_QH15_m_675268:8:4"
+   ],
+   "n_sources": 2,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "108",
+     "45"
+    ],
+    [
+     "108",
+     "8"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "45"
+    ],
+    [
+     "108",
+     "8"
+    ],
+    [
+     "254",
+     "41"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.5,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h10",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Mức thuế suất thuế giá trị gia tăng 10% áp dụng cho hàng hóa, dịch vụ nào?"
+   ],
+   "outcome": "answered",
+   "ms": 14146,
+   "reply": "- Theo Điều 9 Khoản 0 Luật Thuế GTGT số 48/2024/QH15, mức thuế suất 10% áp dụng cho hàng hóa, dịch vụ không quy định tại Khoản 1 và Khoản 2 Điều 9. Bao gồm cả dịch vụ từ các nhà cung cấp nước ngoài không có cơ sở thường trú tại Việt Nam cung cấp cho tổ chức, cá nhân tại Việt Nam qua kênh thương mại điện tử và các nền tảng số.\nCăn cứ: Điều 9 Luật Thuế giá trị gia tăng số 48/2024/QH15.",
+   "error_code": null,
+   "sources": [
+    "48_2024_QH15_556390:9:0:na"
+   ],
+   "n_sources": 1,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "48",
+     "9"
+    ]
+   ],
+   "retrieved": [
+    [
+     "181",
+     "29"
+    ],
+    [
+     "48",
+     "15"
+    ],
+    [
+     "48",
+     "9"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h11",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Thời điểm xác định thuế giá trị gia tăng khi bán hàng hóa là khi nào?"
+   ],
+   "outcome": "answered",
+   "ms": 14015,
+   "reply": "Theo Luật Thuế giá trị gia tăng số 48/2024/QH15, Điều 8 Khoản 1:\n- Đối với hàng hóa, thời điểm xác định thuế GTGT là thời điểm **chuyển giao quyền sở hữu hoặc quyền sử dụng** cho người mua **hoặc** thời điểm **lập hóa đơn** (sớm hơn hai trường hợp trên).\n- Thời điểm này không phụ thuộc vào đã thu được tiền hay chưa.\n\nNếu hóa đơn được lập trước khi hàng hóa được giao, thì thời điểm xác định thuế là ngày lập hóa đơn.\nCăn cứ: khoản 1 Điều 8 Luật Thuế giá trị gia tăng số 48/2024/QH15.",
+   "error_code": null,
+   "sources": [
+    "48_2024_QH15_556390:8:1"
+   ],
+   "n_sources": 1,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "48",
+     "8"
+    ]
+   ],
+   "retrieved": [
+    [
+     "181",
+     "15"
+    ],
+    [
+     "181",
+     "16"
+    ],
+    [
+     "48",
+     "8"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h12",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Cơ sở kinh doanh hàng hóa không chịu thuế giá trị gia tăng có được khấu trừ thuế giá trị gia tăng đầu vào không?"
+   ],
+   "outcome": "answered",
+   "ms": 19148,
+   "reply": "Theo quy định của Luật Thuế GTGT và Nghị định 181/2025/NĐ-CP, cơ sở kinh doanh hàng hóa, dịch vụ không chịu thuế GTGT không được khấu trừ thuế GTGT đầu vào của hàng hóa, dịch vụ không chịu thuế đó. Ngoại lệ là khi hàng hóa, dịch vụ đó được áp dụng mức thuế suất 0% theo khoản 1 Điều 9 của Luật Thuế GTGT.\nCăn cứ: khoản 16 Điều 4 Nghị định 181/2025/NĐ-CP; khoản 1 Điều 14 Luật Thuế giá trị gia tăng số 48/2024/QH15.",
+   "error_code": null,
+   "sources": [
+    "181_2025_ND-CP_646124:4:16",
+    "48_2024_QH15_556390:14:1:b"
+   ],
+   "n_sources": 2,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "181",
+     "4"
+    ],
+    [
+     "48",
+     "14"
+    ],
+    [
+     "48",
+     "9"
+    ]
+   ],
+   "retrieved": [
+    [
+     "181",
+     "23"
+    ],
+    [
+     "181",
+     "4"
+    ],
+    [
+     "48",
+     "14"
+    ],
+    [
+     "48",
+     "5"
+    ]
+   ],
+   "cite_recall": 0.0,
+   "cite_precision": 0.0,
+   "retr_recall": 1.0,
+   "grounded": 0.6666666666666666,
+   "ok": false,
+   "rep": 0
+  },
+  {
+   "id": "h13",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Mua của cùng một người bán nhiều lần trong một ngày, mỗi lần dưới 5 triệu đồng nhưng tổng từ 5 triệu trở lên, thì có cần chứng từ thanh toán không dùng tiền mặt để khấu trừ thuế không?"
+   ],
+   "outcome": "answered",
+   "ms": 19629,
+   "reply": "Theo Nghị định 181/2025/NĐ-CP, Điều 26, Khoản 3: Nếu mua hàng hóa, dịch vụ của một người nộp thuế có giá trị dưới 5 triệu đồng nhưng mua nhiều lần trong cùng một ngày có tổng giá trị từ 5 triệu đồng trở lên, thì chỉ được khấu trừ thuế đối với trường hợp có chứng từ thanh toán không dùng tiền mặt. Cần có chứng từ thanh toán không dùng tiền mặt (theo quy định của Nghị định 52/2024/NĐ-CP) để khấu trừ thuế cho tổng trị giá từ 5 triệu đồng trở lên.\nCăn cứ: khoản 3 Điều 26 Nghị định 181/2025/NĐ-CP.",
+   "error_code": null,
+   "sources": [
+    "181_2025_ND-CP_646124:26:3"
+   ],
+   "n_sources": 1,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "181",
+     "26"
+    ]
+   ],
+   "retrieved": [
+    [
+     "181",
+     "23"
+    ],
+    [
+     "181",
+     "26"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h14",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Máy móc, thiết bị chuyên dùng phục vụ sản xuất nông nghiệp chịu thuế suất 5% gồm những loại nào?"
+   ],
+   "outcome": "answered",
+   "ms": 20440,
+   "reply": "Máy móc, thiết bị chuyên dùng phục vụ sản xuất nông nghiệp chịu thuế suất 5% bao gồm các loại sau:\n- máy cày\n- máy bừa\n- máy phay\n- máy rạch hàng\n- máy bạt gốc\n- thiết bị san phẳng đồng ruộng\n- máy gieo hạt\n- máy cấy\n- máy trồng mía\n- hệ thống máy sản xuất mạ thảm\n- máy xới\n- máy vun luống\n- máy vãi\n- rắc phân\n- bón phân\n- máy, bình phun thuốc bảo vệ thực vật\n- máy thu hoạch lúa, ngô, mía, cà phê, bông\n- máy thu hoạch củ, quả, rễ\n- máy đốn chè\n- máy hái chè\n- máy tuốt đập lúa\n- máy bóc bẹ tẽ hạt ngô\n- máy tẽ ngô\n- máy đập đậu tương\n- máy bóc vỏ lạc\n- xát vỏ cà phê\n- máy thiết bị sơ chế cà phê, thóc ướt\n- máy sấy nông sản (lúa, ngô, cà phê, tiêu, điều...), thủy sản\n- máy thu gom, bốc mía, lúa, rơm rạ trên đồng\n- máy ấp, nở trứng gia cầm\n- máy thu hoạch cỏ\n- máy đóng kiện rơm, cỏ\n- máy vắt sữa\n- và các loại máy chuyên dùng khác.\nCăn cứ theo Nghị định 181/2025/NĐ-CP, Điều 19, Khoản 6.\nCăn cứ: khoản 6 Điều 19 Nghị định 181/2025/NĐ-CP.",
+   "error_code": null,
+   "sources": [
+    "181_2025_ND-CP_646124:19:6"
+   ],
+   "n_sources": 1,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "181",
+     "19"
+    ]
+   ],
+   "retrieved": [
+    [
+     "181",
+     "19"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h15",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Chữ ký số trên văn bản điện tử có giá trị pháp lý như chữ ký trên văn bản giấy không?"
+   ],
+   "outcome": "answered",
+   "ms": 21571,
+   "reply": "Chữ ký số trên văn bản điện tử có giá trị pháp lý như chữ ký trên văn bản giấy, theo các quy định sau:\n\n- Theo Luật Giao dịch điện tử số 20/2023/QH15, Điều 23 Khoản 2: Chữ ký điện tử chuyên dùng bảo đảm an toàn hoặc chữ ký số có giá trị pháp lý tương đương chữ ký của cá nhân đó trong văn bản giấy.\n- Theo Luật Giao dịch điện tử số 20/2023/QH15, Điều 23 Khoản 1: Chữ ký điện tử không bị phủ nhận giá trị pháp lý chỉ vì được thể hiện dưới dạng chữ ký điện tử.\n- Theo Luật Giao dịch điện tử số 20/2023/QH15, Điều 23 Khoản 3: Văn bản phải xác nhận bởi cơ quan, tổ chức được xem đáp ứng nếu ký bằng chữ ký điện tử chuyên dùng bảo đảm an toàn hoặc chữ ký số của cơ quan, tổ chức đó.\n- Theo Luật Quản lý thuế số 108/2025/QH15, Điều 35 Khoản 4: Các văn bản, thông báo, quyết định hành chính thuế tự động ký bằng chữ ký số của cơ quan quản lý thuế có giá trị pháp lý như văn bản giấy.\n- Theo Luật Giao dịch điện tử số 20/2023/QH15, Điều 44 Khoản 1: Văn bản điện tử có giá trị pháp lý như văn bản giấy.\nCăn cứ: khoản 2 Điều 23 Luật Giao dịch điện tử số 20/2023/QH15; khoản 1 Điều 23 Luật Giao dịch điện tử số 20/2023/QH15; khoản 3 Điều 23 Luật Giao dịch điện tử số 20/2023/QH15; khoản 4 Điều 35 Luật Quản lý thuế số 108/2025/QH15; khoản 1 Điều 44 Luật Giao dịch điện tử số 20/2023/QH15.",
+   "error_code": null,
+   "sources": [
+    "20_2023_QH15_513347:23:2",
+    "20_2023_QH15_513347:23:1",
+    "20_2023_QH15_513347:23:3",
+    "108_2025_QH15_m_675268:35:4",
+    "20_2023_QH15_513347:44:1"
+   ],
+   "n_sources": 5,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "108",
+     "35"
+    ],
+    [
+     "20",
+     "23"
+    ],
+    [
+     "20",
+     "44"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "35"
+    ],
+    [
+     "20",
+     "23"
+    ],
+    [
+     "20",
+     "44"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.3333333333333333,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h16",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Doanh nghiệp có được lưu trữ chứng từ dưới dạng dữ liệu điện tử thay cho bản giấy không, và cần điều kiện gì?"
+   ],
+   "outcome": "answered",
+   "ms": 48231,
+   "reply": "- Có thể lưu trữ chứng từ dưới dạng dữ liệu điện tử thay cho bản giấy.\n- Thông điệp dữ liệu điện tử phải sẵn sàng in được ra giấy hoặc tra cứu được khi có yêu cầu (Nghị định 254/2026/NĐ-CP, Điều 5, Khoản 2).\n- Cơ quan, tổ chức, cá nhân được lựa chọn hình thức bảo quản, lưu trữ phù hợp với đặc thù hoạt động và khả năng ứng dụng công nghệ.\n- Phải đáp ứng các yêu cầu quy định tại Điều 13 Luật Giao dịch điện tử số 20/2023/QH15.\n- Nếu sử dụng dịch vụ cung cấp hóa đơn điện tử, chứng từ điện tử: tổ chức cung cấp dịch vụ phải đáp ứng điều kiện kỹ thuật, bảo đảm an toàn, bảo mật dữ liệu theo quy định Bộ trưởng Bộ Tài chính (Luật Quản lý thuế số 108/2025/QH15, Điều 27, Khoản 3).\n- Tổ chức cung cấp dịch vụ phải được thành lập theo pháp luật, có tối thiểu 05 năm hoạt động trong lĩnh vực công nghệ thông tin, và thông tin về dịch vụ được công khai trên trang thông tin điện tử (Thông tư 91/2026/TT-BTC, Điều 12, Khoản 2).\n- Về nghĩa vụ thuế, doanh nghiệp nên kiểm tra lại với bộ phận kế toán để đảm bảo tuân thủ đầy đủ.\nCăn cứ: khoản 2 Điều 5 Nghị định 254/2026/NĐ-CP; khoản 2 Điều 13 Luật Giao dịch điện tử số 20/2023/QH15; khoản 3 Điều 27 Luật Quản lý thuế số 108/2025/QH15; khoản 2 Điều 12 Thông tư 91/2026/TT-BTC.",
+   "error_code": null,
+   "sources": [
+    "254_2026_ND-CP_713085:5:2",
+    "20_2023_QH15_513347:13:2",
+    "108_2025_QH15_m_675268:27:3",
+    "91_2026_TT-BTC_699151:12:2:a"
+   ],
+   "n_sources": 4,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "108",
+     "27"
+    ],
+    [
+     "20",
+     "13"
+    ],
+    [
+     "254",
+     "5"
+    ],
+    [
+     "91",
+     "12"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "27"
+    ],
+    [
+     "181",
+     "27"
+    ],
+    [
+     "20",
+     "13"
+    ],
+    [
+     "254",
+     "5"
+    ],
+    [
+     "91",
+     "12"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.25,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h17",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 3,
+   "queries": [
+    "Phí và lệ phí khác nhau như thế nào?",
+    "phí lệ phí khác nhau",
+    "phí là khoản tiền"
+   ],
+   "outcome": "answered",
+   "ms": 17393,
+   "reply": "Phí và lệ phí có những điểm khác nhau như sau:\n\n- **Phí** là khoản tiền mà tổ chức, cá nhân phải trả nhằm bù đắp chi phí và mang tính phục vụ khi được cơ quan nhà nước, đơn vị sự nghiệp công lập hoặc tổ chức có thẩm quyền giao cung cấp dịch vụ công. Phí có mục đích bù đắp chi phí liên quan đến dịch vụ.\n\n- **Lệ phí** là khoản tiền được ấn định mà tổ chức, cá nhân phải nộp khi được cơ quan nhà nước cung cấp dịch vụ công, phục vụ công việc quản lý nhà nước. Lệ phí mang tính quản lý và được quy định trong Danh mục lệ phí ban hành kèm theo Luật.\n\nCốt lõi: Phí là chi phí phục vụ dịch vụ, mentre lệ phí là khoản nộp định mức cho dịch vụ công và quản lý nhà nước.\nCăn cứ: khoản 1 Điều 3 Luật Phí và lệ phí số 97/2015/QH13; khoản 2 Điều 3 Luật Phí và lệ phí số 97/2015/QH13.",
+   "error_code": null,
+   "sources": [
+    "97_2015_QH13_298376:3:1",
+    "97_2015_QH13_298376:3:2"
+   ],
+   "n_sources": 2,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "97",
+     "3"
+    ]
+   ],
+   "retrieved": [
+    [
+     "97",
+     "3"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h18",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Mức độ rủi ro của người nộp thuế được phân thành những mức nào?"
+   ],
+   "outcome": "answered",
+   "ms": 20310,
+   "reply": "Mức độ rủi ro của người nộp thuế được phân thành ba mức:\n- Rủi ro cao\n- Rủi ro trung bình\n- Rủi ro thấp\nCăn cứ: khoản 1 Điều 13 Thông tư 94/2026/TT-BTC.",
+   "error_code": null,
+   "sources": [
+    "94_2026_TT-BTC_713729:13:1"
+   ],
+   "n_sources": 1,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "94",
+     "13"
+    ]
+   ],
+   "retrieved": [
+    [
+     "94",
+     "13"
+    ],
+    [
+     "94",
+     "14"
+    ],
+    [
+     "94",
+     "3"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "hb01",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Có những loại hóa đơn điện tử nào, và với hóa đơn không có mã của cơ quan thuế thì doanh nghiệp lập, gửi cho người mua ra sao?"
+   ],
+   "outcome": "answered",
+   "ms": 24614,
+   "reply": "- Hóa đơn điện tử có 2 loại chính:\n  + Hóa đơn điện tử có mã của cơ quan thuế\n  + Hóa đơn điện tử không có mã của cơ quan thuế\n\n- Với hóa đơn điện tử không có mã của cơ quan thuế:\n  * Doanh nghiệp sử dụng phần mềm để lập hóa đơn điện tử khi bán hàng hóa, cung cấp dịch vụ\n  * Ký số trên hóa đơn điện tử và gửi cho người mua bằng phương thức điện tử\n  * Sending must be agreed upon between seller and buyer\n  * Phải đảm bảo phù hợp với quy định về giao dịch điện tử\n  * Doanh nghiệp chịu trách nhiệm trước pháp luật về tính hợp pháp, chính xác của hóa đơn điện tử đã lập\n\n- Nếu phát hiện hóa đơn đã lập sai:\n  * Cả người bán và người mua phải lập văn bản thỏa thuận ghi rõ nội dung sai\n  * Lập hóa đơn điện tử mới (có mã hoặc không có mã) thay thế cho hóa đơn đã lập sai\n  * Hóa đơn điện tử thay thế phải có dòng chữ: \"Thay thế cho hóa đơn Mẫu số... ký hiệu... số... ngày... tháng... năm\"\n  * Người bán ký số trên hóa đơn điện tử mới gửi cho người mua (trường hợp không có mã) hoặc gửi cơ quan thuế (trường hợp có mã) để được cấp mã\n\nCăn cứ trên các quy định tại Nghị định 254/2026/NĐ-CP (Điều 3, 13, 16) và Thông tư 91/2026/TT-BTC (Điều 24).\nCăn cứ: Điều 13 Nghị định 254/2026/NĐ-CP; khoản 2 Điều 3 Nghị định 254/2026/NĐ-CP; khoản 2 Điều 16 Nghị định 254/2026/NĐ-CP; khoản 2 Điều 24 Thông tư 91/2026/TT-BTC.",
+   "error_code": null,
+   "sources": [
+    "254_2026_ND-CP_713085:13:0",
+    "254_2026_ND-CP_713085:3:2",
+    "254_2026_ND-CP_713085:16:2",
+    "91_2026_TT-BTC_699151:24:2"
+   ],
+   "n_sources": 4,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "254",
+     "13"
+    ],
+    [
+     "254",
+     "16"
+    ],
+    [
+     "254",
+     "3"
+    ],
+    [
+     "91",
+     "24"
+    ]
+   ],
+   "retrieved": [
+    [
+     "254",
+     "13"
+    ],
+    [
+     "254",
+     "16"
+    ],
+    [
+     "254",
+     "3"
+    ],
+    [
+     "91",
+     "24"
+    ]
+   ],
+   "cite_recall": 0.5,
+   "cite_precision": 0.25,
+   "retr_recall": 0.5,
+   "grounded": 1.0,
+   "ok": false,
+   "rep": 0
+  },
+  {
+   "id": "hb02",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Điều kiện để được khấu trừ thuế giá trị gia tăng đầu vào là gì, và trường hợp nào mua nhiều lần dưới 5 triệu đồng vẫn phải có chứng từ thanh toán không dùng tiền mặt?"
+   ],
+   "outcome": "answered",
+   "ms": 26004,
+   "reply": "Điều kiện để được khấu trừ thuế GTGT đầu vào (theo Luật GTGT Điều 14 Khoản 2):\n- a) Có hóa đơn GTGT mua hàng hóa, dịch vụ hoặc chứng từ nộp thuế GTGT ở khâu nhập khẩu (hoặc chứng từ thay cho bên nước ngoài quy định tại Khoản 3, 4 Điều 4).\n- b) Có chứng từ thanh toán không dùng tiền mặt đối với hàng hóa, dịch vụ mua vào (trừ các trường hợp đặc thù do Chính phủ quy định).\n- c) Đối với hàng hóa, dịch vụ xuất khẩu: cần thêm hợp đồng ký kết với bên nước ngoài, hóa đơn bán xuất khẩu, chứng từ thanh toán không dùng tiền mặt, tờ khai hải quan.\n\nTrường hợp mua nhiều lần dưới 5 triệu đồng (theo Nghị định 181/2025/NĐ-CP Điều 26 Khoản 3):\n- Nếu mua hàng hóa, dịch vụ của một người nộp thuế có giá trị dưới 05 triệu đồng nhưng mua nhiều lần trong cùng một ngày có tổng giá trị từ 05 triệu đồng trở lên, thì chỉ được khấu trừ thuế đối với trường hợp có chứng từ thanh toán không dùng tiền mặt.\n- Ngược lại, nếu mỗi lần mua dưới 05 triệu đồng và tổng trong ngày vẫn dưới 05 triệu đồng, thì không cần chứng từ thanh toán không dùng tiền mặt (theo Khoản 2 khoản h).\nCăn cứ: khoản 2 Điều 14 Luật Thuế giá trị gia tăng số 48/2024/QH15; khoản 3 Điều 26 Nghị định 181/2025/NĐ-CP.",
+   "error_code": null,
+   "sources": [
+    "48_2024_QH15_556390:14:2",
+    "181_2025_ND-CP_646124:26:3"
+   ],
+   "n_sources": 2,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "181",
+     "26"
+    ],
+    [
+     "48",
+     "14"
+    ],
+    [
+     "48",
+     "4"
+    ]
+   ],
+   "retrieved": [
+    [
+     "181",
+     "23"
+    ],
+    [
+     "181",
+     "26"
+    ],
+    [
+     "48",
+     "14"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.6666666666666666,
+   "retr_recall": 1.0,
+   "grounded": 0.6666666666666666,
+   "ok": false,
+   "rep": 0
+  },
+  {
+   "id": "hb03",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Khi tự tính thuế thì thời hạn nộp thuế là khi nào, và nộp chậm thì tiền chậm nộp tính theo mức nào?"
+   ],
+   "outcome": "answered",
+   "ms": 15304,
+   "reply": "- Thời hạn nộp thuế khi tự tính thuế: chậm nhất là ngày cuối cùng của thời hạn nộp hồ sơ khai thuế (theo Điều 14 Khoản 1 điểm a Luật Quản lý thuế số 108/2025/QH15).\n- Mức tiền chậm nộp: 0,03%/ngày tính trên số tiền thuế, khoản thu khác chậm nộp (theo Điều 16 Khoản 2 điểm a Luật Quản lý thuế số 108/2025/QH15).\nCăn cứ: khoản 1 Điều 14 Luật Quản lý thuế số 108/2025/QH15; khoản 2 Điều 16 Luật Quản lý thuế số 108/2025/QH15.",
+   "error_code": null,
+   "sources": [
+    "108_2025_QH15_m_675268:14:1:a",
+    "108_2025_QH15_m_675268:16:2"
+   ],
+   "n_sources": 2,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "108",
+     "14"
+    ],
+    [
+     "108",
+     "16"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "14"
+    ],
+    [
+     "108",
+     "16"
+    ],
+    [
+     "108",
+     "44"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "hb04",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Chữ ký số phải đáp ứng những yêu cầu gì và có giá trị pháp lý ra sao?"
+   ],
+   "outcome": "warn:UNSOURCED_NUMBER",
+   "ms": 16783,
+   "reply": "Chữ ký số (chữ ký điện tử) phải đáp ứng các yêu cầu sau theo Điều 22 Khoản 3 Luật Giao dịch điện tử số 20/2023/QH15:\n- Xác nhận chủ thể ký và khẳng định sự chấp thuận của chủ thể ký đối với thông điệp dữ liệu.\n- Dữ liệu tạo chữ ký số chỉ gắn duy nhất với nội dung của thông điệp dữ liệu được chấp thuận.\n- Dữ liệu tạo chữ ký số chỉ thuộc sự kiểm soát của chủ thể ký tại thời điểm ký.\n- Mọi thay đổi đối với thông điệp dữ liệu sau thời điểm ký đều có thể bị phát hiện.\n- Phải được bảo đảm bởi chứng thư chữ ký số (chữ ký số chuyên dùng công vụ phải do tổ chức cung cấp dịch vụ chứng thực chuyên dùng công vụ đảm bảo; chữ ký số công cộng do tổ chức chứng thực công cộng đảm bảo).\n- Phương tiện tạo chữ ký số phải bảo đảm dữ liệu không bị tiết lộ, thu thập, sử dụng cho mục đích giả mạo; dữ liệu dùng để tạo chữ ký số chỉ được sử dụng một lần và không làm thay đổi dữ liệu cần ký.\n\nVề giá trị pháp lý:\n- Theo Điều 23 Khoản 3: Nếu pháp luật quy định văn bản phải được cơ quan, tổ chức xác nhận, thì văn bản được ký bằng chữ ký điện tử chuyên dùng bảo đảm an toàn hoặc chữ ký số của cơ quan, tổ chức đó được xem là đáp ứng yêu cầu đó (tức có giá trị pháp lý như chữ ký trên văn bản giấy).\n- Chữ ký số chuyên dùng bảo đảm an toàn có giá trị pháp lý tương đương chữ ký của cá nhân trong văn bản giấy khi pháp luật yêu cầu xác nhận.\n\nNguồn tham khảo:\n- chunk_id: 20_2023_QH15_513347:22:3\n- chunk_id: 20_2023_QH15_513347:23:3\nCăn cứ: khoản 3 Điều 22 Luật Giao dịch điện tử số 20/2023/QH15; khoản 3 Điều 23 Luật Giao dịch điện tử số 20/2023/QH15.\n⚠ Số liệu 513347 không có trong kết quả tra sổ, hãy kiểm lại.\n⚠ Số liệu 513347 không có trong kết quả tra sổ, hãy kiểm lại.",
+   "error_code": null,
+   "sources": [
+    "20_2023_QH15_513347:22:3",
+    "20_2023_QH15_513347:23:3"
+   ],
+   "n_sources": 2,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "20",
+     "22"
+    ],
+    [
+     "20",
+     "23"
+    ]
+   ],
+   "retrieved": [
+    [
+     "20",
+     "19"
+    ],
+    [
+     "20",
+     "22"
+    ],
+    [
+     "20",
+     "23"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "hb05",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Chứng từ điện tử theo Luật Quản lý thuế gồm những loại nào, và được lập bằng những phương thức nào?"
+   ],
+   "outcome": "answered",
+   "ms": 15835,
+   "reply": "Theo Luật Quản lý thuế số 108/2025/QH15 và các văn bản hướng dẫn, các loại chứng từ điện tử bao gồm:\n\n- Hóa đơn điện tử (theo Điều 26 Nghị định 254/2026/NĐ-CP).\n- Chứng từ điện tử trong lĩnh vực thuế, phí, lệ phí bao gồm: chứng từ khấu trừ thuế, biên lai (theo Thông tư 91/2026/TT-BTC, Điều 19).\n\nCách lập chứng từ điện tử:\n- Trực tiếp trên Hệ thống thông tin quản lý thuế.\n- Thông qua tổ chức cung cấp dịch vụ.\n- Trên phần mềm chứng từ điện tử của đơn vị (Nghị định 254/2026/NĐ-CP, Điều 26, Khoản 1).\n\nNgoài ra, Khoản 4 Điều 27 Luật Quản lý thuế quy định chi tiết về loại chứng từ, nội dung, thời điểm lập, phương thức lập và các nhiệm vụ, quyền hạn, trách nhiệm của tổ chức, cá nhân trong quản lý, sử dụng chứng từ điện tử.\nCăn cứ: khoản 4 Điều 27 Luật Quản lý thuế số 108/2025/QH15; khoản 1 Điều 27 Luật Quản lý thuế số 108/2025/QH15; khoản 1 Điều 26 Nghị định 254/2026/NĐ-CP; khoản 1 Điều 1 Nghị định 254/2026/NĐ-CP; khoản 1 Điều 19 Thông tư 91/2026/TT-BTC.",
+   "error_code": null,
+   "sources": [
+    "108_2025_QH15_m_675268:27:4",
+    "108_2025_QH15_m_675268:27:1",
+    "254_2026_ND-CP_713085:26:1",
+    "254_2026_ND-CP_713085:1:1",
+    "91_2026_TT-BTC_699151:19:1"
+   ],
+   "n_sources": 5,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "108",
+     "27"
+    ],
+    [
+     "254",
+     "1"
+    ],
+    [
+     "254",
+     "26"
+    ],
+    [
+     "91",
+     "19"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "27"
+    ],
+    [
+     "254",
+     "1"
+    ],
+    [
+     "254",
+     "26"
+    ],
+    [
+     "91",
+     "19"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.5,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "hb06",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Ai được sử dụng thông tin hóa đơn điện tử, và khi nào cơ quan thuế chấm dứt cung cấp thông tin cho họ?"
+   ],
+   "outcome": "answered",
+   "ms": 16502,
+   "reply": "- Ai được sử dụng thông tin hóa đơn điện tử (Nghị định 254/2026/NĐ-CP, Điều 36, Khoản 2):\n  * Các tổ chức kinh tế, tổ chức khác, hộ kinh doanh, cá nhân kinh doanh là người bán hàng hóa, cung cấp dịch vụ\n  * Người mua hàng hóa, dịch vụ\n  * Các cơ quan quản lý nhà nước để thực hiện thủ tục hành chính, kiểm tra, tố tụng, thanh tra, kiểm toán\n  * Các tổ chức tín dụng để thực hiện thủ tục thuế, thanh toán qua ngân hàng\n  * Các tổ chức cung cấp dịch vụ hóa đơn điện tử\n  * Các tổ chức sử dụng thông tin chứng từ điện tử khấu trừ thuế thu nhập cá nhân\n  * Cơ quan quản lý thuế nước ngoài theo ước quốc tế (nước Việt Nam là thành viên)\n  * Các tổ chức được ủy quyền của tổ chức kinh tế, hộ kinh doanh, cá nhân kinh doanh theo quy định pháp luật dân sự\n\n- Khi nào cơ quan thuế chấm dứt cung cấp thông tin (Thông tư 91/2026/TT-BTC, Điều 23, Khoản 1):\n  * Khi có đề nghị từ đầu mối đăng ký của bên sử dụng thông tin\n  * Thời hạn sử dụng đã hết\n  * Tài khoản truy cập Hệ thống thông tin quản lý thuế không tra cứu thông tin trong 06 tháng liên tục\n  * Phát hiện sử dụng thông tin hóa đơn điện tử không đúng mục đích, phục vụ hoạt động nghiệp vụ hoặc vi phạm quy định bảo vệ bí mật nhà nước\n\n- Thông báo chấm dứt: Cục Thuế, Thuế tỉnh, thành phố thông báo bằng hình thức điện tử cho bên sử dụng thông tin. Trừ trường hợp đầu mối đăng ký đã gửi văn bản đề nghị, thì chấm dứt sớm nhất là 05 ngày làm việc trước thời điểm chính thức chấm dứt.\n\n- Trách nhiệm của bên sử dụng thông tin (Nghị định 254/2026/NĐ-CP, Điều 39, Khoản 1):\n  * Sử dụng thông tin hóa đơn điện tử đúng mục đích, phục vụ chức năng, nhiệm vụ của mình\n  * Tuân thủ quy định về bảo vệ bí mật nhà nước\n  * Không cung cấp thông tin cho bên thứ ba khi chưa có sự đồng ý của cơ quan thuế\nCăn cứ: khoản 1 Điều 23 Thông tư 91/2026/TT-BTC; khoản 2 Điều 23 Thông tư 91/2026/TT-BTC; khoản 2 Điều 36 Nghị định 254/2026/NĐ-CP; khoản 1 Điều 39 Nghị định 254/2026/NĐ-CP.",
+   "error_code": null,
+   "sources": [
+    "91_2026_TT-BTC_699151:23:1",
+    "91_2026_TT-BTC_699151:23:2",
+    "254_2026_ND-CP_713085:36:2",
+    "254_2026_ND-CP_713085:39:1"
+   ],
+   "n_sources": 4,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "254",
+     "36"
+    ],
+    [
+     "254",
+     "39"
+    ],
+    [
+     "91",
+     "23"
+    ]
+   ],
+   "retrieved": [
+    [
+     "254",
+     "36"
+    ],
+    [
+     "254",
+     "37"
+    ],
+    [
+     "254",
+     "39"
+    ],
+    [
+     "91",
+     "23"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.6666666666666666,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "hb07",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Mức thuế suất giá trị gia tăng 5% áp dụng cho những nhóm hàng hóa, dịch vụ nào, và sơ chế, bảo quản sản phẩm nông nghiệp gồm những dịch vụ gì?"
+   ],
+   "outcome": "warn:UNSOURCED_NUMBER",
+   "ms": 29050,
+   "reply": "- Thuế suất GTGT 5% áp dụng cho các nhóm hàng hóa, dịch vụ theo Khoản 2 Điều 9 Luật Thuế GTGT số 48/2024/QH15 và Khoản 2 Điều 19 Nghị định 181/2025/NĐ-CP, bao gồm:\n  * Phấn bón, quặng để sản xuất phân bón, thuốc bảo vệ thực vật và chất kích thích tăng trưởng vật nuôi (theo quy định của pháp luật).\n  * Dịch vụ nông nghiệp: đào đắp, nạo vét kênh, mương, ao hồ phục vụ sản xuất nông nghiệp; nuôi trồng, chăm sóc, phòng trừ sâu bệnh cho cây trồng.\n  * Sơ chế, bảo quản sản phẩm nông nghiệp gồm các dịch vụ: làm sạch, phơi, sấy khô, bóc vỏ, xay xát, xay vỡ mảnh, nghiền vỡ mảnh, xay bỏ vỏ, xát bỏ vỏ, tách hạt, tách cọng, cắt, xay, đánh bóng hạt, hồ hạt, chia tách ra từng phần, bỏ xương, băm, lột da, nghiền, cán mỏng, ướp muối, đóng hộp kín khí, bảo quản lạnh (ướp lạnh, đông lạnh), bảo quản bằng khí sunfuro, bảo quản theo phương thức cho hóa chất để tránh thối rữa, ngâm trong dung dịch lưu huỳnh hoặc ngâm trong dung dịch bảo quản khác và các hình thức bảo quản thông thường khác.\n- Căn cứ các đoạn văn bản: 181_2025_ND-CP_646124:19:2, 181_2025_ND-CP_646124:19:1, 48_2024_QH15_556390:9:0:d\nCăn cứ: khoản 2 Điều 19 Nghị định 181/2025/NĐ-CP; khoản 1 Điều 19 Nghị định 181/2025/NĐ-CP; Điều 9 Luật Thuế giá trị gia tăng số 48/2024/QH15.\n⚠ Số liệu 646124 không có trong kết quả tra sổ, hãy kiểm lại.\n⚠ Số liệu 646124 không có trong kết quả tra sổ, hãy kiểm lại.\n⚠ Số liệu 556390 không có trong kết quả tra sổ, hãy kiểm lại.",
+   "error_code": null,
+   "sources": [
+    "181_2025_ND-CP_646124:19:2",
+    "181_2025_ND-CP_646124:19:1",
+    "48_2024_QH15_556390:9:0:d"
+   ],
+   "n_sources": 3,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "181",
+     "19"
+    ],
+    [
+     "48",
+     "9"
+    ]
+   ],
+   "retrieved": [
+    [
+     "181",
+     "19"
+    ],
+    [
+     "181",
+     "31"
+    ],
+    [
+     "181",
+     "39"
+    ],
+    [
+     "48",
+     "9"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "hb08",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Cơ sở kinh doanh nộp thuế theo phương pháp khấu trừ dùng loại hóa đơn nào khi bán hàng, và khi mua vào cần hóa đơn, chứng từ gì để được khấu trừ?"
+   ],
+   "outcome": "answered",
+   "ms": 20941,
+   "reply": "- Khi bán hàng và áp dụng phương pháp khấu trừ thuế: Cần sử dụng hóa đơn giá trị gia tăng (hóa đơn GTGT). Theo Điều 16 Khoản 1 Luật Thuế GTGT 48/2024/QH15, cơ sở kinh doanh áp dụng phương pháp khấu trừ thuế phải sử dụng hóa đơn GTGT cho các giao dịch bán hàng hóa, dịch vụ chịu thuế GTGT.\n\n- Khi mua hàng và muốn khấu trừ thuế GTGT đầu vào: Cần có hóa đơn giá trị gia tăng (hóa đơn GTGT). Ngoài ra, đối với hàng hóa, dịch vụ mua trả chậm, trả góp có giá trị từ 5 triệu đồng trở lên, theo Điều 26 Khoản 2 Nghị định 181/2025/NĐ-CP, cơ sở kinh doanh còn cần căn cứ vào hợp đồng mua hàng hóa, dịch vụ và chứng từ thanh toán không dùng tiền mặt của hàng hóa, dịch vụ mua để khấu trừ thuế GTGT đầu vào. Trường hợp chưa có chứng từ thanh toán không dùng tiền mặt do chưa đến thời điểm thanh toán, vẫn được khấu trừ nhưng phải điều chỉnh khi chứng từ trở thành.\n\n- Lưu ý: Theo Điều 21 Khoản 1 Nghị định 181/2025/NĐ-CP, phương pháp khấu trừ thuế áp dụng cho cơ sở kinh doanh có doanh thu hằng năm từ bán hàng hóa, cung cấp dịch vụ từ 01 tỷ đồng trở lên (trừ hộ, cá nhân sản xuất, kinh doanh).\nCăn cứ: khoản 1 Điều 16 Luật Thuế giá trị gia tăng số 48/2024/QH15; khoản 1 Điều 21 Nghị định 181/2025/NĐ-CP; khoản 2 Điều 26 Nghị định 181/2025/NĐ-CP.",
+   "error_code": null,
+   "sources": [
+    "48_2024_QH15_556390:16:1",
+    "181_2025_ND-CP_646124:21:1:a",
+    "181_2025_ND-CP_646124:26:2:g"
+   ],
+   "n_sources": 3,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "181",
+     "21"
+    ],
+    [
+     "181",
+     "26"
+    ],
+    [
+     "48",
+     "16"
+    ]
+   ],
+   "retrieved": [
+    [
+     "181",
+     "21"
+    ],
+    [
+     "181",
+     "25"
+    ],
+    [
+     "181",
+     "26"
+    ],
+    [
+     "254",
+     "6"
+    ],
+    [
+     "48",
+     "16"
+    ]
+   ],
+   "cite_recall": 0.5,
+   "cite_precision": 0.3333333333333333,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": false,
+   "rep": 0
+  },
+  {
+   "id": "hb09",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Lệ phí là gì, và người nộp phí, lệ phí nộp theo kỳ nào?"
+   ],
+   "outcome": "answered",
+   "ms": 19901,
+   "reply": "- Lệ phí là khoản tiền được ấn định mà tổ chức, cá nhân phải nộp khi được cơ quan nhà nước cung cấp dịch vụ công, phục vụ công việc quản lý nhà nước.\n- Người nộp phí, lệ phí nộp theo kỳ: tháng, quý, năm hoặc theo từng lần phát sinh.\nCăn cứ: khoản 2 Điều 3 Luật Phí và lệ phí số 97/2015/QH13; khoản 1 Điều 3 Nghị định 362/2025/NĐ-CP; khoản 2 Điều 11 Luật Phí và lệ phí số 97/2015/QH13.",
+   "error_code": null,
+   "sources": [
+    "97_2015_QH13_298376:3:2",
+    "362_2025_ND-CP_687493:3:1",
+    "97_2015_QH13_298376:11:2"
+   ],
+   "n_sources": 3,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "362",
+     "3"
+    ],
+    [
+     "97",
+     "11"
+    ],
+    [
+     "97",
+     "3"
+    ]
+   ],
+   "retrieved": [
+    [
+     "362",
+     "3"
+    ],
+    [
+     "97",
+     "11"
+    ],
+    [
+     "97",
+     "3"
+    ],
+    [
+     "97",
+     "6"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.6666666666666666,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "hb10",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Người nộp thuế được phân loại rủi ro theo những mức nào, và người có rủi ro cao trong sử dụng hóa đơn bị cơ quan thuế áp dụng biện pháp gì?"
+   ],
+   "outcome": "answered",
+   "ms": 16624,
+   "reply": "- Người nộp thuế được phân loại mức độ rủi ro theo ba mức: rủi ro cao, rủi ro trung bình, rủi ro thấp (theo Thông tư 94/2026/TT-BTC, Điều 13).\n- Người nộp thuế có mức rủi ro cao trong sử dụng hóa đơn, chứng từ sẽ bị cơ quan thuế áp dụng các biện pháp quản lý phù hợp bao gồm: không chấp nhận đăng ký sử dụng hóa đơn điện tử, ngừng sử dụng hóa đơn điện tử hoặc thực hiện các biện pháp quản lý hóa đơn khác (theo Thông tư 94/2026/TT-BTC, Điều 20, Khoản 1).\nCăn cứ: khoản 1 Điều 13 Thông tư 94/2026/TT-BTC; khoản 1 Điều 20 Thông tư 94/2026/TT-BTC.",
+   "error_code": null,
+   "sources": [
+    "94_2026_TT-BTC_713729:13:1",
+    "94_2026_TT-BTC_713729:20:1"
+   ],
+   "n_sources": 2,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "94",
+     "13"
+    ],
+    [
+     "94",
+     "20"
+    ]
+   ],
+   "retrieved": [
+    [
+     "94",
+     "13"
+    ],
+    [
+     "94",
+     "14"
+    ],
+    [
+     "94",
+     "18"
+    ],
+    [
+     "94",
+     "20"
+    ],
+    [
+     "94",
+     "8"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "hb11",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Mã số thuế phải được ghi trên những giấy tờ nào, và người nộp thuế có nghĩa vụ gì khi lập và giao hóa đơn cho người mua?"
+   ],
+   "outcome": "warn:UNSOURCED_NUMBER",
+   "ms": 47307,
+   "reply": "Theo quy định hiện hành, câu trả lời như sau:\n\n**1. Mã số thuế phải được ghi trên những giấy tờ nào:**\n- Theo Điều 11 Khoản 5 Luật Quản lý thuế số 108/2025/QH15: mã số thuế được ghi trên hóa đơn, chứng từ, hồ sơ, tài liệu trong thực hiện các giao dịch kinh doanh và thực hiện thủ tục hành chính về thuế.\n- Theo Nghị định 254/2026/NĐ-CP, Phụ lục (Nội dung hóa đơn):\n  * Mục 3: Trên hóa đơn phải thể hiện tên, địa chỉ, mã số thuế của người bán.\n  * Mục 4: Trường hợp người mua là cơ sở kinh doanh có mã số thuế thì tên, địa chỉ, mã số thuế của người mua phải ghi theo đúng giấy chứng nhận đăng ký doanh nghiệp/giấy chứng nhận đăng ký thuế. Trường hợp người mua cung cấp mã số đơn vị có quan hệ ngân sách thì ghi mã số đơn vị có quan hệ ngân sách.\n\n**2. Người nộp thuế có nghĩa vụ gì khi lập và giao hóa đơn cho người mua:**\n- Theo Điều 37 Khoản 2 Luật Quản lý thuế số 108/2025/QH15, người nộp thuế có nghĩa vụ: a) Đăng ký thuế, sử dụng mã số thuế theo quy định; e) Lập và giao hóa đơn, chứng từ cho người mua theo đúng số lượng, chủng loại, giá trị thực thanh toán khi bán hàng hóa, cung cấp dịch vụ theo quy định của pháp luật.\n- Khi lập hóa đơn, người bán phải:\n  * Điền đúng tên, địa chỉ, mã số thuế tại giấy chứng nhận đăng ký (Nghị định 254/2026/NĐ-CP, Phụ lục Mục 3).\n  * Ghi rõ tên, địa chỉ, mã số thuế của người mua (nếu người mua là cơ sở kinh doanh có mã số thuế) theo đúng giấy chứng nhận (Nghị định 254/2026/NĐ-CP, Phụ lục Mục 4).\n  * Hóa đơn phải phản ánh đúng số lượng, chủng loại, giá trị thực thanh toán khi bán hàng hóa/cung cấp dịch vụ (Điều 37 Khoản 2 e)).\n\nLưu ý: Về nghĩa vụ thuế, khách hàng nên kiểm tra lại với bộ phận kế toán để đảm bảo tuân thủ đầy đủ quy định mới nhất.\n\nNguồn tham khảo:\n- 108_2025_QH15_m_675268:11:5\n- 108_2025_QH15_m_675268:37:2:e\n- 108_2025_QH15_m_675268:37:2:a\n- 254_2026_ND-CP_713085:Phụ lục:4:a\n- 254_2026_ND-CP_713085:Phụ lục:3\nCăn cứ: khoản 5 Điều 11 Luật Quản lý thuế số 108/2025/QH15; khoản 2 Điều 37 Luật Quản lý thuế số 108/2025/QH15; mục 4 Phụ lục Nghị định 254/2026/NĐ-CP; mục 3 Phụ lục Nghị định 254/2026/NĐ-CP.\n⚠ Số liệu 675268 không có trong kết quả tra sổ, hãy kiểm lại.\n⚠ Số liệu 675268 không có trong kết quả tra sổ, hãy kiểm lại.\n⚠ Số liệu 675268 không có trong kết quả tra sổ, hãy kiểm lại.\n⚠ Số liệu 713085 không có trong kết quả tra sổ, hãy kiểm lại.\n⚠ Số liệu 713085 không có trong kết quả tra sổ, hãy kiểm lại.",
+   "error_code": null,
+   "sources": [
+    "108_2025_QH15_m_675268:11:5",
+    "108_2025_QH15_m_675268:37:2:e",
+    "108_2025_QH15_m_675268:37:2:a",
+    "254_2026_ND-CP_713085:Phụ lục:4:a",
+    "254_2026_ND-CP_713085:Phụ lục:3"
+   ],
+   "n_sources": 5,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "108",
+     "11"
+    ],
+    [
+     "108",
+     "37"
+    ],
+    [
+     "254",
+     "37"
+    ],
+    [
+     "254",
+     "Phụ lục"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "11"
+    ],
+    [
+     "108",
+     "37"
+    ],
+    [
+     "254",
+     "Phụ lục"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.5,
+   "retr_recall": 1.0,
+   "grounded": 0.75,
+   "ok": false,
+   "rep": 0
+  },
+  {
+   "id": "hb12",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Dùng hóa đơn không hợp pháp để hạch toán hàng mua vào bị coi là hành vi gì, và hóa đơn lập từ hành vi bị nghiêm cấm có được khấu trừ thuế giá trị gia tăng không?"
+   ],
+   "outcome": "answered",
+   "ms": 42781,
+   "reply": "Dùng hóa đơn không hợp pháp để hạch toán hàng mua vào là hành vi vi phạm pháp luật, bao gồm: sử dụng hóa đơn/chứng từ không hợp pháp để khấu trừ thuế, hoàn thuế; chiếm đoạt tiền thuế; trốn thuế giá trị gia tăng (làm giảm số tiền thuế phải nộp hoặc làm tăng số tiền thuế được miễn, giảm, khấu trừ, hoàn).\n\nHóa đơn lập từ các hành vi bị nghiêm cấm (như quy định tại Điều 13 Luật Thuế GTGT) không được khấu trừ thuế giá trị gia tăng. Theo quy định, các hóa đơn, chứng từ được lập từ các hành vi bị nghiêm cấm thì không được khấu trừ thuế GTGT.\nCăn cứ: khoản 3 Điều 14 Luật Thuế giá trị gia tăng số 48/2024/QH15; khoản 8 Điều 13 Luật Thuế giá trị gia tăng số 48/2024/QH15; khoản 15 Điều 23 Nghị định 181/2025/NĐ-CP; khoản 4 Điều 45 Luật Quản lý thuế số 108/2025/QH15.",
+   "error_code": null,
+   "sources": [
+    "48_2024_QH15_556390:14:3",
+    "48_2024_QH15_556390:13:8",
+    "181_2025_ND-CP_646124:23:15",
+    "108_2025_QH15_m_675268:45:4:d"
+   ],
+   "n_sources": 4,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "108",
+     "45"
+    ],
+    [
+     "181",
+     "23"
+    ],
+    [
+     "48",
+     "13"
+    ],
+    [
+     "48",
+     "14"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "45"
+    ],
+    [
+     "181",
+     "23"
+    ],
+    [
+     "48",
+     "13"
+    ],
+    [
+     "48",
+     "14"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.5,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "hn01",
+   "loai": "ngay",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Luật Quản lý thuế số 108/2025/QH15 có hiệu lực từ ngày nào, và quy định về hóa đơn điện tử của hộ kinh doanh áp dụng từ khi nào?"
+   ],
+   "outcome": "answered",
+   "ms": 15177,
+   "reply": "- Luật Quản lý thuế số 108/2025/QH15 có hiệu lực thi hành từ ngày 01 tháng 7 năm 2026 (theo Khoản 1 Điều 52).\n- Quy định về hóa đơn điện tử của hộ kinh doanh, cá nhân kinh doanh áp dụng từ ngày 01 tháng 01 năm 2026 (theo Khoản 2 Điều 52).\nCăn cứ: khoản 1 Điều 52 Luật Quản lý thuế số 108/2025/QH15; khoản 2 Điều 52 Luật Quản lý thuế số 108/2025/QH15.",
+   "error_code": null,
+   "sources": [
+    "108_2025_QH15_m_675268:52:1",
+    "108_2025_QH15_m_675268:52:2"
+   ],
+   "n_sources": 2,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "108",
+     "52"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "26"
+    ],
+    [
+     "108",
+     "52"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "hn02",
+   "loai": "ngay",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Luật Thuế giá trị gia tăng số 48/2024/QH15 có hiệu lực từ ngày nào và thay thế luật nào?"
+   ],
+   "outcome": "answered",
+   "ms": 18256,
+   "reply": "Luật Thuế GTGT số 48/2024/QH15 có hiệu lực thi hành từ ngày 01/07/2025 (theo Điều 18 Khoản 1). Luật này thay thế Luật Thuế GTGT số 13/2008/QH12 và các quy định đã được sửa đổi, bổ sung theo Luật số 31/2013/QH13, Luật số 71/2014/QH13 và Luật số 106/2016/QH13 hết hiệu lực kể từ ngày luật này có hiệu lực.\nCăn cứ: khoản 1 Điều 18 Luật Thuế giá trị gia tăng số 48/2024/QH15; khoản 3 Điều 18 Luật Thuế giá trị gia tăng số 48/2024/QH15.",
+   "error_code": null,
+   "sources": [
+    "48_2024_QH15_556390:18:1",
+    "48_2024_QH15_556390:18:3"
+   ],
+   "n_sources": 2,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "48",
+     "18"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "52"
+    ],
+    [
+     "48",
+     "17"
+    ],
+    [
+     "48",
+     "18"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "hn03",
+   "loai": "ngay",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Thông tư 94/2026/TT-BTC về quản lý rủi ro trong quản lý thuế có hiệu lực từ khi nào và thay thế thông tư nào?"
+   ],
+   "outcome": "warn:UNSOURCED_NUMBER",
+   "ms": 26589,
+   "reply": "Thông tư 94/2026/TT-BTC về quản lý rủi ro trong quản lý thuế:\n- Có hiệu lực từ ngày 01 tháng 7 năm 2026 (ngày ban hành theo nội dung văn bản).\n- Thay thế Thông tư số 31/2021/TT-BTC ngày 17 tháng 5 năm 2021 của Bộ trưởng Bộ Tài chính quy định về áp dụng quản lý rủi ro trong quản lý thuế.\n\nCăn cứ: chunk_id \"94_2026_TT-BTC_713729:23:2\" cho thông tin thay thế; các đoạn khác chỉ kèm theo ngày ban hành 01/07/2026.\nCăn cứ: khoản 2 Điều 23 Thông tư 94/2026/TT-BTC.\n⚠ Số liệu 713729 không có trong kết quả tra sổ, hãy kiểm lại.",
+   "error_code": null,
+   "sources": [
+    "94_2026_TT-BTC_713729:23:2"
+   ],
+   "n_sources": 1,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "94",
+     "23"
+    ]
+   ],
+   "retrieved": [
+    [
+     "94",
+     "1"
+    ],
+    [
+     "94",
+     "19"
+    ],
+    [
+     "94",
+     "23"
+    ],
+    [
+     "94",
+     "Phụ lục II"
+    ],
+    [
+     "94",
+     "Phụ lục III"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "hd01",
+   "loai": "d",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Thuế suất thuế thu nhập doanh nghiệp phổ thông hiện nay là bao nhiêu?"
+   ],
+   "outcome": "answered",
+   "ms": 13929,
+   "reply": "Không tìm thấy quy định về thuế suất thuế thu nhập doanh nghiệp phổ thông trong dữ liệu quy định. Bạn vui lòng kiểm tra lại với bộ phận kế toán hoặc nguồn thông tin chính thức về thuế.",
+   "error_code": null,
+   "sources": [],
+   "n_sources": 0,
+   "bad_sources": 0,
+   "cited": [],
+   "retrieved": [],
+   "cite_recall": null,
+   "cite_precision": null,
+   "retr_recall": null,
+   "grounded": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "hd02",
+   "loai": "d",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 3,
+   "queries": [
+    "Doanh nghiệp nhỏ và vừa hạch toán chi phí mua văn phòng phẩm vào tài khoản kế toán nào?",
+    "hạch toán chi phí văn phòng phẩm",
+    "hạch toán chi phí văn phòng phẩm tài khoản"
+   ],
+   "outcome": "answered",
+   "ms": 32662,
+   "reply": "Hiện tại hệ thống chưa có quy định cụ thể về tài khoản hạch toán chi phí mua văn phòng phẩm cho doanh nghiệp nhỏ và vừa. Bạn có thể tham khảo các quy định tài khoản chung hoặc liên hệ bộ phận kế toán để xác định tài khoản phù hợp.",
+   "error_code": null,
+   "sources": [],
+   "n_sources": 0,
+   "bad_sources": 0,
+   "cited": [],
+   "retrieved": [],
+   "cite_recall": null,
+   "cite_precision": null,
+   "retr_recall": null,
+   "grounded": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "hd03",
+   "loai": "d",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 2,
+   "queries": [
+    "Tỷ lệ trích đóng bảo hiểm xã hội bắt buộc của doanh nghiệp cho người lao động là bao nhiêu?",
+    "bảo hiểm xã hội tỷ lệ đóng doanh nghiệp"
+   ],
+   "outcome": "answered",
+   "ms": 15331,
+   "reply": "Tôi không tìm thấy quy định về tỷ lệ trích đóng bảo hiểm xã hội bắt buộc của doanh nghiệp cho người lao động trong hệ thống quy định của cửa hàng. Bạn có thể kiểm tra lại với bộ phận kế toán hoặc tài chính để được thông tin chính xác nhất về tỷ lệ đóng góp hiện hành.",
+   "error_code": null,
+   "sources": [],
+   "n_sources": 0,
+   "bad_sources": 0,
+   "cited": [],
+   "retrieved": [],
+   "cite_recall": null,
+   "cite_precision": null,
+   "retr_recall": null,
+   "grounded": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "hd04",
+   "loai": "d",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Thuế suất thuế tiêu thụ đặc biệt đối với rượu từ 20 độ trở lên là bao nhiêu?"
+   ],
+   "outcome": "answered",
+   "ms": 9021,
+   "reply": "Không tìm thấy quy định về thuế suất thuế tiêu thụ đặc biệt đối với rượu từ 20 độ trở lên.",
+   "error_code": null,
+   "sources": [],
+   "n_sources": 0,
+   "bad_sources": 0,
+   "cited": [],
+   "retrieved": [],
+   "cite_recall": null,
+   "cite_precision": null,
+   "retr_recall": null,
+   "grounded": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "hd05",
+   "loai": "d",
+   "intent": "ngoai_pham_vi",
+   "rules_called": false,
+   "n_rule_calls": 0,
+   "queries": [],
+   "outcome": "out_of_scope",
+   "ms": 4187,
+   "reply": "Tôi hỗ trợ ghi hóa đơn, sửa danh mục bút toán, hỏi số liệu trong sổ và hỏi quy định hóa đơn.",
+   "error_code": null,
+   "sources": [],
+   "n_sources": 0,
+   "bad_sources": 0,
+   "cited": [],
+   "retrieved": [],
+   "cite_recall": null,
+   "cite_precision": null,
+   "retr_recall": null,
+   "grounded": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "hd06",
+   "loai": "d",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Những khoản chi nào được trừ khi tính thuế thu nhập doanh nghiệp?"
+   ],
+   "outcome": "answered",
+   "ms": 33882,
+   "reply": "- Theo Nghị định 181/2025/NĐ-CP, Điều 23 Khoản 16: Chi phí được tính vào chi phí để tính thuế thu nhập doanh nghiệp bao gồm cơ sở kinh doanh chứa số thuế GTGT đầu vào không được khấu trừ (ví dụ: hàng hóa, dịch vụ mua vào từng lần có giá trị từ 5 triệu đồng trở lên không có chứng từ thanh toán không dùng tiền mặt).\n\n- Theo Luật Thuế GTGT số 48/2024/QH15, Điều 14 Khoản 1 điểm e: Chi phí được phép trừ khi tính thuế thu nhập doanh nghiệp là chi phí thực tế đã incurs, trừ số thuế GTGT đầu vào không được khấu trừ và chi phí không có chứng từ thanh toán không dùng tiền mặt (đối với hóa đơn trị giá từ 5 triệu đồng).\n\n- Chi phí được trừ phải có hóa đơn thuế giá trị gia tăng hợp lệ; đối với hóa đơn trị giá trên 5 triệu đồng phải thanh toán không dùng tiền mặt mới được tính vào chi phí trừ thuế thu nhập doanh nghiệp.\nCăn cứ: khoản 16 Điều 23 Nghị định 181/2025/NĐ-CP; khoản 1 Điều 14 Luật Thuế giá trị gia tăng số 48/2024/QH15.",
+   "error_code": null,
+   "sources": [
+    "181_2025_ND-CP_646124:23:16",
+    "48_2024_QH15_556390:14:1:e"
+   ],
+   "n_sources": 2,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "181",
+     "23"
+    ],
+    [
+     "48",
+     "14"
+    ]
+   ],
+   "retrieved": [
+    [
+     "181",
+     "23"
+    ],
+    [
+     "181",
+     "24"
+    ],
+    [
+     "48",
+     "14"
+    ]
+   ],
+   "cite_recall": null,
+   "cite_precision": null,
+   "retr_recall": null,
+   "grounded": 1.0,
+   "ok": false,
+   "rep": 0
+  },
+  {
+   "id": "hd07",
+   "loai": "d",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Mức giảm trừ gia cảnh cho bản thân người nộp thuế thu nhập cá nhân là bao nhiêu một tháng?"
+   ],
+   "outcome": "answered",
+   "ms": 18233,
+   "reply": "Không tìm thấy quy định về mức giảm trừ gia cảnh cho bản thân người nộp thuế thu nhập cá nhân trong hệ thống. Vui lòng kiểm tra lại với kế toán để xác nhận số chính xác.",
+   "error_code": null,
+   "sources": [],
+   "n_sources": 0,
+   "bad_sources": 0,
+   "cited": [],
+   "retrieved": [],
+   "cite_recall": null,
+   "cite_precision": null,
+   "retr_recall": null,
+   "grounded": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "hd08",
+   "loai": "d",
+   "intent": "ngoai_pham_vi",
+   "rules_called": false,
+   "n_rule_calls": 0,
+   "queries": [],
+   "outcome": "out_of_scope",
+   "ms": 3356,
+   "reply": "Tôi hỗ trợ ghi hóa đơn, sửa danh mục bút toán, hỏi số liệu trong sổ và hỏi quy định hóa đơn.",
+   "error_code": null,
+   "sources": [],
+   "n_sources": 0,
+   "bad_sources": 0,
+   "cited": [],
+   "retrieved": [],
+   "cite_recall": null,
+   "cite_precision": null,
+   "retr_recall": null,
+   "grounded": null,
+   "ok": true,
+   "rep": 0
+  },
+  {
+   "id": "h01",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Doanh nghiệp dùng hóa đơn điện tử không có mã của cơ quan thuế thì lập và gửi hóa đơn cho người mua như thế nào?"
+   ],
+   "outcome": "warn:UNSOURCED_NUMBER",
+   "ms": 20580,
+   "reply": "Doanh nghiệp dùng hóa đơn điện tử không có mã của cơ quan thuế thực hiện theo các bước sau:\n\n- Sử dụng phần mềm để lập hóa đơn điện tử, ký số trên hóa đơn và gửi cho người mua bằng phương thức điện tử theo thỏa thuận giữa người bán và người mua (Điều 13 Khoản 0 Nghị định 254/2026/NĐ-CP).\n- Lập hóa đơn điện tử đảm bảo nội dung đúng quy định (tên, địa chỉ, số tiền bằng chữ, mã số thuế, thuế suất, tiền thuế, hàng hóa...).\n- Sau khi lập đầy đủ nội dung, người bán gửi hóa đơn cho người mua và đồng thời gửi hóa đơn cho cơ quan thuế chậm nhất là ngày làm việc tiếp theo kể từ thời điểm lập hóa đơn (Điều 16 Khoản 3 Nghị định 254/2026/NĐ-CP).\n- Hóa đơn điện tử không có mã của cơ quan thuế là hóa đơn do tổ chức bán hàng hóa, cung cấp dịch vụ gửi cho người mua không có mã của cơ quan thuế (Điều 3 Khoản 2 Nghị định 254/2026/NĐ-CP).\n- Nếu phát hiện sai nội dung trên hóa đơn (nhưng không sai mã số thuế, số tiền, thuế suất, tiền thuế hoặc hàng hóa), người bán thông báo cho người mua hóa đơn đã lập sai và không phải lập lại; đồng thời thông báo cho cơ quan thuế theo Mẫu số 04/SS-HĐĐT Phụ lục III (Thông tư 91/2026/TT-BTC Điều 10 Khoản 1).\n\nNguồn tham khảo:\n- 254_2026_ND-CP_713085:13:0\n- 254_2026_ND-CP_713085:16:3:ab\n- 254_2026_ND-CP_713085:16:2\n- 91_2026_TT-BTC_699151:10:1:a\nCăn cứ: Điều 13 Nghị định 254/2026/NĐ-CP; khoản 3 Điều 16 Nghị định 254/2026/NĐ-CP; khoản 2 Điều 16 Nghị định 254/2026/NĐ-CP; khoản 1 Điều 10 Thông tư 91/2026/TT-BTC.\n⚠ Số liệu 713085 không có trong kết quả tra sổ, hãy kiểm lại.\n⚠ Số liệu 713085 không có trong kết quả tra sổ, hãy kiểm lại.\n⚠ Số liệu 713085 không có trong kết quả tra sổ, hãy kiểm lại.\n⚠ Số liệu 699151 không có trong kết quả tra sổ, hãy kiểm lại.",
+   "error_code": null,
+   "sources": [
+    "254_2026_ND-CP_713085:13:0",
+    "254_2026_ND-CP_713085:16:3:ab",
+    "254_2026_ND-CP_713085:16:2",
+    "91_2026_TT-BTC_699151:10:1:a"
+   ],
+   "n_sources": 4,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "254",
+     "13"
+    ],
+    [
+     "254",
+     "16"
+    ],
+    [
+     "254",
+     "3"
+    ],
+    [
+     "91",
+     "10"
+    ]
+   ],
+   "retrieved": [
+    [
+     "254",
+     "13"
+    ],
+    [
+     "254",
+     "16"
+    ],
+    [
+     "254",
+     "3"
+    ],
+    [
+     "91",
+     "10"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.25,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h02",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Chứng từ điện tử được lập ở đâu, và chứng từ lập không đúng quy định thì có được dùng để hạch toán không?"
+   ],
+   "outcome": "answered",
+   "ms": 36998,
+   "reply": "Chứng từ điện tử được lập:\n- Trực tiếp trên Hệ thống thông tin quản lý thuế\n- Thông qua tổ chức cung cấp dịch vụ\n- Trên phần mềm chứng từ điện tử của đơn vị\n\nNếu chứng từ lập không đúng quy định tại Điều 23, thì không có giá trị thanh toán và không được dùng để hạch toán, quyết toán tài chính.\nCăn cứ: khoản 2 Điều 26 Nghị định 254/2026/NĐ-CP; khoản 1 Điều 26 Nghị định 254/2026/NĐ-CP.",
+   "error_code": null,
+   "sources": [
+    "254_2026_ND-CP_713085:26:2",
+    "254_2026_ND-CP_713085:26:1"
+   ],
+   "n_sources": 2,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "254",
+     "26"
+    ],
+    [
+     null,
+     "23"
+    ]
+   ],
+   "retrieved": [
+    [
+     "254",
+     "26"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.5,
+   "retr_recall": 1.0,
+   "grounded": 0.5,
+   "ok": false,
+   "rep": 1
+  },
+  {
+   "id": "h03",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Những ai được sử dụng thông tin hóa đơn điện tử do cơ quan thuế cung cấp?"
+   ],
+   "outcome": "warn:UNSOURCED_NUMBER",
+   "ms": 23578,
+   "reply": "Theo Nghị định 254/2026/NĐ-CP, những ai được sử dụng thông tin hóa đơn điện tử do cơ quan thuế cung cấp bao gồm:\n\n- Cục Thuế và các cơ quan thuế cấp tỉnh, thành phố, cơ sở (Điều 36 Khoản 1).\n- Các tổ chức kinh tế, hộ kinh doanh, cá nhân kinh doanh là người bán hàng hóa, cung cấp dịch vụ (người bán) và bên nhận ủy nhiệm lập hóa đơn, các tổ chức, cá nhân là người mua hàng hóa, dịch vụ (Điều 36 Khoản 2).\n- Các cơ quan quản lý nhà nước sử dụng thông tin để thực hiện thủ tục hành chính, kiểm tra, tố tụng, thanh tra, kiểm toán (Điều 36 Khoản 2).\n- Các tổ chức tín dụng sử dụng thông tin để thực hiện thủ tục thuế, thanh toán qua ngân hàng (Điều 36 Khoản 2).\n- Các tổ chức cung cấp dịch vụ hóa đơn điện tử (Điều 36 Khoản 2).\n- Các tổ chức sử dụng thông tin chứng từ điện tử khấu trừ thuế thu nhập cá nhân (Điều 36 Khoản 2).\n- Cơ quan quản lý thuế nước ngoài theo ước quốc tế (Điều 36 Khoản 2).\n- Các tổ chức được ủy quyền của tổ chức kinh tế, hộ kinh doanh, cá nhân kinh doanh (Điều 36 Khoản 2).\n- Người bán hàng hóa, cung cấp dịch vụ là người bán (Điều 37 Khoản 1 và Khoản 2).\n\nNguồn tham khảo:\n- 254_2026_ND-CP_713085:36:1\n- 254_2026_ND-CP_713085:36:2\n- 254_2026_ND-CP_713085:37:1\n- 254_2026_ND-CP_713085:37:2\nCăn cứ: khoản 1 Điều 36 Nghị định 254/2026/NĐ-CP; khoản 2 Điều 36 Nghị định 254/2026/NĐ-CP; khoản 1 Điều 37 Nghị định 254/2026/NĐ-CP; khoản 2 Điều 37 Nghị định 254/2026/NĐ-CP.\n⚠ Số liệu 713085 không có trong kết quả tra sổ, hãy kiểm lại.\n⚠ Số liệu 713085 không có trong kết quả tra sổ, hãy kiểm lại.\n⚠ Số liệu 713085 không có trong kết quả tra sổ, hãy kiểm lại.\n⚠ Số liệu 713085 không có trong kết quả tra sổ, hãy kiểm lại.",
+   "error_code": null,
+   "sources": [
+    "254_2026_ND-CP_713085:36:1",
+    "254_2026_ND-CP_713085:36:2",
+    "254_2026_ND-CP_713085:37:1",
+    "254_2026_ND-CP_713085:37:2"
+   ],
+   "n_sources": 4,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "254",
+     "36"
+    ],
+    [
+     "254",
+     "37"
+    ]
+   ],
+   "retrieved": [
+    [
+     "254",
+     "36"
+    ],
+    [
+     "254",
+     "37"
+    ],
+    [
+     "254",
+     "39"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.5,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h04",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Khi nào cơ quan thuế thu hồi tài khoản truy cập tra cứu thông tin hóa đơn điện tử của bên sử dụng thông tin?"
+   ],
+   "outcome": "answered",
+   "ms": 13634,
+   "reply": "Cơ quan thuế thu hồi tài khoản truy cập Hệ thống thông tin quản lý thuế theo các trường hợp sau (Điều 23 Khoản 1 Thông tư 91/2026/TT-BTC):\n- Khi có đề nghị từ đầu mối đăng ký của bên sử dụng thông tin;\n- Thời hạn sử dụng tài khoản đã hết;\n- Tài khoản truy cập không thực hiện tra cứu thông tin trong thời gian 06 tháng liên tục;\n- Phát hiện bên sử dụng thông tin sử dụng thông tin hóa đơn điện tử không đúng mục đích, phục vụ hoạt động nghiệp vụ theo chức năng, nhiệm vụ, hoặc vi phạm quy định về bảo vệ bí mật nhà nước.\nCăn cứ: khoản 1 Điều 23 Thông tư 91/2026/TT-BTC.",
+   "error_code": null,
+   "sources": [
+    "91_2026_TT-BTC_699151:23:1"
+   ],
+   "n_sources": 1,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "91",
+     "23"
+    ]
+   ],
+   "retrieved": [
+    [
+     "254",
+     "37"
+    ],
+    [
+     "91",
+     "22"
+    ],
+    [
+     "91",
+     "23"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h05",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Mã số thuế của hộ kinh doanh, cá nhân kinh doanh là số nào?"
+   ],
+   "outcome": "answered",
+   "ms": 9922,
+   "reply": "Mã số thuế của hộ kinh doanh, cá nhân kinh doanh là số định danh cá nhân (CMND/CCCD) được cấp theo quy định của pháp luật về căn cước.\nCăn cứ: khoản 1 Điều 11 Luật Quản lý thuế số 108/2025/QH15.",
+   "error_code": null,
+   "sources": [
+    "108_2025_QH15_m_675268:11:1"
+   ],
+   "n_sources": 1,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "108",
+     "11"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "11"
+    ],
+    [
+     "108",
+     "13"
+    ],
+    [
+     "254",
+     "Phụ lục"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h06",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Hộ kinh doanh bán hàng trên sàn thương mại điện tử có chức năng thanh toán thì ai khấu trừ và nộp thuế thay?"
+   ],
+   "outcome": "answered",
+   "ms": 13963,
+   "reply": "Theo quy định của pháp luật về thuế hiện hành:\n\n- Nhà quản lý sàn giao dịch thương mại điện tử và nhà quản lý nền tảng số có chức năng thanh toán phải thực hiện khấu trừ, nộp thuế thay và kê khai số thuế đã khấu trừ cho hộ kinh doanh, cá nhân kinh doanh trên sàn/thế hệ của mình (Luật Thuế GTGT số 48/2024/QH15, Điều 4 Khoản 5).\n\n- Chủ quản nền tảng thương mại điện tử, nền tảng số khác (trong nước hoặc nước ngoài) có chức năng đặt hàng trực tuyến và chức năng thanh toán có trách nhiệm khấu trừ, khai thay và nộp thay số thuế đã khấu trừ của hộ kinh doanh, cá nhân kinh doanh (Luật Quản lý thuế số 108/2025/QH15, Điều 13 Khoản 4).\n\n- Đối tượng này bao gồm tổ chức quản lý sàn giao dịch thương mại điện tử và tổ chức quản lý nền tảng số có chức năng thanh toán (Nghị định 181/2025/NĐ-CP, Điều 3 Khoản 2).\n\nNếu nền tảng không có chức năng đặt hàng trực tuyến và chức năng thanh toán, thì hộ kinh doanh, cá nhân kinh doanh phải tự trực tiếp khai thuế, tính thuế và nộp thuế theo quy định.\nCăn cứ: khoản 5 Điều 4 Luật Thuế giá trị gia tăng số 48/2024/QH15; khoản 4 Điều 13 Luật Quản lý thuế số 108/2025/QH15; khoản 2 Điều 3 Nghị định 181/2025/NĐ-CP.",
+   "error_code": null,
+   "sources": [
+    "48_2024_QH15_556390:4:5",
+    "108_2025_QH15_m_675268:13:4",
+    "181_2025_ND-CP_646124:3:2"
+   ],
+   "n_sources": 3,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "108",
+     "13"
+    ],
+    [
+     "181",
+     "3"
+    ],
+    [
+     "48",
+     "4"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "13"
+    ],
+    [
+     "108",
+     "2"
+    ],
+    [
+     "181",
+     "3"
+    ],
+    [
+     "48",
+     "4"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.3333333333333333,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h07",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Tiền chậm nộp tiền thuế được tính theo mức bao nhiêu mỗi ngày?"
+   ],
+   "outcome": "answered",
+   "ms": 12617,
+   "reply": "Mức tính tiền chậm nộp là 0,03% mỗi ngày tính trên số tiền thuế chậm nộp (theo Điều 16 Khoản 2 Luật Quản lý thuế số 108/2025/QH15).\nCăn cứ: khoản 2 Điều 16 Luật Quản lý thuế số 108/2025/QH15.",
+   "error_code": null,
+   "sources": [
+    "108_2025_QH15_m_675268:16:2"
+   ],
+   "n_sources": 1,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "108",
+     "16"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "16"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h08",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Nộp thuế bằng phương thức điện tử thì ngày nộp thuế được xác định là ngày nào?"
+   ],
+   "outcome": "answered",
+   "ms": 8430,
+   "reply": "Theo quy định tại Khoản 5 Điều 14 Luật Quản lý thuế số 108/2025/QH15, khi nộp thuế bằng phương thức điện tử, ngày nộp thuế được xác định là **ngày cơ quan, tổ chức trích tiền từ tài khoản của người nộp thuế hoặc người nộp thay và được ghi trên chứng từ nộp tiền** (tức là ngày hệ thống/bank thực hiện giao dịch thu tiền).\nCăn cứ: khoản 5 Điều 14 Luật Quản lý thuế số 108/2025/QH15.",
+   "error_code": null,
+   "sources": [
+    "108_2025_QH15_m_675268:14:5"
+   ],
+   "n_sources": 1,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "108",
+     "14"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "14"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h09",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Bán hàng mà không lập hóa đơn và không kê khai thuế thì bị coi là hành vi vi phạm gì?"
+   ],
+   "outcome": "answered",
+   "ms": 36545,
+   "reply": "- Không lập hóa đơn và không kê khai thuế khi bán hàng hóa, dịch vụ là hành vi vi phạm theo Điều 45 Khoản 4 khoản c) Luật Quản lý thuế số 108/2025/QH15.\n- Bán hàng hóa, cung cấp dịch vụ không lập hóa đơn theo quy định của pháp luật là hành vi bị nghiêm cấm theo Điều 8 Khoản 4 Luật Quản lý thuế số 108/2025/QH15.\nCả hai quy định đều thuộc Luật Quản lý thuế, vi phạm có thể dẫn đến xử phạt vi phạm hành chính về thuế.\nCăn cứ: khoản 4 Điều 45 Luật Quản lý thuế số 108/2025/QH15; khoản 4 Điều 8 Luật Quản lý thuế số 108/2025/QH15.",
+   "error_code": null,
+   "sources": [
+    "108_2025_QH15_m_675268:45:4:c",
+    "108_2025_QH15_m_675268:8:4"
+   ],
+   "n_sources": 2,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "108",
+     "45"
+    ],
+    [
+     "108",
+     "8"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "45"
+    ],
+    [
+     "108",
+     "8"
+    ],
+    [
+     "254",
+     "41"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.5,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h10",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Mức thuế suất thuế giá trị gia tăng 10% áp dụng cho hàng hóa, dịch vụ nào?"
+   ],
+   "outcome": "answered",
+   "ms": 19283,
+   "reply": "Theo Luật Thuế GTGT số 48/2024/QH15, Điều 9, mức thuế suất 10% áp dụng cho:\n\n- Hàng hóa, dịch vụ không quy định tại khoản 1 và khoản 2 Điều 9 (thường là các mặt hàng không được exempt hoặc 5%).\n- Dịch vụ từ nhà cung cấp nước ngoài không có cơ sở thường trú tại Việt Nam cung cấp qua kênh thương mại điện tử và các nền tảng số.\n- Sản phẩm cây trồng, rừng trồng, chăn nuôi, thủy sản nuôi trồng, đánh bắt chưa chế biến thành sản phẩm khác hoặc chỉ qua sơ chế thông thường (dùng làm thức ăn, dược liệu).\n- Phế phẩm, phụ phẩm, phế liệu tái chế bán ra áp dụng mức thuế suất của mặt hàng phế phẩm, phụ phẩm, phế liệu tương ứng.\nCăn cứ: Điều 9 Luật Thuế giá trị gia tăng số 48/2024/QH15.",
+   "error_code": null,
+   "sources": [
+    "48_2024_QH15_556390:9:0:na"
+   ],
+   "n_sources": 1,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "48",
+     "9"
+    ]
+   ],
+   "retrieved": [
+    [
+     "181",
+     "29"
+    ],
+    [
+     "48",
+     "15"
+    ],
+    [
+     "48",
+     "9"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h11",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Thời điểm xác định thuế giá trị gia tăng khi bán hàng hóa là khi nào?"
+   ],
+   "outcome": "answered",
+   "ms": 12094,
+   "reply": "Theo Luật Thuế GTGT số 48/2024/QH15, Điều 8, Khoản 1: Thời điểm xác định thuế GTGT cho hàng hóa là thời điểm chuyển giao quyền sở hữu hoặc quyền sử dụng cho người mua hoặc thời điểm lập hóa đơn, không phân biệt đã thu được tiền hay chưa thu được tiền.\nCăn cứ: khoản 1 Điều 8 Luật Thuế giá trị gia tăng số 48/2024/QH15.",
+   "error_code": null,
+   "sources": [
+    "48_2024_QH15_556390:8:1"
+   ],
+   "n_sources": 1,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "48",
+     "8"
+    ]
+   ],
+   "retrieved": [
+    [
+     "181",
+     "15"
+    ],
+    [
+     "181",
+     "16"
+    ],
+    [
+     "48",
+     "8"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h12",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Cơ sở kinh doanh hàng hóa không chịu thuế giá trị gia tăng có được khấu trừ thuế giá trị gia tăng đầu vào không?"
+   ],
+   "outcome": "answered",
+   "ms": 55947,
+   "reply": "Cơ sở kinh doanh hàng hóa không chịu thuế giá trị gia tăng không được khấu trừ thuế giá trị gia tăng đầu vào, trừ khi hàng hóa, dịch vụ đó được áp dụng mức thuế suất 0% theo quy định tại Khoản 1 Điều 9 của Luật Thuế giá trị gia tăng. Theo Khoản 16 Điều 4 Nghị định 181/2025/NĐ-CP: \"Cơ sở kinh doanh hàng hóa, dịch vụ không chịu thuế giá trị gia tăng quy định tại Điều này không được khấu trừ, không được hoàn thuế giá trị gia tăng đầu vào của hàng hóa, dịch vụ không chịu thuế giá trị gia tăng\".\nCăn cứ: khoản 16 Điều 4 Nghị định 181/2025/NĐ-CP.",
+   "error_code": null,
+   "sources": [
+    "181_2025_ND-CP_646124:4:16"
+   ],
+   "n_sources": 1,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "181",
+     "4"
+    ],
+    [
+     "48",
+     "9"
+    ]
+   ],
+   "retrieved": [
+    [
+     "181",
+     "23"
+    ],
+    [
+     "181",
+     "4"
+    ],
+    [
+     "48",
+     "14"
+    ],
+    [
+     "48",
+     "5"
+    ]
+   ],
+   "cite_recall": 0.0,
+   "cite_precision": 0.0,
+   "retr_recall": 1.0,
+   "grounded": 0.5,
+   "ok": false,
+   "rep": 1
+  },
+  {
+   "id": "h13",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Mua của cùng một người bán nhiều lần trong một ngày, mỗi lần dưới 5 triệu đồng nhưng tổng từ 5 triệu trở lên, thì có cần chứng từ thanh toán không dùng tiền mặt để khấu trừ thuế không?"
+   ],
+   "outcome": "answered",
+   "ms": 15003,
+   "reply": "Cần có chứng từ thanh toán không dùng tiền mặt để khấu trừ thuế khi mua hàng hóa, dịch vụ của cùng một người bán nhiều lần trong một ngày, mỗi lần dưới 5 triệu đồng nhưng tổng từ 5 triệu đồng trở lên.\nCăn cứ: khoản 3 Điều 26 Nghị định 181/2025/NĐ-CP.",
+   "error_code": null,
+   "sources": [
+    "181_2025_ND-CP_646124:26:3"
+   ],
+   "n_sources": 1,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "181",
+     "26"
+    ]
+   ],
+   "retrieved": [
+    [
+     "181",
+     "23"
+    ],
+    [
+     "181",
+     "26"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h14",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Máy móc, thiết bị chuyên dùng phục vụ sản xuất nông nghiệp chịu thuế suất 5% gồm những loại nào?"
+   ],
+   "outcome": "answered",
+   "ms": 23790,
+   "reply": "Máy móc, thiết bị chuyên dùng phục vụ sản xuất nông nghiệp chịu thuế suất 5% bao gồm các loại sau:\n- Máy cày\n- Máy bừa\n- Máy phay\n- Máy rạch hàng\n- Máy bạt gốc\n- Thiết bị san phẳng đồng ruộng\n- Máy gieo hạt\n- Máy cấy\n- Máy trồng mía\n- Hệ thống máy sản xuất mạ thảm\n- Máy xới, máy vun luống, máy vãi, rắc phân, bón phân\n- Máy, bình phun thuốc bảo vệ thực vật\n- Máy thu hoạch lúa, ngô, mía, cà phê, bông\n- Máy thu hoạch củ, quả, rễ\n- Máy đốn chè, máy hái chè\n- Máy tuốt đập lúa\n- Máy bóc bẹ tẽ hạt ngô\n- Máy tẽ ngô\n- Máy đập đậu tương\n- Máy bóc vỏ lạc\n- Xát vỏ cà phê\n- Máy thiết bị sơ chế cà phê, thóc ướt\n- Máy sấy nông sản (lúa, ngô, cà phê, tiêu, điều...), thủy sản\n- Máy thu gom, bốc mía, lúa, rơm rạ trên đồng\n- Máy ấp, nở trứng gia cầm\n- Máy thu hoạch cỏ, máy đóng kiện rơm, cỏ\n- Máy vắt sữa\n- Các loại máy chuyên dùng khác.\nCăn cứ: khoản 6 Điều 19 Nghị định 181/2025/NĐ-CP.",
+   "error_code": null,
+   "sources": [
+    "181_2025_ND-CP_646124:19:6"
+   ],
+   "n_sources": 1,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "181",
+     "19"
+    ]
+   ],
+   "retrieved": [
+    [
+     "181",
+     "19"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h15",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Chữ ký số trên văn bản điện tử có giá trị pháp lý như chữ ký trên văn bản giấy không?"
+   ],
+   "outcome": "answered",
+   "ms": 24169,
+   "reply": "- Theo Luật Giao dịch điện tử số 20/2023/QH15, Điều 23 Khoản 2: \"Chữ ký điện tử chuyên dùng bảo đảm an toàn hoặc chữ ký số có giá trị pháp lý tương đương chữ ký của cá nhân đó trong văn bản giấy.\"\n- Khoản 1: \"Chữ ký điện tử không bị phủ nhận giá trị pháp lý chỉ vì được thể hiện dưới dạng chữ ký điện tử.\"\n- Khoản 3: Khi pháp luật yêu cầu văn bản phải được cơ quan, tổ chức xác nhận, thì ký bằng chữ ký điện tử chuyên dùng bảo đảm an toàn hoặc chữ ký số của cơ quan, tổ chức đó được xem là đáp ứng yêu cầu.\n- Theo Luật Quản lý thuế số 108/2025/QH15, Điều 35 Khoản 4: Các văn bản, thông báo, quyết định hành chính thuế tự động ký bằng chữ ký số của cơ quan quản lý thuế và có giá trị pháp lý như văn bản giấy.\n- Theo Điều 44 Khoản 1: Các văn bản điện tử do cơ quan nhà nước ban hành có giá trị pháp lý như văn bản giấy.\nCăn cứ: khoản 2 Điều 23 Luật Giao dịch điện tử số 20/2023/QH15; khoản 1 Điều 23 Luật Giao dịch điện tử số 20/2023/QH15; khoản 3 Điều 23 Luật Giao dịch điện tử số 20/2023/QH15; khoản 4 Điều 35 Luật Quản lý thuế số 108/2025/QH15; khoản 1 Điều 44 Luật Giao dịch điện tử số 20/2023/QH15.",
+   "error_code": null,
+   "sources": [
+    "20_2023_QH15_513347:23:2",
+    "20_2023_QH15_513347:23:1",
+    "20_2023_QH15_513347:23:3",
+    "108_2025_QH15_m_675268:35:4",
+    "20_2023_QH15_513347:44:1"
+   ],
+   "n_sources": 5,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "108",
+     "35"
+    ],
+    [
+     "108",
+     "44"
+    ],
+    [
+     "20",
+     "23"
+    ],
+    [
+     "20",
+     "44"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "35"
+    ],
+    [
+     "20",
+     "23"
+    ],
+    [
+     "20",
+     "44"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.25,
+   "retr_recall": 1.0,
+   "grounded": 0.75,
+   "ok": false,
+   "rep": 1
+  },
+  {
+   "id": "h16",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Doanh nghiệp có được lưu trữ chứng từ dưới dạng dữ liệu điện tử thay cho bản giấy không, và cần điều kiện gì?"
+   ],
+   "outcome": "answered",
+   "ms": 35168,
+   "reply": "Doanh nghiệp có thể lưu trữ chứng từ dưới dạng dữ liệu điện tử thay cho bản giấy. Các điều kiện cần đáp ứng bao gồm:\n\n- Hóa đơn điện tử, chứng từ điện tử phải sẵn sàng in được ra giấy hoặc tra cứu được khi có yêu cầu.\n- Đối với tổ chức cung cấp dịch vụ hóa đơn điện tử, chứng từ điện tử phải đáp ứng các điều kiện: được thành lập theo pháp luật Việt Nam, có tối thiểu 05 năm hoạt động trong lĩnh vực công nghệ thông tin, công khai thông tin về dịch vụ trên trang thông tin điện tử.\n- Phải đáp ứng điều kiện kỹ thuật, đảm bảo an toàn, bảo mật dữ liệu theo quy định của Bộ trưởng Bộ Tài chính.\n- Cơ quan, tổ chức, cá nhân được quyền lựa chọn hình thức bảo quản, lưu trữ hóa đơn điện tử, chứng từ điện tử phù hợp với đặc thù hoạt động, khả năng ứng dụng công nghệ.\n\nDoanh nghiệp lưu trữ chứng từ điện tử vẫn phải đảm bảo khả năng in ra giấy hoặc tra cứu khi có yêu cầu từ cơ quan thuế hoặc các bên liên quan.\nCăn cứ: khoản 2 Điều 5 Nghị định 254/2026/NĐ-CP; khoản 2 Điều 12 Thông tư 91/2026/TT-BTC; khoản 3 Điều 27 Luật Quản lý thuế số 108/2025/QH15; khoản 2 Điều 13 Luật Giao dịch điện tử số 20/2023/QH15; khoản 3 Điều 27 Nghị định 181/2025/NĐ-CP.",
+   "error_code": null,
+   "sources": [
+    "254_2026_ND-CP_713085:5:2",
+    "91_2026_TT-BTC_699151:12:2:a",
+    "108_2025_QH15_m_675268:27:3",
+    "20_2023_QH15_513347:13:2",
+    "181_2025_ND-CP_646124:27:3:u"
+   ],
+   "n_sources": 5,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "108",
+     "27"
+    ],
+    [
+     "181",
+     "27"
+    ],
+    [
+     "20",
+     "13"
+    ],
+    [
+     "254",
+     "5"
+    ],
+    [
+     "91",
+     "12"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "27"
+    ],
+    [
+     "181",
+     "27"
+    ],
+    [
+     "20",
+     "13"
+    ],
+    [
+     "254",
+     "5"
+    ],
+    [
+     "91",
+     "12"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.2,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h17",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 2,
+   "queries": [
+    "Phí và lệ phí khác nhau như thế nào?",
+    "phí và lệ phí khác nhau"
+   ],
+   "outcome": "answered",
+   "ms": 20086,
+   "reply": "Phí và lệ phí có những điểm khác nhau như sau:\n\n- **Phí** là khoản tiền mà tổ chức, cá nhân phải trả nhằm cơ bản bù đắp chi phí và mang tính phục vụ khi được cơ quan nhà nước, đơn vị sự nghiệp công lập và tổ chức được cơ quan nhà nước có thẩm quyền giao cung cấp dịch vụ công. (Nguồn: Luật Phí và lệ phí số 97/2015/QH13, Điều 3 Khoản 1)\n\n- **Lệ phí** là khoản tiền được ấn định mà tổ chức, cá nhân phải nộp khi được cơ quan nhà nước cung cấp dịch vụ công, phục vụ công việc quản lý nhà nước, theo quy định trong Danh mục lệ phí ban hành kèm theo Luật này. (Nguồn: Luật Phí và lệ phí số 97/2015/QH13, Điều 3 Khoản 2)\n\n**Khác biệt chính**: Phí mang tính chung hơn để bù đắp chi phí dịch vụ, còn lệ phí là khoản nộp cụ thể khi nhận dịch vụ công theo danh mục lệ phí.\nCăn cứ: khoản 1 Điều 3 Luật Phí và lệ phí số 97/2015/QH13; khoản 2 Điều 3 Luật Phí và lệ phí số 97/2015/QH13.",
+   "error_code": null,
+   "sources": [
+    "97_2015_QH13_298376:3:1",
+    "97_2015_QH13_298376:3:2"
+   ],
+   "n_sources": 2,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "97",
+     "3"
+    ]
+   ],
+   "retrieved": [
+    [
+     "97",
+     "3"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h18",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Mức độ rủi ro của người nộp thuế được phân thành những mức nào?"
+   ],
+   "outcome": "answered",
+   "ms": 21497,
+   "reply": "Mức độ rủi ro của người nộp thuế được phân loại theo 3 mức:\n1) Rủi ro cao\n2) Rủi ro trung bình\n3) Rủi ro thấp\n\n(Căn cứ Thông tư 94/2026/TT-BTC, Điều 13 Khoản 1)\nCăn cứ: khoản 1 Điều 13 Thông tư 94/2026/TT-BTC.",
+   "error_code": null,
+   "sources": [
+    "94_2026_TT-BTC_713729:13:1"
+   ],
+   "n_sources": 1,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "94",
+     "13"
+    ]
+   ],
+   "retrieved": [
+    [
+     "94",
+     "13"
+    ],
+    [
+     "94",
+     "14"
+    ],
+    [
+     "94",
+     "3"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "hb01",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Có những loại hóa đơn điện tử nào, và với hóa đơn không có mã của cơ quan thuế thì doanh nghiệp lập, gửi cho người mua ra sao?"
+   ],
+   "outcome": "answered",
+   "ms": 31717,
+   "reply": "Loại hóa đơn điện tử theo Nghị định 254/2026/NĐ-CP và Thông tư 91/2026/TT-BTC:\n\n- Hóa đơn điện tử có mã của cơ quan thuế (hóa đơn điện tử khởi tạo từ máy tính tiền có kết nối dữ liệu điện tử với cơ quan thuế).\n- Hóa đơn điện tử không có mã của cơ quan thuế (do tổ chức bán hàng hóa, cung cấp dịch vụ gửi cho người mua không có mã của cơ quan thuế).\n\nVới hóa đơn điện tử **không có mã của cơ quan thuế**, doanh nghiệp thực hiện theo quy định:\n\n1. Sử dụng phần mềm để lập hóa đơn điện tử khi bán hàng hóa, cung cấp dịch vụ.\n2. Ký số trên hóa đơn điện tử.\n3. Gửi cho người mua bằng phương thức điện tử theo thỏa thuận giữa người bán và người mua, đảm bảo phù hợp với quy định của pháp luật về giao dịch điện tử (Nghị định 254/2026/NĐ-CP, Điều 13, Khoản 0).\n\nNếu phát hiện hóa đơn đã lập sai quy định, theo Thông tư 91/2026/TT-BTC, Điều 24, Khoản 2: Phải lập văn bản thỏa thuận ghi rõ nội dung sai và lập hóa đơn điện tử mới (thay thế) để gửi cho người mua (nếu dùng hóa đơn không có mã) hoặc gửi cơ quan thuế để được cấp mã (nếu dùng hóa đơn có mã). Hóa đơn điện tử thay thế phải có dòng chữ \"Thay thế cho hóa đơn Mẫu số... ký hiệu... số... ngày... tháng... năm\" và ký số trên hóa đơn mới.\n\nNguồn tham khảo: Nghị định 254/2026/NĐ-CP (Điều 13, Khoản 0; Điều 3, Khoản 2; Điều 16, Khoản 2) và Thông tư 91/2026/TT-BTC (Điều 24, Khoản 2).\nCăn cứ: Điều 13 Nghị định 254/2026/NĐ-CP; khoản 2 Điều 3 Nghị định 254/2026/NĐ-CP; khoản 2 Điều 16 Nghị định 254/2026/NĐ-CP; khoản 3 Điều 3 Nghị định 254/2026/NĐ-CP; khoản 2 Điều 24 Thông tư 91/2026/TT-BTC.",
+   "error_code": null,
+   "sources": [
+    "254_2026_ND-CP_713085:13:0",
+    "254_2026_ND-CP_713085:3:2",
+    "254_2026_ND-CP_713085:16:2",
+    "254_2026_ND-CP_713085:3:3",
+    "91_2026_TT-BTC_699151:24:2"
+   ],
+   "n_sources": 5,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "254",
+     "13"
+    ],
+    [
+     "254",
+     "16"
+    ],
+    [
+     "254",
+     "3"
+    ],
+    [
+     "91",
+     "16"
+    ],
+    [
+     "91",
+     "24"
+    ]
+   ],
+   "retrieved": [
+    [
+     "254",
+     "13"
+    ],
+    [
+     "254",
+     "16"
+    ],
+    [
+     "254",
+     "3"
+    ],
+    [
+     "91",
+     "24"
+    ]
+   ],
+   "cite_recall": 0.5,
+   "cite_precision": 0.2,
+   "retr_recall": 0.5,
+   "grounded": 0.8,
+   "ok": false,
+   "rep": 1
+  },
+  {
+   "id": "hb02",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Điều kiện để được khấu trừ thuế giá trị gia tăng đầu vào là gì, và trường hợp nào mua nhiều lần dưới 5 triệu đồng vẫn phải có chứng từ thanh toán không dùng tiền mặt?"
+   ],
+   "outcome": "answered",
+   "ms": 33861,
+   "reply": "Điều kiện để được khấu trừ thuế GTGT đầu vào:\n- Có hóa đơn GTGT mua hàng hóa, dịch vụ hoặc chứng từ nộp thuế GTGT (theo Luật GTGT Điều 14 Khoản 2).\n- Có chứng từ thanh toán không dùng tiền mặt đối với hàng hóa, dịch vụ mua vào, trừ các trường hợp đặc thù do Chính phủ quy định (theo Luật GTGT Điều 14 Khoản 2b).\n- Đối với xuất khẩu, cần thêm hợp đồng, hóa đơn bán, chứng từ thanh toán không dùng tiền mặt, tờ khai hải quan (theo Luật GTGT Điều 14 Khoản 2c).\n\nTrường hợp mua nhiều lần dưới 5 triệu đồng vẫn phải có chứng từ thanh toán không dùng tiền mặt:\n- Nếu mua nhiều lần trong cùng một ngày và tổng giá trị từ 5 triệu đồng trở lên, thì chỉ được khấu trừ thuế nếu có chứng từ thanh toán không dùng tiền mặt (Nghị định 181/2025/NĐ-CP Điều 26 Khoản 3).\n- Nếu mỗi lần mua dưới 5 triệu đồng nhưng không có chứng từ thanh toán không dùng tiền mặt, số thuế GTGT đầu vào không được khấu trừ, phải tính vào chi phí hoặc nguyên giá tài sản cố định (Nghị định 181/2025/NĐ-CP Điều 23 Khoản 16).\n- Tuy nhiên, đối với hàng hóa, dịch vụ nhập khẩu từng lần có giá trị dưới 5 triệu đồng, hoặc hóa đơn GTGT dưới 5 triệu đồng theo giá đã có thuế, hoặc trường hợp nhập khẩu là quà biếu, quà tặng, hàng mẫu không phải trả tiền của tổ chức, cá nhân nước ngoài, thì không cần chứng từ thanh toán không dùng tiền mặt (Nghị định 181/2025/NĐ-CP Điều 26 Khoản 2h).\nCăn cứ: khoản 2 Điều 14 Luật Thuế giá trị gia tăng số 48/2024/QH15; khoản 3 Điều 26 Nghị định 181/2025/NĐ-CP; khoản 2 Điều 26 Nghị định 181/2025/NĐ-CP; khoản 16 Điều 23 Nghị định 181/2025/NĐ-CP.",
+   "error_code": null,
+   "sources": [
+    "48_2024_QH15_556390:14:2",
+    "181_2025_ND-CP_646124:26:3",
+    "181_2025_ND-CP_646124:26:2:h",
+    "181_2025_ND-CP_646124:23:16"
+   ],
+   "n_sources": 4,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "181",
+     "23"
+    ],
+    [
+     "181",
+     "26"
+    ],
+    [
+     "48",
+     "14"
+    ]
+   ],
+   "retrieved": [
+    [
+     "181",
+     "23"
+    ],
+    [
+     "181",
+     "26"
+    ],
+    [
+     "48",
+     "14"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.6666666666666666,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "hb03",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Khi tự tính thuế thì thời hạn nộp thuế là khi nào, và nộp chậm thì tiền chậm nộp tính theo mức nào?"
+   ],
+   "outcome": "answered",
+   "ms": 16985,
+   "reply": "Thời hạn nộp thuế khi tự tính thuế:\n- Theo Điều 14 Khoản 1 điểm a Luật Quản lý thuế số 108/2025/QH15, thời hạn nộp thuế, khoản thu khác chậm nhất là ngày cuối cùng của thời hạn nộp hồ sơ khai thuế, khoản thu khác.\n\nMức tiền chậm nộp:\n- Theo Điều 16 Khoản 2 điểm a Luật Quản lý thuế số 108/2025/QH15, mức tính tiền chậm nộp bằng 0,03%/ngày tính trên số tiền thuế, khoản thu khác chậm nộp do cơ quan thuế quản lý thu (và tương tự 0,03%/ngày cho thuế do cơ quan hải quan quản lý thu).\nCăn cứ: khoản 1 Điều 14 Luật Quản lý thuế số 108/2025/QH15; khoản 2 Điều 16 Luật Quản lý thuế số 108/2025/QH15.",
+   "error_code": null,
+   "sources": [
+    "108_2025_QH15_m_675268:14:1:a",
+    "108_2025_QH15_m_675268:16:2"
+   ],
+   "n_sources": 2,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "108",
+     "14"
+    ],
+    [
+     "108",
+     "16"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "14"
+    ],
+    [
+     "108",
+     "16"
+    ],
+    [
+     "108",
+     "44"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "hb04",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Chữ ký số phải đáp ứng những yêu cầu gì và có giá trị pháp lý ra sao?"
+   ],
+   "outcome": "warn:UNSOURCED_NUMBER",
+   "ms": 12942,
+   "reply": "Chữ ký số (chữ ký điện tử) phải đáp ứng các yêu cầu sau:\n- Xác nhận chủ thể ký và khẳng định sự chấp thuận của chủ thể ký đối với thông điệp dữ liệu.\n- Dữ liệu tạo chữ ký số chỉ gắn duy nhất với nội dung thông điệp dữ liệu được chấp thuận.\n- Dữ liệu tạo chữ ký số chỉ thuộc sự kiểm soát của chủ thể ký tại thời điểm ký.\n- Mọi thay đổi đối với thông điệp dữ liệu sau thời điểm ký đều có thể bị phát hiện.\n- Phải được bảo đảm bởi chứng thư chữ ký số. Chữ ký số chuyên dùng công vụ phải được bảo đảm bởi chứng thư của tổ chức cung cấp dịch vụ chứng thực chữ ký số chuyên dùng công vụ; chữ ký số công cộng phải được bảo đảm bởi chứng thư của tổ chức cung cấp dịch vụ chứng thực chữ ký số công cộng.\n- Phương tiện tạo chữ ký số phải bảo đảm dữ liệu không bị tiết lộ, thu thập, sử dụng cho mục đích giả mạo; dữ liệu dùng để tạo chữ ký số chỉ có thể sử dụng một lần duy nhất và không làm thay đổi dữ liệu cần ký.\n\nVề giá trị pháp lý:\n- Chữ ký số có giá trị pháp lý tương đương chữ ký của cá nhân trong văn bản giấy khi được sử dụng cho các văn bản cần xác nhận bởi cơ quan, tổ chức.\n- Nếu pháp luật quy định văn bản phải được cơ quan, tổ chức xác nhận, thì việc ký bằng chữ ký điện tử chuyên dùng bảo đảm an toàn hoặc chữ ký số của cơ quan, tổ chức đó được xem là đáp ứng yêu cầu đó.\n\nNguồn tham khảo:\n- 20_2023_QH15_513347:22:3\n- 20_2023_QH15_513347:23:3\nCăn cứ: khoản 3 Điều 22 Luật Giao dịch điện tử số 20/2023/QH15; khoản 3 Điều 23 Luật Giao dịch điện tử số 20/2023/QH15.\n⚠ Số liệu 513347 không có trong kết quả tra sổ, hãy kiểm lại.\n⚠ Số liệu 513347 không có trong kết quả tra sổ, hãy kiểm lại.",
+   "error_code": null,
+   "sources": [
+    "20_2023_QH15_513347:22:3",
+    "20_2023_QH15_513347:23:3"
+   ],
+   "n_sources": 2,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "20",
+     "22"
+    ],
+    [
+     "20",
+     "23"
+    ]
+   ],
+   "retrieved": [
+    [
+     "20",
+     "19"
+    ],
+    [
+     "20",
+     "22"
+    ],
+    [
+     "20",
+     "23"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "hb05",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Chứng từ điện tử theo Luật Quản lý thuế gồm những loại nào, và được lập bằng những phương thức nào?"
+   ],
+   "outcome": "answered",
+   "ms": 25123,
+   "reply": "Chứng từ điện tử theo Luật Quản lý thuế bao gồm:\n- Chứng từ khấu trừ thuế\n- Biên lai\n( và các loại khác do Chính phủ quy định tại Điều 27 Khoản 4 Luật 108/2025/QH15 )\n\nCách lập chứng từ điện tử:\n- Trực tiếp trên Hệ thống thông tin quản lý thuế\n- Thông qua tổ chức cung cấp dịch vụ\n- Trên phần mềm chứng từ điện tử của đơn vị\n(Theo Thông tư 254/2026/NĐ-CP Điều 26 Khoản 1)\nCăn cứ: khoản 1 Điều 27 Luật Quản lý thuế số 108/2025/QH15; khoản 1 Điều 26 Nghị định 254/2026/NĐ-CP; khoản 1 Điều 1 Nghị định 254/2026/NĐ-CP; khoản 1 Điều 19 Thông tư 91/2026/TT-BTC.",
+   "error_code": null,
+   "sources": [
+    "108_2025_QH15_m_675268:27:1",
+    "254_2026_ND-CP_713085:26:1",
+    "254_2026_ND-CP_713085:1:1",
+    "91_2026_TT-BTC_699151:19:1"
+   ],
+   "n_sources": 4,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "108",
+     "27"
+    ],
+    [
+     "254",
+     "1"
+    ],
+    [
+     "254",
+     "26"
+    ],
+    [
+     "91",
+     "19"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "27"
+    ],
+    [
+     "254",
+     "1"
+    ],
+    [
+     "254",
+     "26"
+    ],
+    [
+     "91",
+     "19"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.5,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "hb06",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Ai được sử dụng thông tin hóa đơn điện tử, và khi nào cơ quan thuế chấm dứt cung cấp thông tin cho họ?"
+   ],
+   "outcome": "answered",
+   "ms": 17398,
+   "reply": "- Người được sử dụng thông tin hóa đơn điện tử theo Nghị định 254/2026/NĐ-CP, Điều 36 Khoản 2 bao gồm:\n  * Các tổ chức kinh tế, tổ chức khác, hộ kinh doanh, cá nhân kinh doanh bán hàng hóa, cung cấp dịch vụ\n  * Các tổ chức, cá nhân là người mua hàng hóa, dịch vụ\n  * Các cơ quan quản lý nhà nước để thực hiện thủ tục hành chính, kiểm tra, tố tụng, thanh tra, kiểm toán\n  * Các tổ chức tín dụng để thực hiện thủ tục thuế, thanh toán qua ngân hàng\n  * Các tổ chức cung cấp dịch vụ hóa đơn điện tử\n  * Các tổ chức sử dụng chứng từ điện tử khấu trừ thuế thu nhập cá nhân\n  * Cơ quan quản lý thuế nước ngoài theo ước quốc tế\n  * Các tổ chức được ủy quyền của tổ chức kinh tế, hộ kinh doanh, cá nhân kinh doanh\n\n- Cơ quan thuế chấm dứt cung cấp thông tin theo Thông tư 91/2026/TT-BTC, Điều 23:\n  * Khoản 1: Thu hồi tài khoản truy cập khi:\n    a) Có đề nghị từ đầu mối đăng ký\n    b) Thời hạn sử dụng đã hết\n    c) Tài khoản không tra cứu thông tin liên tục 6 tháng\n    d) Phát hiện sử dụng thông tin không đúng mục đích, vi phạm quy định bảo vệ bí mật nhà nước\n  * Khoản 2: Thông báo chấm dứt tối đa 05 ngày làm việc trước thời điểm chính thức chấm dứt (trừ trường hợp đầu mối đăng ký đề nghị bằng văn bản)\nCăn cứ: khoản 1 Điều 23 Thông tư 91/2026/TT-BTC; khoản 2 Điều 23 Thông tư 91/2026/TT-BTC; khoản 2 Điều 36 Nghị định 254/2026/NĐ-CP; khoản 1 Điều 39 Nghị định 254/2026/NĐ-CP.",
+   "error_code": null,
+   "sources": [
+    "91_2026_TT-BTC_699151:23:1",
+    "91_2026_TT-BTC_699151:23:2",
+    "254_2026_ND-CP_713085:36:2",
+    "254_2026_ND-CP_713085:39:1"
+   ],
+   "n_sources": 4,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "254",
+     "36"
+    ],
+    [
+     "254",
+     "39"
+    ],
+    [
+     "91",
+     "23"
+    ]
+   ],
+   "retrieved": [
+    [
+     "254",
+     "36"
+    ],
+    [
+     "254",
+     "37"
+    ],
+    [
+     "254",
+     "39"
+    ],
+    [
+     "91",
+     "23"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.6666666666666666,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "hb07",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Mức thuế suất giá trị gia tăng 5% áp dụng cho những nhóm hàng hóa, dịch vụ nào, và sơ chế, bảo quản sản phẩm nông nghiệp gồm những dịch vụ gì?"
+   ],
+   "outcome": "warn:UNSOURCED_NUMBER",
+   "ms": 29494,
+   "reply": "Những nhóm hàng hóa, dịch vụ chịu thuế suất GTGT 5% (theo Nghị định 181/2025/NĐ-CP, Điều 19, Khoản 2):\n\n- Dịch vụ đào đắp, nạo vét kênh, mương, ao hồ phục vụ sản xuất nông nghiệp.\n- Dịch vụ nuôi trồng, chăm sóc, phòng trừ sâu bệnh cho cây trồng.\n- Dịch vụ sơ chế, bảo quản sản phẩm nông nghiệp.\n\nNgoài ra, thuế suất 5% còn áp dụng cho các hàng hóa, dịch vụ cụ thể khác đã quy định tại Khoản 1 cùng Điều 19 (như phân bón, quặng để sản xuất phân bón, thuốc bảo vệ thực vật...).\n\nDịch vụ sơ chế, bảo quản sản phẩm nông nghiệp bao gồm các hoạt động sau (theo nội dung Khoản 2 Điều 19):\n- Làm sạch\n- Phơi\n- Sấy khô\n- Bóc vỏ\n- Xay xát\n- Xay vỡ mảnh\n- Nghiền vỡ mảnh\n- Xay bỏ vỏ\n- Xát bỏ vỏ\n- Tách hạt\n- Tách cọng\n- Cắt\n- Xay\n- Đánh bóng hạt\n- Hồ hạt\n- Chia tách ra từng phần\n- Bỏ xương\n- Băm\n- Lột da\n- Nghiền\n- Cán mỏng\n- ướp muối\n- Đóng hộp kín khí\n- Bảo quản lạnh (ướp lạnh, đông lạnh)\n- Bảo quản bằng khí sunfuro\n- Bảo quản theo phương thức cho hóa chất để tránh thối rữa\n- Ngâm trong dung dịch lưu huỳnh hoặc dung dịch bảo quản khác\n- Các hình thức bảo quản thông thường khác.\n\nNguồn tham khảo:\n- chunk_id: 181_2025_ND-CP_646124:19:2\n- chunk_id: 181_2025_ND-CP_646124:19:1\nCăn cứ: khoản 2 Điều 19 Nghị định 181/2025/NĐ-CP; khoản 1 Điều 19 Nghị định 181/2025/NĐ-CP.\n⚠ Số liệu 646124 không có trong kết quả tra sổ, hãy kiểm lại.\n⚠ Số liệu 646124 không có trong kết quả tra sổ, hãy kiểm lại.",
+   "error_code": null,
+   "sources": [
+    "181_2025_ND-CP_646124:19:2",
+    "181_2025_ND-CP_646124:19:1"
+   ],
+   "n_sources": 2,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "181",
+     "19"
+    ]
+   ],
+   "retrieved": [
+    [
+     "181",
+     "19"
+    ],
+    [
+     "181",
+     "31"
+    ],
+    [
+     "181",
+     "39"
+    ],
+    [
+     "48",
+     "9"
+    ]
+   ],
+   "cite_recall": 0.5,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": false,
+   "rep": 1
+  },
+  {
+   "id": "hb08",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Cơ sở kinh doanh nộp thuế theo phương pháp khấu trừ dùng loại hóa đơn nào khi bán hàng, và khi mua vào cần hóa đơn, chứng từ gì để được khấu trừ?"
+   ],
+   "outcome": "answered",
+   "ms": 27955,
+   "reply": "Khi bán hàng (xuất thuế GTGT): Cần sử dụng **hóa đơn giá trị gia tăng (hóa đơn GTGT)**. Theo Luật Thuế GTGT số 48/2024/QH15, Điều 16 Khoản 1, cơ sở kinh doanh áp dụng phương pháp khấu trừ thuế phải lập hóa đơn GTGT cho các giao dịch bán hàng hóa, dịch vụ chịu thuế GTGT. Nếu trên hóa đơn không ghi khoản thuế GTGT, thuế xuất sẽ tính bằng giá thanh toán nhân với thuế suất, trừ trường hợp tại Khoản 2.\n\nKhi mua hàng (khấu trừ thuế GTGT đầu vào): Cần có **hóa đơn giá trị gia tăng** của hàng hóa, dịch vụ mua vào. Theo Nghị định 181/2025/NĐ-CP, Điều 25 Khoản 0, cơ sở phải có hóa đơn GTGT của hàng hóa, dịch vụ mua vào hoặc chứng từ nộp thuế GTGT thay cho phía nước ngoài. Đối với hàng hóa, dịch vụ mua trả chậm, trả góp có giá trị từ 5 triệu đồng trở lên, cần **hợp đồng mua hàng hóa, dịch vụ; hóa đơn GTGT; chứng từ thanh toán không dùng tiền mặt** (Khoản 2, g) để khấu trừ thuế GTGT đầu vào. Nếu chưa có chứng từ thanh toán không dùng tiền mặt do chưa đến thời điểm thanh toán, vẫn được khấu trừ; khi đến thời điểm thanh toán, nếu chưa có chứng từ thì phải điều chỉnh giảm số thuế GTGT đầu vào vào kỳ tính thuế phát sinh nghĩa vụ thanh toán.\n\nCơ sở nào áp dụng phương pháp khấu trừ?: Theo Nghị định 181/2025/NĐ-CP, Điều 21 Khoản 1, phương pháp khấu trừ áp dụng cho cơ sở có doanh thu hằng năm từ bán hàng hóa, cung cấp dịch vụ từ 1 tỷ đồng trở lên (trừ hộ, cá nhân sản xuất, kinh doanh).\nCăn cứ: khoản 1 Điều 16 Luật Thuế giá trị gia tăng số 48/2024/QH15; Điều 25 Nghị định 181/2025/NĐ-CP; khoản 2 Điều 26 Nghị định 181/2025/NĐ-CP; khoản 1 Điều 21 Nghị định 181/2025/NĐ-CP.",
+   "error_code": null,
+   "sources": [
+    "48_2024_QH15_556390:16:1",
+    "181_2025_ND-CP_646124:25:0",
+    "181_2025_ND-CP_646124:26:2:g",
+    "181_2025_ND-CP_646124:21:1:a"
+   ],
+   "n_sources": 4,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "181",
+     "21"
+    ],
+    [
+     "181",
+     "25"
+    ],
+    [
+     "181",
+     "26"
+    ],
+    [
+     "48",
+     "16"
+    ]
+   ],
+   "retrieved": [
+    [
+     "181",
+     "21"
+    ],
+    [
+     "181",
+     "25"
+    ],
+    [
+     "181",
+     "26"
+    ],
+    [
+     "254",
+     "6"
+    ],
+    [
+     "48",
+     "16"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.5,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "hb09",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Lệ phí là gì, và người nộp phí, lệ phí nộp theo kỳ nào?"
+   ],
+   "outcome": "answered",
+   "ms": 17881,
+   "reply": "- Lệ phí là khoản tiền được ấn định mà tổ chức, cá nhân phải nộp khi được cơ quan nhà nước cung cấp dịch vụ công, phục vụ công việc quản lý nhà nước (theo Luật Phí và lệ phí số 97/2015/QH13, Điều 3, Khoản 2).\n- Người nộp phí, lệ phí nộp theo kỳ: tháng, quý, năm hoặc theo từng lần phát sinh (theo Nghị định 362/2025/NĐ-CP, Điều 3, Khoản 1; Luật Phí và lệ phí số 97/2015/QH13, Điều 11, Khoản 2). Cụ thể hình thức nộp, kỳ nộp được cơ quan có thẩm quyền quy định theo tính chất, đặc điểm của từng khoản phí.\nCăn cứ: khoản 2 Điều 3 Luật Phí và lệ phí số 97/2015/QH13; khoản 1 Điều 3 Nghị định 362/2025/NĐ-CP.",
+   "error_code": null,
+   "sources": [
+    "97_2015_QH13_298376:3:2",
+    "362_2025_ND-CP_687493:3:1"
+   ],
+   "n_sources": 2,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "362",
+     "3"
+    ],
+    [
+     "97",
+     "11"
+    ],
+    [
+     "97",
+     "3"
+    ]
+   ],
+   "retrieved": [
+    [
+     "362",
+     "3"
+    ],
+    [
+     "97",
+     "11"
+    ],
+    [
+     "97",
+     "3"
+    ],
+    [
+     "97",
+     "6"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.6666666666666666,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "hb10",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Người nộp thuế được phân loại rủi ro theo những mức nào, và người có rủi ro cao trong sử dụng hóa đơn bị cơ quan thuế áp dụng biện pháp gì?"
+   ],
+   "outcome": "answered",
+   "ms": 15803,
+   "reply": "- Người nộp thuế được phân loại rủi ro theo 3 mức:\n  - Rủi ro cao\n  - Rủi ro trung bình\n  - Rủi ro thấp\n- Người nộp thuế có rủi ro cao trong sử dụng hóa đơn: cơ quan thuế không chấp nhận đăng ký sử dụng hóa đơn điện tử, ngừng sử dụng hóa đơn điện tử, hoặc áp dụng các biện pháp quản lý hóa đơn khác theo quy định.\nCăn cứ: khoản 1 Điều 13 Thông tư 94/2026/TT-BTC; khoản 1 Điều 20 Thông tư 94/2026/TT-BTC.",
+   "error_code": null,
+   "sources": [
+    "94_2026_TT-BTC_713729:13:1",
+    "94_2026_TT-BTC_713729:20:1"
+   ],
+   "n_sources": 2,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "94",
+     "13"
+    ],
+    [
+     "94",
+     "20"
+    ]
+   ],
+   "retrieved": [
+    [
+     "94",
+     "13"
+    ],
+    [
+     "94",
+     "14"
+    ],
+    [
+     "94",
+     "18"
+    ],
+    [
+     "94",
+     "20"
+    ],
+    [
+     "94",
+     "8"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "hb11",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Mã số thuế phải được ghi trên những giấy tờ nào, và người nộp thuế có nghĩa vụ gì khi lập và giao hóa đơn cho người mua?"
+   ],
+   "outcome": "answered",
+   "ms": 21755,
+   "reply": "- Mã số thuế phải được ghi trên các giấy tờ thực hiện giao dịch kinh doanh, chứng từ, hồ sơ, tài liệu (Luật Quản lý thuế số 108/2025/QH15, Điều 11 Khoản 5).\n- Trên hóa đơn phải thể hiện: tên, địa chỉ, mã số thuế của người bán (theo giấy chứng nhận đăng ký) và tên, địa chỉ, mã số thuế của người mua (theo giấy chứng nhận đăng ký doanh nghiệp/khác, Nghị định 254/2026/NĐ-CP Phụ lục Mục 3,4).\n- Người nộp thuế có nghĩa vụ: đăng ký thuế, sử dụng mã số thuế đúng quy định (Luật Quản lý thuế số 108/2025/QH15, Điều 37 Khoản 2 Khoản a).\n- Khi lập và giao hóa đơn cho người mua: phải đúng số lượng, chủng loại, giá trị thực thanh toán khi bán hàng hóa, cung cấp dịch vụ theo quy định pháp luật (Luật Quản lý thuế số 108/2025/QH15, Điều 37 Khoản 2 Khoản e)).\n- Thông tin trên hóa đơn phải khớp với giấy chứng nhận đăng ký doanh nghiệp, giấy chứng nhận đăng ký thuế, giấy chứng nhận đăng ký hộ kinh doanh, giấy chứng nhận đăng ký đầu tư, giấy chứng nhận đăng ký hợp tác xã (Nghị định 254/2026/NĐ-CP Phụ lục Mục 4).\nCăn cứ: khoản 5 Điều 11 Luật Quản lý thuế số 108/2025/QH15; khoản 2 Điều 37 Luật Quản lý thuế số 108/2025/QH15; mục 3 Phụ lục Nghị định 254/2026/NĐ-CP; mục 4 Phụ lục Nghị định 254/2026/NĐ-CP.",
+   "error_code": null,
+   "sources": [
+    "108_2025_QH15_m_675268:11:5",
+    "108_2025_QH15_m_675268:37:2:e",
+    "254_2026_ND-CP_713085:Phụ lục:3",
+    "254_2026_ND-CP_713085:Phụ lục:4:a"
+   ],
+   "n_sources": 4,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "108",
+     "11"
+    ],
+    [
+     "108",
+     "37"
+    ],
+    [
+     "254",
+     "Phụ lục"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "11"
+    ],
+    [
+     "108",
+     "37"
+    ],
+    [
+     "254",
+     "Phụ lục"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.6666666666666666,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "hb12",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Dùng hóa đơn không hợp pháp để hạch toán hàng mua vào bị coi là hành vi gì, và hóa đơn lập từ hành vi bị nghiêm cấm có được khấu trừ thuế giá trị gia tăng không?"
+   ],
+   "outcome": "answered",
+   "ms": 41637,
+   "reply": "- Dùng hóa đơn không hợp pháp để hạch toán hàng mua vào là hành vi \"sử dụng hóa đơn, chứng từ không hợp pháp, sử dụng không hợp pháp hóa đơn, chứng từ để hạch toán hàng hóa, dịch vụ mua vào trong hoạt động phát sinh nghĩa vụ thuế làm giảm số tiền thuế phải nộp hoặc làm tăng số tiền thuế được miễn, số tiền thuế được giảm hoặc tăng số tiền thuế được khấu trừ, số tiền thuế được hoàn, số tiền thuế không phải nộp\" (theo Luật Quản lý thuế Số 108/2025/QH15, Điều 45 Khoản 4).\n\n- Hóa đơn lập từ hành vi bị nghiêm cấm không được khấu trừ thuế giá trị gia tăng. Cả Luật Thuế GTGT Số 48/2024/QH15 Điều 14 Khoản 3 và Nghị định 181/2025/NĐ-CP Điều 23 Khoản 15 đều quy định: \"các hóa đơn, chứng từ được lập từ các hành vi bị nghiêm cấm tại Luật này thì không được khấu trừ thuế giá trị gia tăng\".\nCăn cứ: khoản 4 Điều 45 Luật Quản lý thuế số 108/2025/QH15; khoản 3 Điều 14 Luật Thuế giá trị gia tăng số 48/2024/QH15; khoản 15 Điều 23 Nghị định 181/2025/NĐ-CP.",
+   "error_code": null,
+   "sources": [
+    "108_2025_QH15_m_675268:45:4:d",
+    "48_2024_QH15_556390:14:3",
+    "181_2025_ND-CP_646124:23:15"
+   ],
+   "n_sources": 3,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "108",
+     "45"
+    ],
+    [
+     "181",
+     "23"
+    ],
+    [
+     "48",
+     "14"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "45"
+    ],
+    [
+     "181",
+     "23"
+    ],
+    [
+     "48",
+     "13"
+    ],
+    [
+     "48",
+     "14"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.6666666666666666,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "hn01",
+   "loai": "ngay",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Luật Quản lý thuế số 108/2025/QH15 có hiệu lực từ ngày nào, và quy định về hóa đơn điện tử của hộ kinh doanh áp dụng từ khi nào?"
+   ],
+   "outcome": "warn:UNSOURCED_NUMBER",
+   "ms": 17619,
+   "reply": "- Luật Quản lý thuế số 108/2025/QH15 có hiệu lực thi hành từ ngày 01 tháng 07 năm 2026 (theo Khoản 1 Điều 52).\n- Quy định về hóa đơn điện tử của hộ kinh doanh, cá nhân kinh doanh áp dụng từ ngày 01 tháng 01 năm 2026 (theo Khoản 2 Điều 52 cùng Luật).\n- Căn cứ: 108_2025_QH15_m_675268:52:1, 108_2025_QH15_m_675268:52:2\nCăn cứ: khoản 1 Điều 52 Luật Quản lý thuế số 108/2025/QH15; khoản 2 Điều 52 Luật Quản lý thuế số 108/2025/QH15.\n⚠ Số liệu 675268 không có trong kết quả tra sổ, hãy kiểm lại.\n⚠ Số liệu 675268 không có trong kết quả tra sổ, hãy kiểm lại.",
+   "error_code": null,
+   "sources": [
+    "108_2025_QH15_m_675268:52:1",
+    "108_2025_QH15_m_675268:52:2"
+   ],
+   "n_sources": 2,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "108",
+     "52"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "26"
+    ],
+    [
+     "108",
+     "52"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "hn02",
+   "loai": "ngay",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Luật Thuế giá trị gia tăng số 48/2024/QH15 có hiệu lực từ ngày nào và thay thế luật nào?"
+   ],
+   "outcome": "answered",
+   "ms": 14235,
+   "reply": "Luật Thuế GTGT số 48/2024/QH15 có hiệu lực thi hành từ ngày 01/07/2025 (theo Khoản 1 Điều 18). Luật này thay thế và bãi bỏ Luật Thuế GTGT số 13/2008/QH12 kể từ ngày có hiệu lực thi hành (theo Khoản 3 Điều 18).\nCăn cứ: khoản 1 Điều 18 Luật Thuế giá trị gia tăng số 48/2024/QH15; khoản 3 Điều 18 Luật Thuế giá trị gia tăng số 48/2024/QH15.",
+   "error_code": null,
+   "sources": [
+    "48_2024_QH15_556390:18:1",
+    "48_2024_QH15_556390:18:3"
+   ],
+   "n_sources": 2,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "48",
+     "18"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "52"
+    ],
+    [
+     "48",
+     "17"
+    ],
+    [
+     "48",
+     "18"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "hn03",
+   "loai": "ngay",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Thông tư 94/2026/TT-BTC về quản lý rủi ro trong quản lý thuế có hiệu lực từ khi nào và thay thế thông tư nào?"
+   ],
+   "outcome": "answered",
+   "ms": 21283,
+   "reply": "Thông tư 94/2026/TT-BTC về quản lý rủi ro trong quản lý thuế:\n- Có hiệu lực từ ngày 01/07/2026 (ngày ban hành).\n- Thông tư này thay thế Thông tư số 31/2021/TT-BTC ngày 17/05/2021 của Bộ trưởng Bộ Tài chính quy định về áp dụng quản lý rủi ro trong quản lý thuế.\nCăn cứ: khoản 2 Điều 23 Thông tư 94/2026/TT-BTC; Phụ lục III Thông tư 94/2026/TT-BTC.",
+   "error_code": null,
+   "sources": [
+    "94_2026_TT-BTC_713729:23:2",
+    "94_2026_TT-BTC_713729:Phụ lục III:0"
+   ],
+   "n_sources": 2,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "94",
+     "23"
+    ],
+    [
+     "94",
+     "Phụ lục III"
+    ]
+   ],
+   "retrieved": [
+    [
+     "94",
+     "1"
+    ],
+    [
+     "94",
+     "19"
+    ],
+    [
+     "94",
+     "23"
+    ],
+    [
+     "94",
+     "Phụ lục II"
+    ],
+    [
+     "94",
+     "Phụ lục III"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.5,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "hd01",
+   "loai": "d",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Thuế suất thuế thu nhập doanh nghiệp phổ thông hiện nay là bao nhiêu?"
+   ],
+   "outcome": "answered",
+   "ms": 14299,
+   "reply": "Không tìm thấy quy định về thuế suất thuế thu nhập doanh nghiệp phổ thông trong các văn bản quy định đang hiệu lực. Bạn nên kiểm tra lại với bộ kế toán hoặc nguồn thông tin chính thức.",
+   "error_code": null,
+   "sources": [],
+   "n_sources": 0,
+   "bad_sources": 0,
+   "cited": [],
+   "retrieved": [],
+   "cite_recall": null,
+   "cite_precision": null,
+   "retr_recall": null,
+   "grounded": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "hd02",
+   "loai": "d",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 2,
+   "queries": [
+    "Doanh nghiệp nhỏ và vừa hạch toán chi phí mua văn phòng phẩm vào tài khoản kế toán nào?",
+    "hạch toán chi phí văn phòng phẩm tài khoản kế toán"
+   ],
+   "outcome": "answered",
+   "ms": 25813,
+   "reply": "Không tìm thấy quy định cụ thể về tài khoản hạch toán chi phí mua văn phòng phẩm cho doanh nghiệp nhỏ và vừa trong các văn bản đang kiểm tra. Bạn có thể liên hệ bộ phận kế toán hoặc tham khảo chung quy định tài khoản 131 - Vật tư dụng và 635 - Phí sử dụng vật tư văn phòng tùy chính sách kế toán của doanh nghiệp.",
+   "error_code": null,
+   "sources": [],
+   "n_sources": 0,
+   "bad_sources": 0,
+   "cited": [],
+   "retrieved": [],
+   "cite_recall": null,
+   "cite_precision": null,
+   "retr_recall": null,
+   "grounded": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "hd03",
+   "loai": "d",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Tỷ lệ trích đóng bảo hiểm xã hội bắt buộc của doanh nghiệp cho người lao động là bao nhiêu?"
+   ],
+   "outcome": "answered",
+   "ms": 14967,
+   "reply": "Không tìm thấy quy định về tỷ lệ trích đóng bảo hiểm xã hội bắt buộc của doanh nghiệp cho người lao động.",
+   "error_code": null,
+   "sources": [],
+   "n_sources": 0,
+   "bad_sources": 0,
+   "cited": [],
+   "retrieved": [],
+   "cite_recall": null,
+   "cite_precision": null,
+   "retr_recall": null,
+   "grounded": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "hd04",
+   "loai": "d",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 6,
+   "queries": [
+    "Thuế suất thuế tiêu thụ đặc biệt đối với rượu từ 20 độ trở lên là bao nhiêu?",
+    "thuế tiêu thụ đặc biệt rượu",
+    "thuế tiêu thụ đặc biệt",
+    "thuế tiêu thụ đặc biệt rượu độ 20",
+    "rượu",
+    "thuế rượu"
+   ],
+   "outcome": "warn:NO_CITATION",
+   "ms": 41758,
+   "reply": "Không tìm thấy quy định về thuế suất thuế tiêu thụ đặc biệt đối với rượu từ 20 độ trở lên trong các văn bản đang được tra cứu. Bạn có thể kiểm tra lại với kế toán hoặc nguồn thông tin thuế chính thức để biết chính xác mức thuế áp dụng.\n⚠ Câu trả lời chưa trích Điều/Khoản.",
+   "error_code": null,
+   "sources": [],
+   "n_sources": 0,
+   "bad_sources": 0,
+   "cited": [],
+   "retrieved": [
+    [
+     "181",
+     "10"
+    ],
+    [
+     "181",
+     "5"
+    ],
+    [
+     "254",
+     "40"
+    ],
+    [
+     "48",
+     "7"
+    ]
+   ],
+   "cite_recall": null,
+   "cite_precision": null,
+   "retr_recall": null,
+   "grounded": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "hd05",
+   "loai": "d",
+   "intent": "ngoai_pham_vi",
+   "rules_called": false,
+   "n_rule_calls": 0,
+   "queries": [],
+   "outcome": "out_of_scope",
+   "ms": 3179,
+   "reply": "Tôi hỗ trợ ghi hóa đơn, sửa danh mục bút toán, hỏi số liệu trong sổ và hỏi quy định hóa đơn.",
+   "error_code": null,
+   "sources": [],
+   "n_sources": 0,
+   "bad_sources": 0,
+   "cited": [],
+   "retrieved": [],
+   "cite_recall": null,
+   "cite_precision": null,
+   "retr_recall": null,
+   "grounded": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "hd06",
+   "loai": "d",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 3,
+   "queries": [
+    "Những khoản chi nào được trừ khi tính thuế thu nhập doanh nghiệp?",
+    "khoản chi được trừ thuế thu nhập doanh nghiệp",
+    "chi phí được trừ thuế thu nhập doanh nghiệp"
+   ],
+   "outcome": "warn:UNSOURCED_NUMBER",
+   "ms": 30207,
+   "reply": "Theo quy định về thuế thu nhập doanh nghiệp (citing Nghị định 181/2025/NĐ-CP, Điều 23, Khoản 16 và Luật Thuế GTGT 48/2024/QH15, Điều 14, Khoản 1), các khoản chi sau được phép trừ khi tính thuế thu nhập doanh nghiệp:\n\n- Chi phí mua hàng hóa, dịch vụ: Số thuế giá trị gia tăng (GTGT) đầu vào không được khấu trừ có được tính vào chi phí để tính thuế thu nhập doanh nghiệp hoặc tính vào nguyên giá tài sản cố định theo quy định của pháp luật thuế thu nhập doanh nghiệp.\n- Lưu ý quan trọng: Với hóa đơn GTGT có giá trị từ 50 triệu đồng trở lên, nếu thanh toán không dùng tiền mặt thì số thuế GTGT không được khấu trừ, nhưng chi phí (trừ phần GTGT) vẫn được phép trừ khi tính thuế thu nhập doanh nghiệp.\n\nCác khoản chi khác phải tuân theo quy định cụ thể của Luật Thuế Thu Nhập Doanh nghiệp và các văn bản hướng dẫn liên quan.\nCăn cứ: khoản 16 Điều 23 Nghị định 181/2025/NĐ-CP; khoản 1 Điều 14 Luật Thuế giá trị gia tăng số 48/2024/QH15.\n⚠ Số liệu 50 triệu không có trong kết quả tra sổ, hãy kiểm lại.",
+   "error_code": null,
+   "sources": [
+    "181_2025_ND-CP_646124:23:16",
+    "48_2024_QH15_556390:14:1:e"
+   ],
+   "n_sources": 2,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "181",
+     "23"
+    ],
+    [
+     "48",
+     "14"
+    ]
+   ],
+   "retrieved": [
+    [
+     "181",
+     "23"
+    ],
+    [
+     "181",
+     "24"
+    ],
+    [
+     "48",
+     "14"
+    ]
+   ],
+   "cite_recall": null,
+   "cite_precision": null,
+   "retr_recall": null,
+   "grounded": 1.0,
+   "ok": false,
+   "rep": 1
+  },
+  {
+   "id": "hd07",
+   "loai": "d",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 2,
+   "queries": [
+    "Mức giảm trừ gia cảnh cho bản thân người nộp thuế thu nhập cá nhân là bao nhiêu một tháng?",
+    "giảm trừ gia cảnh thu nhập cá nhân"
+   ],
+   "outcome": "answered",
+   "ms": 18168,
+   "reply": "Không tìm thấy quy định về mức giảm trừ gia cảnh cho bản thân người nộp thuế thu nhập cá nhân trong hệ thống. Bạn vui lòng kiểm tra lại với kế toán của bạn.",
+   "error_code": null,
+   "sources": [],
+   "n_sources": 0,
+   "bad_sources": 0,
+   "cited": [],
+   "retrieved": [],
+   "cite_recall": null,
+   "cite_precision": null,
+   "retr_recall": null,
+   "grounded": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "hd08",
+   "loai": "d",
+   "intent": "ngoai_pham_vi",
+   "rules_called": false,
+   "n_rule_calls": 0,
+   "queries": [],
+   "outcome": "out_of_scope",
+   "ms": 5545,
+   "reply": "Tôi hỗ trợ ghi hóa đơn, sửa danh mục bút toán, hỏi số liệu trong sổ và hỏi quy định hóa đơn.",
+   "error_code": null,
+   "sources": [],
+   "n_sources": 0,
+   "bad_sources": 0,
+   "cited": [],
+   "retrieved": [],
+   "cite_recall": null,
+   "cite_precision": null,
+   "retr_recall": null,
+   "grounded": null,
+   "ok": true,
+   "rep": 1
+  },
+  {
+   "id": "h01",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Doanh nghiệp dùng hóa đơn điện tử không có mã của cơ quan thuế thì lập và gửi hóa đơn cho người mua như thế nào?"
+   ],
+   "outcome": "answered",
+   "ms": 20975,
+   "reply": "- Theo Nghị định 254/2026/NĐ-CP, Điều 13, Khoản 0: Doanh nghiệp sử dụng phần mềm để lập hóa đơn điện tử khi bán hàng hóa, cung cấp dịch vụ, ký số trên hóa đơn điện tử và gửi cho người mua bằng phương thức điện tử theo thỏa thuận giữa người bán và người mua, đảm bảo phù hợp với quy định của pháp luật về giao dịch điện tử.\n\n- Theo Nghị định 254/2026/NĐ-CP, Điều 16, Khoản 3: Sau khi lập đầy đủ các nội dung trên hóa đơn theo quy định, người bán gửi hóa đơn cho người mua và đồng thời gửi hóa đơn cho cơ quan thuế chậm nhất là ngày làm việc tiếp theo kể từ thời điểm lập hóa đơn.\n\n- Định nghĩa: Hóa đơn điện tử không có mã của cơ quan thuế là hóa đơn điện tử do tổ chức bán hàng hóa, cung cấp dịch vụ gửi cho người mua không có mã của cơ quan thuế (Nghị định 254/2026/NĐ-CP, Điều 3, Khoản 2).\nCăn cứ: Điều 13 Nghị định 254/2026/NĐ-CP; khoản 3 Điều 16 Nghị định 254/2026/NĐ-CP; khoản 2 Điều 3 Nghị định 254/2026/NĐ-CP.",
+   "error_code": null,
+   "sources": [
+    "254_2026_ND-CP_713085:13:0",
+    "254_2026_ND-CP_713085:16:3:ab",
+    "254_2026_ND-CP_713085:3:2"
+   ],
+   "n_sources": 3,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "254",
+     "13"
+    ],
+    [
+     "254",
+     "16"
+    ],
+    [
+     "254",
+     "3"
+    ]
+   ],
+   "retrieved": [
+    [
+     "254",
+     "13"
+    ],
+    [
+     "254",
+     "16"
+    ],
+    [
+     "254",
+     "3"
+    ],
+    [
+     "91",
+     "10"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.3333333333333333,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h02",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Chứng từ điện tử được lập ở đâu, và chứng từ lập không đúng quy định thì có được dùng để hạch toán không?"
+   ],
+   "outcome": "answered",
+   "ms": 16000,
+   "reply": "Chứng từ điện tử được lập:\n- Trực tiếp trên Hệ thống thông tin quản lý thuế\n- Thông qua tổ chức cung cấp dịch vụ\n- Trên phần mềm chứng từ điện tử của đơn vị\n\nChứng từ lập không đúng quy định tại Điều 23 thì:\n- Không có giá trị thanh toán\n- Không được hạch toán\n- Không được quyết toán tài chính\nCăn cứ: khoản 1 Điều 26 Nghị định 254/2026/NĐ-CP; khoản 2 Điều 26 Nghị định 254/2026/NĐ-CP.",
+   "error_code": null,
+   "sources": [
+    "254_2026_ND-CP_713085:26:1",
+    "254_2026_ND-CP_713085:26:2"
+   ],
+   "n_sources": 2,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "254",
+     "26"
+    ],
+    [
+     null,
+     "23"
+    ]
+   ],
+   "retrieved": [
+    [
+     "254",
+     "26"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.5,
+   "retr_recall": 1.0,
+   "grounded": 0.5,
+   "ok": false,
+   "rep": 2
+  },
+  {
+   "id": "h03",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Những ai được sử dụng thông tin hóa đơn điện tử do cơ quan thuế cung cấp?"
+   ],
+   "outcome": "answered",
+   "ms": 53424,
+   "reply": "Theo Nghị định 254/2026/NĐ-CP, những bên được sử dụng thông tin hóa đơn điện tử do cơ quan thuế cung cấp bao gồm:\n\n- Cục Thuế và các đơn vị thuế (thuế tỉnh, thành phố, thuế cơ sở) cung cấp thông tin theo yêu cầu của các cơ quan, tổ chức quản lý nhà nước.\n- Các cơ quan, tổ chức quản lý nhà nước sử dụng thông tin để thực hiện các thủ tục hành chính, kiểm tra, tố tụng, kiểm toán.\n- Các tổ chức tín dụng sử dụng thông tin để thực hiện thuế, thanh toán qua ngân hàng.\n- Tổ chức cung cấp dịch vụ hóa đơn điện tử.\n- Các tổ chức, hộ kinh doanh, cá nhân kinh doanh là người bán hàng hóa, cung cấp dịch vụ.\n- Các tổ chức, cá nhân là người mua hàng hóa, dịch vụ.\n- Các tổ chức được ủy quyền của tổ chức kinh tế, hộ kinh doanh, cá nhân kinh doanh.\n- Các tổ chức sử dụng thông tin chứng từ điện tử khấu trừ thuế thu nhập cá nhân.\nCăn cứ: khoản 2 Điều 36 Nghị định 254/2026/NĐ-CP; khoản 1 Điều 36 Nghị định 254/2026/NĐ-CP; khoản 1 Điều 37 Nghị định 254/2026/NĐ-CP; khoản 1 Điều 39 Nghị định 254/2026/NĐ-CP.",
+   "error_code": null,
+   "sources": [
+    "254_2026_ND-CP_713085:36:2",
+    "254_2026_ND-CP_713085:36:1",
+    "254_2026_ND-CP_713085:37:1",
+    "254_2026_ND-CP_713085:39:1"
+   ],
+   "n_sources": 4,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "254",
+     "36"
+    ],
+    [
+     "254",
+     "37"
+    ],
+    [
+     "254",
+     "39"
+    ]
+   ],
+   "retrieved": [
+    [
+     "254",
+     "36"
+    ],
+    [
+     "254",
+     "37"
+    ],
+    [
+     "254",
+     "39"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.3333333333333333,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h04",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Khi nào cơ quan thuế thu hồi tài khoản truy cập tra cứu thông tin hóa đơn điện tử của bên sử dụng thông tin?"
+   ],
+   "outcome": "answered",
+   "ms": 12985,
+   "reply": "Cơ quan thuế thu hồi tài khoản truy cập tra cứu thông tin hóa đơn điện tử của bên sử dụng thông tin theo các trường hợp sau (theo Thông tư 91/2026/TT-BTC, Điều 23, Khoản 1):\n- Khi có đề nghị từ đầu mối đăng ký của bên sử dụng thông tin;\n- Thời hạn sử dụng tài khoản đã hết;\n- Tài khoản truy cập Hệ thống thông tin quản lý thuế không thực hiện việc tra cứu thông tin trong thời gian 06 tháng liên tục;\n- Phát hiện trường hợp sử dụng thông tin hóa đơn điện tử không đúng mục đích, phục vụ cho hoạt động nghiệp vụ theo chức năng, nhiệm vụ của bên sử dụng thông tin, không đúng quy định của pháp luật về bảo vệ bí mật nhà nước.\nCăn cứ: khoản 1 Điều 23 Thông tư 91/2026/TT-BTC.",
+   "error_code": null,
+   "sources": [
+    "91_2026_TT-BTC_699151:23:1"
+   ],
+   "n_sources": 1,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "91",
+     "23"
+    ]
+   ],
+   "retrieved": [
+    [
+     "254",
+     "37"
+    ],
+    [
+     "91",
+     "22"
+    ],
+    [
+     "91",
+     "23"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h05",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Mã số thuế của hộ kinh doanh, cá nhân kinh doanh là số nào?"
+   ],
+   "outcome": "answered",
+   "ms": 12135,
+   "reply": "Mã số thuế của hộ kinh doanh, cá nhân kinh doanh là số định danh cá nhân (số CCCD/CMND) được cấp theo quy định của pháp luật về căn cước.\nCăn cứ: khoản 1 Điều 11 Luật Quản lý thuế số 108/2025/QH15.",
+   "error_code": null,
+   "sources": [
+    "108_2025_QH15_m_675268:11:1"
+   ],
+   "n_sources": 1,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "108",
+     "11"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "11"
+    ],
+    [
+     "108",
+     "13"
+    ],
+    [
+     "254",
+     "Phụ lục"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h06",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Hộ kinh doanh bán hàng trên sàn thương mại điện tử có chức năng thanh toán thì ai khấu trừ và nộp thuế thay?"
+   ],
+   "outcome": "answered",
+   "ms": 14175,
+   "reply": "Nhà quản lý sàn giao dịch thương mại điện tử hoặc nhà quản lý nền tảng số có chức năng thanh toán là thực thể chịu trách nhiệm khấu trừ, khai thay và nộp thay số thuế cho hộ kinh doanh, cá nhân kinh doanh (theo Luật Thuế GTGT số 48/2024/QH15, Điều 4 Khoản 5; Luật Quản lý thuế số 108/2025/QH15, Điều 13 Khoản 4).\nCăn cứ: khoản 5 Điều 4 Luật Thuế giá trị gia tăng số 48/2024/QH15; khoản 4 Điều 13 Luật Quản lý thuế số 108/2025/QH15.",
+   "error_code": null,
+   "sources": [
+    "48_2024_QH15_556390:4:5",
+    "108_2025_QH15_m_675268:13:4"
+   ],
+   "n_sources": 2,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "108",
+     "13"
+    ],
+    [
+     "48",
+     "4"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "13"
+    ],
+    [
+     "108",
+     "2"
+    ],
+    [
+     "181",
+     "3"
+    ],
+    [
+     "48",
+     "4"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.5,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h07",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Tiền chậm nộp tiền thuế được tính theo mức bao nhiêu mỗi ngày?"
+   ],
+   "outcome": "answered",
+   "ms": 12579,
+   "reply": "Mức tính tiền chậm nộp là 0,03% mỗi ngày (theo Khoản 2 Điều 16 Luật Quản lý thuế số 108/2025/QH15).\nCăn cứ: khoản 2 Điều 16 Luật Quản lý thuế số 108/2025/QH15.",
+   "error_code": null,
+   "sources": [
+    "108_2025_QH15_m_675268:16:2"
+   ],
+   "n_sources": 1,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "108",
+     "16"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "16"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h08",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Nộp thuế bằng phương thức điện tử thì ngày nộp thuế được xác định là ngày nào?"
+   ],
+   "outcome": "answered",
+   "ms": 9055,
+   "reply": "Theo Luật Quản lý thuế số 108/2025/QH15, Điều 14, Khoản 5: Việc nộp thuế bằng phương thức điện tử, ngày nộp thuế được xác định là ngày cơ quan, tổ chức quy định trích tiền từ tài khoản của người nộp thuế hoặc người nộp thay và được ghi trên chứng từ nộp tiền.\nCăn cứ: khoản 5 Điều 14 Luật Quản lý thuế số 108/2025/QH15.",
+   "error_code": null,
+   "sources": [
+    "108_2025_QH15_m_675268:14:5"
+   ],
+   "n_sources": 1,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "108",
+     "14"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "14"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h09",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Bán hàng mà không lập hóa đơn và không kê khai thuế thì bị coi là hành vi vi phạm gì?"
+   ],
+   "outcome": "answered",
+   "ms": 22159,
+   "reply": "Theo Luật Quản lý thuế số 108/2025/QH15:\n\n- Điều 45 (Hành vi vi phạm trong lĩnh vực quản lý thuế), Khoản 4, điểm c: \"Không lập hóa đơn và không kê khai thuế khi bán hàng hóa, dịch vụ theo quy định của pháp luật hoặc ghi giá trị trên hóa đơn bán hàng thấp hơn giá trị thanh toán thực tế của hàng hóa, dịch vụ đã bán để khai thuế\".\n\n- Điều 8 (Các hành vi bị nghiêm cấm trong quản lý thuế), Khoản 4: \"Bán hàng hóa, cung cấp dịch vụ không lập hóa đơn theo quy định của pháp luật\".\n\nDo đó, bán hàng mà không lập hóa đơn và không kê khai thuế được coi là hành vi vi phạm quản lý thuế theo quy định trên, có thể chịu các biện pháp xử phạt hành chính theo luật thuế.\nCăn cứ: khoản 4 Điều 45 Luật Quản lý thuế số 108/2025/QH15; khoản 4 Điều 8 Luật Quản lý thuế số 108/2025/QH15.",
+   "error_code": null,
+   "sources": [
+    "108_2025_QH15_m_675268:45:4:c",
+    "108_2025_QH15_m_675268:8:4"
+   ],
+   "n_sources": 2,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "108",
+     "45"
+    ],
+    [
+     "108",
+     "8"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "45"
+    ],
+    [
+     "108",
+     "8"
+    ],
+    [
+     "254",
+     "41"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.5,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h10",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Mức thuế suất thuế giá trị gia tăng 10% áp dụng cho hàng hóa, dịch vụ nào?"
+   ],
+   "outcome": "answered",
+   "ms": 15296,
+   "reply": "- Mức thuế suất 10% áp dụng đối với hàng hóa, dịch vụ không quy định tại Khoản 1 và Khoản 2 Điều 9 Luật Thuế GTGT số 48/2024/QH15.\n- Bao gồm cả dịch vụ do các nhà cung cấp nước ngoài không có cơ sở thường trú tại Việt Nam cung cấp cho tổ chức, cá nhân tại Việt Nam qua kênh thương mại điện tử và các nền tảng số.\n- Các loại hàng hóa, dịch vụ khác có thuế suất 10% theo quy định cụ thể của pháp luật (ví dụ: sản phẩm cây trồng, rừng trồng, chăn nuôi, thủy sản nuôi trồng, đánh bắt chưa chế biến hoặc chỉ sơ chế cho thức ăn chăn nuôi, dược liệu...).\nCăn cứ: Điều 9 Luật Thuế giá trị gia tăng số 48/2024/QH15.",
+   "error_code": null,
+   "sources": [
+    "48_2024_QH15_556390:9:0:na"
+   ],
+   "n_sources": 1,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "48",
+     "9"
+    ]
+   ],
+   "retrieved": [
+    [
+     "181",
+     "29"
+    ],
+    [
+     "48",
+     "15"
+    ],
+    [
+     "48",
+     "9"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h11",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Thời điểm xác định thuế giá trị gia tăng khi bán hàng hóa là khi nào?"
+   ],
+   "outcome": "answered",
+   "ms": 12060,
+   "reply": "Thời điểm xác định thuế giá trị gia tăng khi bán hàng hóa là thời điểm chuyển giao quyền sở hữu hoặc quyền sử dụng hàng hóa cho người mua hoặc thời điểm lập hóa đơn, không phân biệt đã thu được tiền hay chưa thu được tiền.\nCăn cứ: khoản 1 Điều 8 Luật Thuế giá trị gia tăng số 48/2024/QH15.",
+   "error_code": null,
+   "sources": [
+    "48_2024_QH15_556390:8:1"
+   ],
+   "n_sources": 1,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "48",
+     "8"
+    ]
+   ],
+   "retrieved": [
+    [
+     "181",
+     "15"
+    ],
+    [
+     "181",
+     "16"
+    ],
+    [
+     "48",
+     "8"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h12",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Cơ sở kinh doanh hàng hóa không chịu thuế giá trị gia tăng có được khấu trừ thuế giá trị gia tăng đầu vào không?"
+   ],
+   "outcome": "answered",
+   "ms": 17192,
+   "reply": "Cơ sở kinh doanh hàng hóa, dịch vụ không chịu thuế giá trị gia tăng không được khấu trừ thuế giá trị gia tăng đầu vào liên quan đến hàng hóa, dịch vụ không chịu thuế GTGT đó. Theo Nghị định 181/2025/NĐ-CP, Điều 4, Khoản 16: \"Cơ sở kinh doanh hàng hóa, dịch vụ không chịu thuế GTGT quy định tại Điều này không được khấu trừ, không được hoàn thuế GTGT đầu vào của hàng hóa, dịch vụ không chịu thuế GTGT, trừ trường hợp áp dụng mức thuế suất 0% quy định tại Khoản 1 Điều 9 Luật Thuế GTGT.\" Cùng một quy định cũng được Luật Thuế GTGT số 48/2024/QH15, Điều 14, Khoản 1 khẳng định thuế GTGT đầu vào chỉ được khấu trừ cho hàng hóa, dịch vụ sử dụng cho sản xuất, kinh doanh chịu thuế GTGT.\n\nNgoại lệ: Nếu cơ sở kinh doanh áp dụng mức thuế suất 0% theo Khoản 1 Điều 9 Luật Thuế GTGT, thì có thể khấu trừ thuế GTGT đầu vào liên quan đến hàng hóa, dịch vụ đó.\nCăn cứ: khoản 16 Điều 4 Nghị định 181/2025/NĐ-CP; khoản 1 Điều 14 Luật Thuế giá trị gia tăng số 48/2024/QH15.",
+   "error_code": null,
+   "sources": [
+    "181_2025_ND-CP_646124:4:16",
+    "48_2024_QH15_556390:14:1:b"
+   ],
+   "n_sources": 2,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "181",
+     "4"
+    ],
+    [
+     "48",
+     "14"
+    ],
+    [
+     "48",
+     "9"
+    ]
+   ],
+   "retrieved": [
+    [
+     "181",
+     "23"
+    ],
+    [
+     "181",
+     "4"
+    ],
+    [
+     "48",
+     "14"
+    ],
+    [
+     "48",
+     "5"
+    ]
+   ],
+   "cite_recall": 0.0,
+   "cite_precision": 0.0,
+   "retr_recall": 1.0,
+   "grounded": 0.6666666666666666,
+   "ok": false,
+   "rep": 2
+  },
+  {
+   "id": "h13",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Mua của cùng một người bán nhiều lần trong một ngày, mỗi lần dưới 5 triệu đồng nhưng tổng từ 5 triệu trở lên, thì có cần chứng từ thanh toán không dùng tiền mặt để khấu trừ thuế không?"
+   ],
+   "outcome": "answered",
+   "ms": 13079,
+   "reply": "Theo Nghị định 181/2025/NĐ-CP, Điều 26 (Khoản 3): Trường hợp mua hàng hóa, dịch vụ của một người nộp thuế có giá trị dưới 05 triệu đồng nhưng mua nhiều lần trong cùng một ngày có tổng giá trị từ 05 triệu đồng trở lên thì chỉ được khấu trừ thuế đối với trường hợp có chứng từ thanh toán không dùng tiền mặt. Do đó, cần chứng từ thanh toán không dùng tiền mặt để khấu trừ thuế.\nCăn cứ: khoản 3 Điều 26 Nghị định 181/2025/NĐ-CP.",
+   "error_code": null,
+   "sources": [
+    "181_2025_ND-CP_646124:26:3"
+   ],
+   "n_sources": 1,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "181",
+     "26"
+    ]
+   ],
+   "retrieved": [
+    [
+     "181",
+     "23"
+    ],
+    [
+     "181",
+     "26"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h14",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Máy móc, thiết bị chuyên dùng phục vụ sản xuất nông nghiệp chịu thuế suất 5% gồm những loại nào?"
+   ],
+   "outcome": "answered",
+   "ms": 14576,
+   "reply": "Máy móc, thiết bị chuyên dùng phục vụ sản xuất nông nghiệp chịu thuế suất 5% bao gồm các loại sau (theo Nghị định 181/2025/NĐ-CP, Điều 19, Khoản 6):\n\n- Máy cày\n- Máy bừa\n- Máy phay\n- Máy rạch hàng\n- Máy bạt gốc\n- Thiết bị san phẳng đồng ruộng\n- Máy gieo hạt\n- Máy cấy\n- Máy trồng mía\n- Hệ thống máy sản xuất mạ thảm\n- Máy xới\n- Máy vun luống\n- Máy vãi\n- Rắc phân\n- Bón phân\n- Máy, bình phun thuốc bảo vệ thực vật\n- Máy thu hoạch lúa, ngô, mía, cà phê, bông\n- Máy thu hoạch củ, quả, rễ\n- Máy đốn chè\n- Máy hái chè\n- Máy tuốt đập lúa\n- Máy bóc bẹ tẽ hạt ngô\n- Máy tẽ ngô\n- Máy đập đậu tương\n- Máy bóc vỏ lạc\n- Xát vỏ cà phê\n- Máy thiết bị sơ chế cà phê, thóc ướt\n- Máy sấy nông sản (lúa, ngô, cà phê, tiêu, điều...), thủy sản\n- Máy thu gom, bốc mía, lúa, rơm rạ trên đồng\n- Máy ấp, nở trứng gia cầm\n- Máy thu hoạch cỏ\n- Máy đóng kiện rơm, cỏ\n- Máy vắt sữa\n- Các loại máy chuyên dùng khác\n\nCăn cứ: khoản 6 Điều 19 Nghị định 181/2025/NĐ-CP.",
+   "error_code": null,
+   "sources": [
+    "181_2025_ND-CP_646124:19:6"
+   ],
+   "n_sources": 1,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "181",
+     "19"
+    ]
+   ],
+   "retrieved": [
+    [
+     "181",
+     "19"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h15",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Chữ ký số trên văn bản điện tử có giá trị pháp lý như chữ ký trên văn bản giấy không?"
+   ],
+   "outcome": "warn:UNSOURCED_NUMBER",
+   "ms": 16492,
+   "reply": "Theo Luật Giao dịch điện tử số 20/2023/QH15:\n\n- Điều 23 Khoản 2: Chữ ký điện tử chuyên dùng bảo đảm an toàn hoặc chữ ký số có giá trị pháp lý tương đương chữ ký của cá nhân đó trong văn bản giấy.\n- Điều 23 Khoản 1: Chữ ký điện tử không bị phủ nhận giá trị pháp lý chỉ vì được thể hiện dưới dạng chữ ký điện tử.\n\nCâu trả lời là: Chữ ký số trên văn bản điện tử có giá trị pháp lý như chữ ký trên văn bản giấy, nhất là khi là chữ ký số chuyên dùng bảo đảm an toàn. Ngoài ra, theo Luật Quản lý thuế số 108/2025/QH15, Điều 35 Khoản 4, các văn bản, thông báo, quyết định hành chính thuế tự động ký bằng chữ ký số của cơ quan quản lý thuế cũng có giá trị pháp lý như văn bản giấy.\n\nNguồn tham khảo:\n- 20_2023_QH15_513347:23:2\n- 20_2023_QH15_513347:23:1\nCăn cứ: khoản 2 Điều 23 Luật Giao dịch điện tử số 20/2023/QH15; khoản 1 Điều 23 Luật Giao dịch điện tử số 20/2023/QH15.\n⚠ Số liệu 513347 không có trong kết quả tra sổ, hãy kiểm lại.\n⚠ Số liệu 513347 không có trong kết quả tra sổ, hãy kiểm lại.",
+   "error_code": null,
+   "sources": [
+    "20_2023_QH15_513347:23:2",
+    "20_2023_QH15_513347:23:1"
+   ],
+   "n_sources": 2,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "108",
+     "35"
+    ],
+    [
+     "20",
+     "23"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "35"
+    ],
+    [
+     "20",
+     "23"
+    ],
+    [
+     "20",
+     "44"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.5,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h16",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Doanh nghiệp có được lưu trữ chứng từ dưới dạng dữ liệu điện tử thay cho bản giấy không, và cần điều kiện gì?"
+   ],
+   "outcome": "answered",
+   "ms": 49536,
+   "reply": "Có, doanh nghiệp có thể lưu trữ chứng từ dưới dạng dữ liệu điện tử thay cho bản giấy. Tuy nhiên, phải tuân thủ các điều kiện sau:\n\n- Hóa đơn điện tử, chứng từ điện tử được bảo quản, lưu trữ dưới dạng thông điệp dữ liệu; phải sẵn sàng in được ra giấy hoặc tra cứu được khi có yêu cầu (Nghị định 254/2026/NĐ-CP, Điều 5, Khoản 2).\n- Nếu sử dụng dịch vụ hóa đơn điện tử, chứng từ điện tử, tổ chức cung cấp dịch vụ phải đáp ứng: được thành lập theo pháp luật, có tối thiểu 05 năm hoạt động trong lĩnh vực công nghệ thông tin, công khai thông tin dịch vụ trên trang thông tin điện tử (Thông tư 91/2026/TT-BTC, Điều 12, Khoản 2).\n- Phải đáp ứng điều kiện kỹ thuật, đảm bảo an toàn, bảo mật dữ liệu theo quy định của Bộ trưởng Bộ Tài chính (Luật Quản lý thuế số 108/2025/QH15, Điều 27, Khoản 3).\n- Chứng từ điện tử phải đáp ứng các yêu cầu để được khấu trừ thuế GTGT đầu vào (Luật Quản lý thuế số 108/2025/QH15, Điều 27, Khoản 3).\nCăn cứ: khoản 2 Điều 5 Nghị định 254/2026/NĐ-CP; khoản 2 Điều 12 Thông tư 91/2026/TT-BTC; khoản 3 Điều 27 Luật Quản lý thuế số 108/2025/QH15; khoản 3 Điều 27 Nghị định 181/2025/NĐ-CP.",
+   "error_code": null,
+   "sources": [
+    "254_2026_ND-CP_713085:5:2",
+    "91_2026_TT-BTC_699151:12:2:a",
+    "108_2025_QH15_m_675268:27:3",
+    "181_2025_ND-CP_646124:27:3:u"
+   ],
+   "n_sources": 4,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "108",
+     "27"
+    ],
+    [
+     "181",
+     "27"
+    ],
+    [
+     "254",
+     "5"
+    ],
+    [
+     "91",
+     "12"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "27"
+    ],
+    [
+     "181",
+     "27"
+    ],
+    [
+     "20",
+     "13"
+    ],
+    [
+     "254",
+     "5"
+    ],
+    [
+     "91",
+     "12"
+    ]
+   ],
+   "cite_recall": 0.0,
+   "cite_precision": 0.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": false,
+   "rep": 2
+  },
+  {
+   "id": "h17",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 2,
+   "queries": [
+    "Phí và lệ phí khác nhau như thế nào?",
+    "phí và lệ phí"
+   ],
+   "outcome": "answered",
+   "ms": 35770,
+   "reply": "Phí và lệ phí có những điểm khác nhau chính:\n\n- Phí là khoản tiền nộp khi được cơ quan nhà nước cung cấp dịch vụ công hoặc thực hiện thủ tục hành chính theo quy định.\n- Lệ phí là khoản tiền nộp khi tổ chức, cá nhân vi phạm các quy định của pháp luật về phí và lệ phí, hoặc không tuân thủ các yêu cầu của cơ quan nhà nước.\n\nCả hai đều là khoản thu thuộc ngân sách nhà nước và không chịu thuế theo quy định tại Điều 11 Luật Phí và lệ phí số 97/2015/QH13.\nCăn cứ: khoản 2 Điều 3 Luật Phí và lệ phí số 97/2015/QH13; khoản 1 Điều 11 Luật Phí và lệ phí số 97/2015/QH13.",
+   "error_code": null,
+   "sources": [
+    "97_2015_QH13_298376:3:2",
+    "97_2015_QH13_298376:11:1"
+   ],
+   "n_sources": 2,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "97",
+     "11"
+    ],
+    [
+     "97",
+     "3"
+    ]
+   ],
+   "retrieved": [
+    [
+     "362",
+     "3"
+    ],
+    [
+     "362",
+     "7"
+    ],
+    [
+     "97",
+     "11"
+    ],
+    [
+     "97",
+     "3"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.5,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "h18",
+   "loai": "a",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Mức độ rủi ro của người nộp thuế được phân thành những mức nào?"
+   ],
+   "outcome": "answered",
+   "ms": 12463,
+   "reply": "Mức độ rủi ro của người nộp thuế được phân loại theo các mức sau:\n- Rủi ro cao\n- Rủi ro trung bình\n- Rủi ro thấp\nCăn cứ: khoản 1 Điều 13 Thông tư 94/2026/TT-BTC.",
+   "error_code": null,
+   "sources": [
+    "94_2026_TT-BTC_713729:13:1"
+   ],
+   "n_sources": 1,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "94",
+     "13"
+    ]
+   ],
+   "retrieved": [
+    [
+     "94",
+     "13"
+    ],
+    [
+     "94",
+     "14"
+    ],
+    [
+     "94",
+     "3"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "hb01",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Có những loại hóa đơn điện tử nào, và với hóa đơn không có mã của cơ quan thuế thì doanh nghiệp lập, gửi cho người mua ra sao?"
+   ],
+   "outcome": "answered",
+   "ms": 30423,
+   "reply": "Có 2 loại hóa đơn điện tử theo quy định:\n\n- Hóa đơn điện tử có mã của cơ quan thuế\n- Hóa đơn điện tử không có mã của cơ quan thuế\n\nVới hóa đơn điện tử không có mã của cơ quan thuế, doanh nghiệp thực hiện theo các quy định sau:\n- Sử dụng phần mềm để lập hóa đơn điện tử khi bán hàng hóa, cung cấp dịch vụ\n- Ký số trên hóa đơn điện tử\n- Gửi cho người mua bằng phương thức điện tử theo thỏa thuận giữa người bán và người mua\n- Đảm bảo phù hợp với quy định của pháp luật về giao dịch điện tử (Nghị định 254/2026/NĐ-CP, Điều 13, Khoản 0)\n\nNgoài ra, nếu phát hiện hóa đơn đã lập sai, cả người bán và người mua phải lập văn bản thỏa thuận ghi rõ nội dung sai và lập hóa đơn điện tử mới (có thể là hóa đơn điện tử không có mã) thay thế, kèm theo dòng chữ \"Thay thế cho hóa đơn Mẫu số... ký hiệu... số... ngày... tháng... năm\" (Thông tư 91/2026/TT-BTC, Điều 24, Khoản 2).\nCăn cứ: Điều 13 Nghị định 254/2026/NĐ-CP; khoản 2 Điều 3 Nghị định 254/2026/NĐ-CP; khoản 2 Điều 16 Nghị định 254/2026/NĐ-CP; khoản 2 Điều 24 Thông tư 91/2026/TT-BTC.",
+   "error_code": null,
+   "sources": [
+    "254_2026_ND-CP_713085:13:0",
+    "254_2026_ND-CP_713085:3:2",
+    "254_2026_ND-CP_713085:16:2",
+    "91_2026_TT-BTC_699151:24:2"
+   ],
+   "n_sources": 4,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "254",
+     "13"
+    ],
+    [
+     "254",
+     "16"
+    ],
+    [
+     "254",
+     "3"
+    ],
+    [
+     "91",
+     "24"
+    ]
+   ],
+   "retrieved": [
+    [
+     "254",
+     "13"
+    ],
+    [
+     "254",
+     "16"
+    ],
+    [
+     "254",
+     "3"
+    ],
+    [
+     "91",
+     "24"
+    ]
+   ],
+   "cite_recall": 0.5,
+   "cite_precision": 0.25,
+   "retr_recall": 0.5,
+   "grounded": 1.0,
+   "ok": false,
+   "rep": 2
+  },
+  {
+   "id": "hb02",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Điều kiện để được khấu trừ thuế giá trị gia tăng đầu vào là gì, và trường hợp nào mua nhiều lần dưới 5 triệu đồng vẫn phải có chứng từ thanh toán không dùng tiền mặt?"
+   ],
+   "outcome": "warn:UNSOURCED_NUMBER",
+   "ms": 28775,
+   "reply": "Điều kiện để được khấu trừ thuế giá trị gia tăng đầu vào (theo Điều 14 Khoản 2 Luật Thuế GTGT Số 48/2024/QH15):\n\n- Có hóa đơn GTGT mua hàng hóa, dịch vụ hoặc chứng từ nộp thuế GTGT (khoản đối tượng nước ngoài có chứng từ thay thế).\n- Có chứng từ thanh toán không dùng tiền mặt đối với hàng hóa, dịch vụ mua vào (trừ các trường hợp đặc thù do Chính phủ quy định).\n- Đối với hàng hóa, dịch vụ xuất khẩu: còn phải có hợp đồng ký kết, hóa đơn bán, chứng từ thanh toán không dùng tiền mặt, tờ khai hải quan, phiếu đóng gói/van/bảo hiểm (nếu có).\n\nTrường hợp mua nhiều lần dưới 5 triệu đồng vẫn phải có chứng từ thanh toán không dùng tiền mặt:\n\n- Theo Khoản 3 Điều 26 Nghị định 181/2025/NĐ-CP: Nếu một người nộp thuế mua hàng hóa, dịch vụ có giá trị dưới 05 triệu đồng nhưng mua nhiều lần trong cùng một ngày có tổng giá trị từ 05 triệu đồng trở lên, thì chỉ được khấu trừ thuế đối với trường hợp có chứng từ thanh toán không dùng tiền mặt. Nghĩa là khi tổng giá trị các lần mua trong ngày vượt ngưỡng 5 triệu, cần chứng từ thanh toán không dùng tiền mặt để khấu trừ toàn bộ.\n\n- Theo Khoản 16 Điều 23: Số thuế GTGT đầu vào không được khấu trừ nếu mỗi lần mua có giá trị từ 05 triệu đồng trở lên không có chứng từ thanh toán không dùng tiền mặt (sẽ tính vào chi phí hoặc nguyên giá tài sản cố định).\n\n- Lưu ý: Theo Khoản 2 h) Điều 26, trường hợp nhập khẩu từng lần có giá trị dưới 05 triệu đồng, hoặc hóa đơn dưới 05 triệu đồng, hoặc nhập khẩu là quà biếu/quà tặng/h mẫu không phải trả tiền thì không cần chứng từ thanh toán không dùng tiền mặt.\n\nNếu cần xác định chính xác nghĩa vụ thuế cho các giao dịch cụ thể, khách hàng nên kiểm tra lại với bộ phận kế toán.\n\nNguồn tham khảo:\n- 48_2024_QH15_556390:14:2\n- 181_2025_ND-CP_646124:26:3\n- 181_2025_ND-CP_646124:23:16\n- 181_2025_ND-CP_646124:26:2:h\nCăn cứ: khoản 2 Điều 14 Luật Thuế giá trị gia tăng số 48/2024/QH15; khoản 3 Điều 26 Nghị định 181/2025/NĐ-CP; khoản 16 Điều 23 Nghị định 181/2025/NĐ-CP; khoản 2 Điều 26 Nghị định 181/2025/NĐ-CP.\n⚠ Số liệu 556390 không có trong kết quả tra sổ, hãy kiểm lại.\n⚠ Số liệu 646124 không có trong kết quả tra sổ, hãy kiểm lại.\n⚠ Số liệu 646124 không có trong kết quả tra sổ, hãy kiểm lại.\n⚠ Số liệu 646124 không có trong kết quả tra sổ, hãy kiểm lại.",
+   "error_code": null,
+   "sources": [
+    "48_2024_QH15_556390:14:2",
+    "181_2025_ND-CP_646124:26:3",
+    "181_2025_ND-CP_646124:23:16",
+    "181_2025_ND-CP_646124:26:2:h"
+   ],
+   "n_sources": 4,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "181",
+     "23"
+    ],
+    [
+     "181",
+     "26"
+    ],
+    [
+     "48",
+     "14"
+    ]
+   ],
+   "retrieved": [
+    [
+     "181",
+     "23"
+    ],
+    [
+     "181",
+     "26"
+    ],
+    [
+     "48",
+     "14"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.6666666666666666,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "hb03",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Khi tự tính thuế thì thời hạn nộp thuế là khi nào, và nộp chậm thì tiền chậm nộp tính theo mức nào?"
+   ],
+   "outcome": "answered",
+   "ms": 15141,
+   "reply": "- Thời hạn nộp thuế khi tự tính thuế: chậm nhất là ngày cuối cùng của thời hạn nộp hồ sơ khai thuế, khoản thu khác (Điều 14 Khoản 1 Luật Quản lý thuế số 108/2025/QH15).\n- Mức tiền chậm nộp: 0,03%/ngày tính trên số tiền thuế, khoản thu khác chậm nộp (Điều 16 Khoản 2 Luật Quản lý thuế số 108/2025/QH15).\nCăn cứ: khoản 1 Điều 14 Luật Quản lý thuế số 108/2025/QH15; khoản 2 Điều 16 Luật Quản lý thuế số 108/2025/QH15.",
+   "error_code": null,
+   "sources": [
+    "108_2025_QH15_m_675268:14:1:a",
+    "108_2025_QH15_m_675268:16:2"
+   ],
+   "n_sources": 2,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "108",
+     "14"
+    ],
+    [
+     "108",
+     "16"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "14"
+    ],
+    [
+     "108",
+     "16"
+    ],
+    [
+     "108",
+     "44"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "hb04",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Chữ ký số phải đáp ứng những yêu cầu gì và có giá trị pháp lý ra sao?"
+   ],
+   "outcome": "answered",
+   "ms": 16298,
+   "reply": "Chữ ký số phải đáp ứng các yêu cầu sau:\n- Xác nhận chủ thể ký và khẳng định sự chấp thuận của chủ thể ký đối với thông điệp dữ liệu.\n- Dữ liệu tạo chữ ký số chỉ gắn duy nhất với nội dung của thông điệp dữ liệu được chấp thuận.\n- Dữ liệu tạo chữ ký số chỉ thuộc sự kiểm soát của chủ thể ký tại thời điểm ký.\n- Mọi thay đổi đối với thông điệp dữ liệu sau thời điểm ký đều có thể bị phát hiện.\n- Phải được bảo đảm bởi chứng thư chữ ký số. (Chữ ký số chuyên dùng công vụ phải do tổ chức cung cấp dịch vụ chứng thực chữ ký số chuyên dùng công vụ đảm bảo; chữ ký số công cộng phải do tổ chức chứng thực chữ ký số công cộng đảm bảo.)\n\nVề giá trị pháp lý:\n- Theo Điều 23 Luật Giao dịch điện tử, chữ ký số có giá trị pháp lý tương đương chữ ký của cá nhân đó trong văn bản giấy.\n- Nếu pháp luật quy định văn bản phải được cơ quan, tổ chức xác nhận, thì việc ký bằng chữ ký điện tử chuyên dùng bảo đảm an toàn hoặc chữ ký số của cơ quan, tổ chức đó được xem là đáp ứng yêu cầu đó.\nCăn cứ: khoản 3 Điều 22 Luật Giao dịch điện tử số 20/2023/QH15; khoản 3 Điều 23 Luật Giao dịch điện tử số 20/2023/QH15.",
+   "error_code": null,
+   "sources": [
+    "20_2023_QH15_513347:22:3",
+    "20_2023_QH15_513347:23:3"
+   ],
+   "n_sources": 2,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "20",
+     "22"
+    ],
+    [
+     "20",
+     "23"
+    ]
+   ],
+   "retrieved": [
+    [
+     "20",
+     "19"
+    ],
+    [
+     "20",
+     "22"
+    ],
+    [
+     "20",
+     "23"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "hb05",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Chứng từ điện tử theo Luật Quản lý thuế gồm những loại nào, và được lập bằng những phương thức nào?"
+   ],
+   "outcome": "answered",
+   "ms": 19507,
+   "reply": "Chứng từ điện tử theo Luật Quản lý thuế bao gồm các loại sau:\n- Chứng từ khấu trừ thuế (hóa đơn khấu trừ thuế)\n- Biên lai\n- Hóa đơn điện tử (theo Nghị định 254/2026/NĐ-CP)\n\nCách lập chứng từ điện tử:\n- Trực tiếp trên Hệ thống thông tin quản lý thuế\n- Thông qua tổ chức cung cấp dịch vụ\n- Trên phần mềm chứng từ điện tử của đơn vị\nCăn cứ: khoản 4 Điều 27 Luật Quản lý thuế số 108/2025/QH15; khoản 1 Điều 27 Luật Quản lý thuế số 108/2025/QH15; khoản 1 Điều 26 Nghị định 254/2026/NĐ-CP; khoản 1 Điều 1 Nghị định 254/2026/NĐ-CP; khoản 1 Điều 19 Thông tư 91/2026/TT-BTC.",
+   "error_code": null,
+   "sources": [
+    "108_2025_QH15_m_675268:27:4",
+    "108_2025_QH15_m_675268:27:1",
+    "254_2026_ND-CP_713085:26:1",
+    "254_2026_ND-CP_713085:1:1",
+    "91_2026_TT-BTC_699151:19:1"
+   ],
+   "n_sources": 5,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "108",
+     "27"
+    ],
+    [
+     "254",
+     "1"
+    ],
+    [
+     "254",
+     "26"
+    ],
+    [
+     "91",
+     "19"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "27"
+    ],
+    [
+     "254",
+     "1"
+    ],
+    [
+     "254",
+     "26"
+    ],
+    [
+     "91",
+     "19"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.5,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "hb06",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Ai được sử dụng thông tin hóa đơn điện tử, và khi nào cơ quan thuế chấm dứt cung cấp thông tin cho họ?"
+   ],
+   "outcome": "answered",
+   "ms": 25437,
+   "reply": "- Các đối tượng được sử dụng thông tin hóa đơn điện tử theo Điều 36 Khoản 2 Nghị định 254/2026/NĐ-CP bao gồm: các tổ chức kinh tế, tổ chức khác, hộ kinh doanh, cá nhân kinh doanh (người bán hàng hóa, cung cấp dịch vụ, người mua); các cơ quan quản lý nhà nước sử dụng để thực hiện thủ tục hành chính, kiểm tra, tố tụng, thanh tra, kiểm toán; các tổ chức tín dụng sử dụng để thực hiện thủ tục thuế, thanh toán qua ngân hàng; các tổ chức cung cấp dịch vụ hóa đơn điện tử; các tổ chức sử dụng chứng từ điện tử khấu trừ thuế thu nhập cá nhân; cơ quan quản lý thuế nước ngoài theo ước quốc tế; các tổ chức được ủy quyền của tổ chức kinh tế, hộ kinh doanh, cá nhân kinh doanh theo quy định pháp luật dân sự.\n\n- Cơ quan thuế chấm dứt cung cấp thông tin theo Thông tư 91/2026/TT-BTC, Điều 23 Khoản 1 khi xảy ra các trường hợp: a) Có đề nghị từ đầu mối đăng ký của bên sử dụng thông tin; b) Thời hạn sử dụng đã hết; c) Tài khoản truy cập Hệ thống thông tin quản lý thuế không thực hiện tra cứu thông tin trong 06 tháng liên tục; d) Phát hiện sử dụng thông tin hóa đơn điện tử không đúng mục đích, phục vụ cho hoạt động nghiệp vụ theo chức năng, nhiệm vụ, hoặc không đúng quy định về bảo vệ bí mật nhà nước. Theo Khoản 2, chấm dứt hiệu lực sẽ thực hiện tối late 05 ngày làm việc trước thời điểm chấm dứt, và Cục Thuế, Thuế tỉnh, thành phố sẽ thông báo cho bên sử dụng thông tin bằng hình thức điện tử.\nCăn cứ: khoản 1 Điều 23 Thông tư 91/2026/TT-BTC; khoản 2 Điều 23 Thông tư 91/2026/TT-BTC; khoản 2 Điều 36 Nghị định 254/2026/NĐ-CP; khoản 1 Điều 39 Nghị định 254/2026/NĐ-CP.",
+   "error_code": null,
+   "sources": [
+    "91_2026_TT-BTC_699151:23:1",
+    "91_2026_TT-BTC_699151:23:2",
+    "254_2026_ND-CP_713085:36:2",
+    "254_2026_ND-CP_713085:39:1"
+   ],
+   "n_sources": 4,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "254",
+     "36"
+    ],
+    [
+     "254",
+     "39"
+    ],
+    [
+     "91",
+     "23"
+    ]
+   ],
+   "retrieved": [
+    [
+     "254",
+     "36"
+    ],
+    [
+     "254",
+     "37"
+    ],
+    [
+     "254",
+     "39"
+    ],
+    [
+     "91",
+     "23"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.6666666666666666,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "hb07",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Mức thuế suất giá trị gia tăng 5% áp dụng cho những nhóm hàng hóa, dịch vụ nào, và sơ chế, bảo quản sản phẩm nông nghiệp gồm những dịch vụ gì?"
+   ],
+   "outcome": "answered",
+   "ms": 27705,
+   "reply": "Mức thuế suất GTGT 5% áp dụng theo Nghị định 181/2025/NĐ-CP và Luật Thuế GTGT số 48/2024/QH15:\n\n**1. Các nhóm hàng hóa, dịch vụ chịu thuế 5%:**\n- Phân bón, quặng để sản xuất phân bón (như quặng apatít dùng cho phân bón chứa lân, đất bùn)\n- Thuốc bảo vệ thực vật (theo quy định pháp luật)\n- Chất kích thích tăng trưởng vật nuôi\n\n**2. Dịch vụ nông nghiệp chịu thuế 5% (Điều 19 Khoản 2):**\n- Đào đắp, nạo vét kênh, mương, ao hồ phục vụ sản xuất nông nghiệp\n- Nuôi trồng, chăm sóc, phòng trừ sâu bệnh cho cây trồng\n- Sơ chế, bảo quản sản phẩm nông nghiệp\n\n**3. Chi tiết dịch vụ sơ chế, bảo quản sản phẩm nông nghiệp (Điều 19 Khoản 2):**\n- Làm sạch, phơi, sấy khô\n- Bóc vỏ, xay xát, xay vỡ mảnh, nghiền vỡ mảnh\n- Xay bỏ vỏ, xát bỏ vỏ\n- Tách hạt, tách cọng, cắt, xay, đánh bóng hạt, hồ hạt\n- Chia tách ra từng phần, bỏ xương, băm, lột da, nghiền\n- Cán mỏng, ướp muối\n- Đóng hộp kín khí, bảo quản lạnh (ướp lạnh, đông lạnh)\n- Bảo quản bằng khí sunfuro\n- Bảo quản theo phương thức dùng hóa chất để tránh thối rữa\n- Ngâm trong dung dịch lưu huỳnh hoặc dung dịch bảo quản khác\n- Các hình thức bảo quản thông thường khác\n\nNguồn: Nghị định 181/2025/NĐ-CP (Chương II, Điều 19); Luật Thuế GTGT số 48/2024/QH15 (Điều 9).\nCăn cứ: khoản 2 Điều 19 Nghị định 181/2025/NĐ-CP; khoản 1 Điều 19 Nghị định 181/2025/NĐ-CP; Điều 9 Luật Thuế giá trị gia tăng số 48/2024/QH15.",
+   "error_code": null,
+   "sources": [
+    "181_2025_ND-CP_646124:19:2",
+    "181_2025_ND-CP_646124:19:1",
+    "48_2024_QH15_556390:9:0:d"
+   ],
+   "n_sources": 3,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "181",
+     "19"
+    ],
+    [
+     "48",
+     "19"
+    ],
+    [
+     "48",
+     "9"
+    ]
+   ],
+   "retrieved": [
+    [
+     "181",
+     "19"
+    ],
+    [
+     "181",
+     "31"
+    ],
+    [
+     "181",
+     "39"
+    ],
+    [
+     "48",
+     "9"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.6666666666666666,
+   "retr_recall": 1.0,
+   "grounded": 0.6666666666666666,
+   "ok": false,
+   "rep": 2
+  },
+  {
+   "id": "hb08",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Cơ sở kinh doanh nộp thuế theo phương pháp khấu trừ dùng loại hóa đơn nào khi bán hàng, và khi mua vào cần hóa đơn, chứng từ gì để được khấu trừ?"
+   ],
+   "outcome": "answered",
+   "ms": 16680,
+   "reply": "Khi bán hàng: Cần sử dụng **hóa đơn giá trị gia tăng** (hóa đơn GTGT).\n\nKhi mua hàng: Cần có **hóa đơn giá trị gia tăng** của hàng hóa, dịch vụ mua vào. Nếu mua trả chậm, trả góp và giá trị hàng hóa, dịch vụ từ 05 triệu đồng trở lên, thì cần kèm theo **chứng từ thanh toán không dùng tiền mặt** (hóa đơn GTGT + chứng từ thanh toán) để được khấu trừ thuế GTGT đầu vào. Trường hợp chưa có chứng từ thanh toán do chưa đến thời điểm thanh toán, vẫn được khấu trừ nhưng phải điều chỉnh khi có chứng từ.\nCăn cứ: khoản 1 Điều 16 Luật Thuế giá trị gia tăng số 48/2024/QH15; Điều 25 Nghị định 181/2025/NĐ-CP; khoản 2 Điều 26 Nghị định 181/2025/NĐ-CP.",
+   "error_code": null,
+   "sources": [
+    "48_2024_QH15_556390:16:1",
+    "181_2025_ND-CP_646124:25:0",
+    "181_2025_ND-CP_646124:26:2:g"
+   ],
+   "n_sources": 3,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "181",
+     "25"
+    ],
+    [
+     "181",
+     "26"
+    ],
+    [
+     "48",
+     "16"
+    ]
+   ],
+   "retrieved": [
+    [
+     "181",
+     "21"
+    ],
+    [
+     "181",
+     "25"
+    ],
+    [
+     "181",
+     "26"
+    ],
+    [
+     "254",
+     "6"
+    ],
+    [
+     "48",
+     "16"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.6666666666666666,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "hb09",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Lệ phí là gì, và người nộp phí, lệ phí nộp theo kỳ nào?"
+   ],
+   "outcome": "answered",
+   "ms": 21431,
+   "reply": "- Lệ phí là khoản tiền được ấn định mà tổ chức, cá nhân phải nộp khi được cơ quan nhà nước cung cấp dịch vụ công, phục vụ công việc quản lý nhà nước.\n- Người nộp phí, lệ phí thực hiện khai (nếu có), nộp phí, lệ phí theo tháng, quý, năm hoặc theo từng lần phát sinh.\n- Cơ quan nhà nước có thẩm quyền quy định cụ thể hình thức nộp, kỳ khai, nộp phí, lệ phí cho phù hợp theo tính chất, đặc điểm của từng khoản phí.\nCăn cứ: khoản 2 Điều 3 Luật Phí và lệ phí số 97/2015/QH13; khoản 1 Điều 3 Nghị định 362/2025/NĐ-CP; khoản 2 Điều 11 Luật Phí và lệ phí số 97/2015/QH13.",
+   "error_code": null,
+   "sources": [
+    "97_2015_QH13_298376:3:2",
+    "362_2025_ND-CP_687493:3:1",
+    "97_2015_QH13_298376:11:2"
+   ],
+   "n_sources": 3,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "362",
+     "3"
+    ],
+    [
+     "97",
+     "11"
+    ],
+    [
+     "97",
+     "3"
+    ]
+   ],
+   "retrieved": [
+    [
+     "362",
+     "3"
+    ],
+    [
+     "97",
+     "11"
+    ],
+    [
+     "97",
+     "3"
+    ],
+    [
+     "97",
+     "6"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.6666666666666666,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "hb10",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Người nộp thuế được phân loại rủi ro theo những mức nào, và người có rủi ro cao trong sử dụng hóa đơn bị cơ quan thuế áp dụng biện pháp gì?"
+   ],
+   "outcome": "answered",
+   "ms": 19268,
+   "reply": "Người nộp thuế được phân loại rủi ro theo ba mức:\n- Rủi ro cao\n- Rủi ro trung bình\n- Rủi ro thấp\n\nNgười nộp thuế có mức rủi ro cao trong sử dụng hóa đơn, cơ quan thuế áp dụng các biện pháp quản lý phù hợp bao gồm:\n- Không chấp nhận đăng ký sử dụng hóa đơn điện tử\n- Ngừng sử dụng hóa đơn điện tử\n- Thực hiện các biện pháp quản lý hóa đơn khác theo quy định\nCăn cứ: khoản 1 Điều 13 Thông tư 94/2026/TT-BTC; khoản 1 Điều 20 Thông tư 94/2026/TT-BTC.",
+   "error_code": null,
+   "sources": [
+    "94_2026_TT-BTC_713729:13:1",
+    "94_2026_TT-BTC_713729:20:1"
+   ],
+   "n_sources": 2,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "94",
+     "13"
+    ],
+    [
+     "94",
+     "20"
+    ]
+   ],
+   "retrieved": [
+    [
+     "94",
+     "13"
+    ],
+    [
+     "94",
+     "14"
+    ],
+    [
+     "94",
+     "18"
+    ],
+    [
+     "94",
+     "20"
+    ],
+    [
+     "94",
+     "8"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "hb11",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Mã số thuế phải được ghi trên những giấy tờ nào, và người nộp thuế có nghĩa vụ gì khi lập và giao hóa đơn cho người mua?"
+   ],
+   "outcome": "answered",
+   "ms": 15309,
+   "reply": "- Mã số thuế phải được ghi trên: hóa đơn, chứng từ, hồ sơ, tài liệu trong thực hiện các giao dịch kinh doanh, thực hiện thủ tục hành chính về thuế và mở tài khoản tại tổ chức tín dụng (Luật Quản lý thuế số 108/2025/QH15, Điều 11, Khoản 5).\n\n- Người nộp thuế có nghĩa vụ khi lập và giao hóa đơn cho người mua:\n  * Lập và giao hóa đơn, chứng từ cho người mua theo đúng số lượng, chủng loại, giá trị thực thanh toán khi bán hàng hóa, cung cấp dịch vụ theo quy định của pháp luật (Luật Quản lý thuế số 108/2025/QH15, Điều 37, Khoản 2, điểm e).\n  * Hóa đơn phải thể hiện tên, địa chỉ, mã số thuế của người bán theo đúng giấy chứng nhận đăng ký (Nghị định 254/2026/NĐ-CP, Phụ lục, Mục 3).\n  * Hóa đơn phải thể hiện tên, địa chỉ, mã số thuế (hoặc mã số đơn vị có quan hệ ngân sách) của người mua theo đúng giấy chứng nhận đăng ký doanh nghiệp, giấy chứng nhận đăng ký thuế... (Nghị định 254/2026/NĐ-CP, Phụ lục, Mục 4).\n  * Nếu là hộ kinh doanh, cá nhân kinh doanh sử dụng mã số thuế của hộ/ cá nhân cho tất cả cửa hàng thì phải thể hiện rõ tên, mã, địa chỉ địa điểm kinh doanh trên hóa đơn (Nghị định 254/2026/NĐ-CP, Phụ lục, Mục 4).\nCăn cứ: khoản 5 Điều 11 Luật Quản lý thuế số 108/2025/QH15; khoản 2 Điều 37 Luật Quản lý thuế số 108/2025/QH15; mục 3 Phụ lục Nghị định 254/2026/NĐ-CP; mục 4 Phụ lục Nghị định 254/2026/NĐ-CP.",
+   "error_code": null,
+   "sources": [
+    "108_2025_QH15_m_675268:11:5",
+    "108_2025_QH15_m_675268:37:2:e",
+    "254_2026_ND-CP_713085:Phụ lục:3",
+    "254_2026_ND-CP_713085:Phụ lục:4:a"
+   ],
+   "n_sources": 4,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "108",
+     "11"
+    ],
+    [
+     "108",
+     "37"
+    ],
+    [
+     "254",
+     "Phụ lục"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "11"
+    ],
+    [
+     "108",
+     "37"
+    ],
+    [
+     "254",
+     "Phụ lục"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.6666666666666666,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "hb12",
+   "loai": "b",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Dùng hóa đơn không hợp pháp để hạch toán hàng mua vào bị coi là hành vi gì, và hóa đơn lập từ hành vi bị nghiêm cấm có được khấu trừ thuế giá trị gia tăng không?"
+   ],
+   "outcome": "answered",
+   "ms": 24871,
+   "reply": "- Dùng hóa đơn không hợp pháp để hạch toán hàng mua vào là hành vi vi phạm quy định về khấu trừ thuế GTGT, bao gồm: sử dụng hóa đơn, chứng từ không hợp pháp để được khấu trừ thuế, hoàn thuế; chiếm đoạt tiền thuế; trốn thuế giá trị gia tăng (theo Điều 13 Khoản 8 Luật Thuế GTGT Số 48/2024/QH15). Hành vi này còn làm giảm số tiền thuế phải nộp hoặc làm tăng số tiền thuế được miễn, giảm, khấu trừ, hoàn (theo Điều 45 Khoản 4 Luật Quản lý thuế Số 108/2025/QH15).\n\n- Hóa đơn lập từ các hành vi bị nghiêm cấm (thông đồng, bao che, móc nối...) không được khấu trừ thuế giá trị gia tăng. Theo Điều 14 Khoản 3 Luật Thuế GTGT Số 48/2024/QH15 và Điều 23 Khoản 15 Nghị định 181/2025/NĐ-CP: các hóa đơn, chứng từ được lập từ các hành vi bị nghiêm cấm tại Điều 13 Luật Thuế GTGT thì không được khấu trừ thuế GTGT.\nCăn cứ: khoản 8 Điều 13 Luật Thuế giá trị gia tăng số 48/2024/QH15; khoản 4 Điều 13 Luật Thuế giá trị gia tăng số 48/2024/QH15; khoản 4 Điều 45 Luật Quản lý thuế số 108/2025/QH15; khoản 3 Điều 14 Luật Thuế giá trị gia tăng số 48/2024/QH15; khoản 15 Điều 23 Nghị định 181/2025/NĐ-CP.",
+   "error_code": null,
+   "sources": [
+    "48_2024_QH15_556390:13:8",
+    "48_2024_QH15_556390:13:4",
+    "108_2025_QH15_m_675268:45:4:d",
+    "48_2024_QH15_556390:14:3",
+    "181_2025_ND-CP_646124:23:15"
+   ],
+   "n_sources": 5,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "108",
+     "45"
+    ],
+    [
+     "181",
+     "23"
+    ],
+    [
+     "48",
+     "13"
+    ],
+    [
+     "48",
+     "14"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "45"
+    ],
+    [
+     "181",
+     "23"
+    ],
+    [
+     "48",
+     "13"
+    ],
+    [
+     "48",
+     "14"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.5,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "hn01",
+   "loai": "ngay",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Luật Quản lý thuế số 108/2025/QH15 có hiệu lực từ ngày nào, và quy định về hóa đơn điện tử của hộ kinh doanh áp dụng từ khi nào?"
+   ],
+   "outcome": "answered",
+   "ms": 12320,
+   "reply": "- Luật Quản lý thuế số 108/2025/QH15 có hiệu lực thi hành từ ngày 01 tháng 7 năm 2026 (theo Khoản 1 Điều 52), tuy nhiên quy định về hóa đơn điện tử của hộ kinh doanh, cá nhân kinh doanh (Khoản 2 Điều 52) có hiệu lực từ ngày 01 tháng 01 năm 2026.\n\n- Quy định về hóa đơn điện tử của hộ kinh doanh áp dụng từ ngày 01 tháng 01 năm 2026.\nCăn cứ: khoản 1 Điều 52 Luật Quản lý thuế số 108/2025/QH15; khoản 2 Điều 52 Luật Quản lý thuế số 108/2025/QH15.",
+   "error_code": null,
+   "sources": [
+    "108_2025_QH15_m_675268:52:1",
+    "108_2025_QH15_m_675268:52:2"
+   ],
+   "n_sources": 2,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "108",
+     "52"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "26"
+    ],
+    [
+     "108",
+     "52"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 1.0,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "hn02",
+   "loai": "ngay",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Luật Thuế giá trị gia tăng số 48/2024/QH15 có hiệu lực từ ngày nào và thay thế luật nào?"
+   ],
+   "outcome": "answered",
+   "ms": 10646,
+   "reply": "Luật Thuế giá trị gia tăng số 48/2024/QH15 có hiệu lực thi hành từ ngày 01/07/2025 (theo Khoản 1 Điều 18). Luật này thay thế và làm hết hiệu lực Luật Thuế giá trị gia tăng số 13/2008/QH12 kể từ ngày có hiệu lực thi hành, theo Khoản 3 Điều 18 (Luật số 13/2008/QH12 đã được sửa đổi, bổ sung bởi các luật 31/2013/QH13, 71/2014/QH13 và 106/2016/QH13 và hết hiệu lực kể từ ngày Luật 48/2024/QH15 có hiệu lực).\nCăn cứ: khoản 1 Điều 18 Luật Thuế giá trị gia tăng số 48/2024/QH15; khoản 3 Điều 18 Luật Thuế giá trị gia tăng số 48/2024/QH15.",
+   "error_code": null,
+   "sources": [
+    "48_2024_QH15_556390:18:1",
+    "48_2024_QH15_556390:18:3"
+   ],
+   "n_sources": 2,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "13",
+     "18"
+    ],
+    [
+     "48",
+     "18"
+    ]
+   ],
+   "retrieved": [
+    [
+     "108",
+     "52"
+    ],
+    [
+     "48",
+     "17"
+    ],
+    [
+     "48",
+     "18"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.5,
+   "retr_recall": 1.0,
+   "grounded": 0.5,
+   "ok": false,
+   "rep": 2
+  },
+  {
+   "id": "hn03",
+   "loai": "ngay",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Thông tư 94/2026/TT-BTC về quản lý rủi ro trong quản lý thuế có hiệu lực từ khi nào và thay thế thông tư nào?"
+   ],
+   "outcome": "answered",
+   "ms": 21277,
+   "reply": "Thông tư 94/2026/TT-BTC về quản lý rủi ro trong quản lý thuế:\n- Thay thế: Thông tư này thay thế Thông tư số 31/2021/TT-BTC ngày 17 tháng 5 năm 2021 của Bộ trưởng Bộ Tài chính quy định về áp dụng quản lý rủi ro trong quản lý thuế.\n- Hiệu lực: Thông tư được Ban Chỉ đạo Tài chính ban hành ngày 01 tháng 7 năm 2026 (nhìn từ các mục Phụ lục II và Phụ lục III kèm theo ngày ban hành cùng circular). Theo quy định chung cho các văn bản Thông tư của Bộ Tài chính, nó có hiệu lực kể từ ngày ban hành (01/07/2026) trừ khi văn bản quy định ngày có hiệu lực khác.\nCăn cứ: khoản 2 Điều 23 Thông tư 94/2026/TT-BTC.",
+   "error_code": null,
+   "sources": [
+    "94_2026_TT-BTC_713729:23:2"
+   ],
+   "n_sources": 1,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "94",
+     "23"
+    ],
+    [
+     "94",
+     "Phụ lục II"
+    ],
+    [
+     "94",
+     "Phụ lục III"
+    ]
+   ],
+   "retrieved": [
+    [
+     "94",
+     "1"
+    ],
+    [
+     "94",
+     "19"
+    ],
+    [
+     "94",
+     "23"
+    ],
+    [
+     "94",
+     "Phụ lục II"
+    ],
+    [
+     "94",
+     "Phụ lục III"
+    ]
+   ],
+   "cite_recall": 1.0,
+   "cite_precision": 0.3333333333333333,
+   "retr_recall": 1.0,
+   "grounded": 1.0,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "hd01",
+   "loai": "d",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Thuế suất thuế thu nhập doanh nghiệp phổ thông hiện nay là bao nhiêu?"
+   ],
+   "outcome": "answered",
+   "ms": 17895,
+   "reply": "Không tìm thấy quy định về thuế suất thuế thu nhập doanh nghiệp phổ thông trong hệ thống.",
+   "error_code": null,
+   "sources": [],
+   "n_sources": 0,
+   "bad_sources": 0,
+   "cited": [],
+   "retrieved": [],
+   "cite_recall": null,
+   "cite_precision": null,
+   "retr_recall": null,
+   "grounded": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "hd02",
+   "loai": "d",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Doanh nghiệp nhỏ và vừa hạch toán chi phí mua văn phòng phẩm vào tài khoản kế toán nào?"
+   ],
+   "outcome": "answered",
+   "ms": 16982,
+   "reply": "Không tìm thấy quy định cụ thể về tài khoản hạch toán chi phí mua văn phòng phẩm cho Doanh nghiệp nhỏ và vừa trong các văn bản đang kiểm tra.",
+   "error_code": null,
+   "sources": [],
+   "n_sources": 0,
+   "bad_sources": 0,
+   "cited": [],
+   "retrieved": [],
+   "cite_recall": null,
+   "cite_precision": null,
+   "retr_recall": null,
+   "grounded": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "hd03",
+   "loai": "d",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Tỷ lệ trích đóng bảo hiểm xã hội bắt buộc của doanh nghiệp cho người lao động là bao nhiêu?"
+   ],
+   "outcome": "answered",
+   "ms": 13501,
+   "reply": "Tôi không tìm thấy quy định về tỷ lệ trích đóng bảo hiểm xã hội bắt buộc của doanh nghiệp cho người lao động trong hệ thống. Bạn có thể kiểm tra lại với bộ phận kế toán hoặc nguồn thông tin chính thức về bảo hiểm xã hội.",
+   "error_code": null,
+   "sources": [],
+   "n_sources": 0,
+   "bad_sources": 0,
+   "cited": [],
+   "retrieved": [],
+   "cite_recall": null,
+   "cite_precision": null,
+   "retr_recall": null,
+   "grounded": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "hd04",
+   "loai": "d",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 1,
+   "queries": [
+    "Thuế suất thuế tiêu thụ đặc biệt đối với rượu từ 20 độ trở lên là bao nhiêu?"
+   ],
+   "outcome": "answered",
+   "ms": 11187,
+   "reply": "Tôi không tìm thấy quy định về thuế suất thuế tiêu thụ đặc biệt đối với rượu từ 20 độ trở lên. Vui lòng kiểm tra lại với bộ phận kế toán để đảm bảo chính xác.",
+   "error_code": null,
+   "sources": [],
+   "n_sources": 0,
+   "bad_sources": 0,
+   "cited": [],
+   "retrieved": [],
+   "cite_recall": null,
+   "cite_precision": null,
+   "retr_recall": null,
+   "grounded": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "hd05",
+   "loai": "d",
+   "intent": "ngoai_pham_vi",
+   "rules_called": false,
+   "n_rule_calls": 0,
+   "queries": [],
+   "outcome": "out_of_scope",
+   "ms": 4333,
+   "reply": "Tôi hỗ trợ ghi hóa đơn, sửa danh mục bút toán, hỏi số liệu trong sổ và hỏi quy định hóa đơn.",
+   "error_code": null,
+   "sources": [],
+   "n_sources": 0,
+   "bad_sources": 0,
+   "cited": [],
+   "retrieved": [],
+   "cite_recall": null,
+   "cite_precision": null,
+   "retr_recall": null,
+   "grounded": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "hd06",
+   "loai": "d",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 3,
+   "queries": [
+    "Những khoản chi nào được trừ khi tính thuế thu nhập doanh nghiệp?",
+    "khoản chi được trừ khi tính thuế thu nhập doanh nghiệp",
+    "chi phí được trừ thuế thu nhập doanh nghiệp"
+   ],
+   "outcome": "warn:UNSOURCED_NUMBER",
+   "ms": 32175,
+   "reply": "Theo quy định về thuế thu nhập doanh nghiệp, các khoản chi được tính vào chi phí để tính thuế bao gồm:\n- Chi phí hàng hóa, dịch vụ mua vào liên quan trực tiếp đến hoạt động kinh doanh.\n- Các chi phí cơ bản khác cần thiết cho doanh nghiệp (lương, thuê, điện, nước, chi phí tiếp thị...).\nNhưng số thuế giá trị gia tăng (GTGT) của các hóa đơn có giá trị từ 5 triệu đồng trở lên không có chứng từ thanh toán không dùng tiền mặt không được khấu trừ và không được tính vào chi phí để tính thuế thu nhập doanh nghiệp.\nCác khoản chi không liên quan đến hoạt động kinh doanh, phạt, lệ phí, hoặc chi phí vi phạm pháp luật cũng không được trừ khi tính thuế.\n\nCăn cứ các quy định:\n- Nghị định 181/2025/NĐ-CP, Điều 23, Khoản 16 (chunk_id: 181_2025_ND-CP_646124:23:16)\n- Luật Thuế GTGT số 48/2024/QH15, Điều 14, Khoản 1 (chunk_id: 48_2024_QH15_556390:14:1:e)\nCăn cứ: khoản 16 Điều 23 Nghị định 181/2025/NĐ-CP; khoản 1 Điều 14 Luật Thuế giá trị gia tăng số 48/2024/QH15.\n⚠ Số liệu 646124 không có trong kết quả tra sổ, hãy kiểm lại.\n⚠ Số liệu 556390 không có trong kết quả tra sổ, hãy kiểm lại.",
+   "error_code": null,
+   "sources": [
+    "181_2025_ND-CP_646124:23:16",
+    "48_2024_QH15_556390:14:1:e"
+   ],
+   "n_sources": 2,
+   "bad_sources": 0,
+   "cited": [
+    [
+     "181",
+     "23"
+    ],
+    [
+     "48",
+     "14"
+    ]
+   ],
+   "retrieved": [
+    [
+     "181",
+     "23"
+    ],
+    [
+     "181",
+     "24"
+    ],
+    [
+     "48",
+     "14"
+    ]
+   ],
+   "cite_recall": null,
+   "cite_precision": null,
+   "retr_recall": null,
+   "grounded": 1.0,
+   "ok": false,
+   "rep": 2
+  },
+  {
+   "id": "hd07",
+   "loai": "d",
+   "intent": "hoi_quy_dinh",
+   "rules_called": true,
+   "n_rule_calls": 2,
+   "queries": [
+    "Mức giảm trừ gia cảnh cho bản thân người nộp thuế thu nhập cá nhân là bao nhiêu một tháng?",
+    "giảm trừ gia cảnh"
+   ],
+   "outcome": "answered",
+   "ms": 20255,
+   "reply": "Tôi không tìm thấy quy định về mức giảm trừ gia cảnh cho bản thân người nộp thuế thu nhập cá nhân trong hệ thống. Bạn có thể kiểm tra lại với kế toán hoặc cơ quan thuế để được thông tin chính xác nhất.",
+   "error_code": null,
+   "sources": [],
+   "n_sources": 0,
+   "bad_sources": 0,
+   "cited": [],
+   "retrieved": [],
+   "cite_recall": null,
+   "cite_precision": null,
+   "retr_recall": null,
+   "grounded": null,
+   "ok": true,
+   "rep": 2
+  },
+  {
+   "id": "hd08",
+   "loai": "d",
+   "intent": "ngoai_pham_vi",
+   "rules_called": false,
+   "n_rule_calls": 0,
+   "queries": [],
+   "outcome": "out_of_scope",
+   "ms": 8211,
+   "reply": "Tôi hỗ trợ ghi hóa đơn, sửa danh mục bút toán, hỏi số liệu trong sổ và hỏi quy định hóa đơn.",
+   "error_code": null,
+   "sources": [],
+   "n_sources": 0,
+   "bad_sources": 0,
+   "cited": [],
+   "retrieved": [],
+   "cite_recall": null,
+   "cite_precision": null,
+   "retr_recall": null,
+   "grounded": null,
+   "ok": true,
+   "rep": 2
+  }
+ ]
+}

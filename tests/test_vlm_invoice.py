@@ -127,3 +127,28 @@ def test_placeholder_or_bad_tax_id_is_none(raw):
 def test_placeholder_name_is_none():
     inv = parse_vlm_output(json.dumps({**BASE, "seller_name": "<tên đơn vị bán hàng>"}, ensure_ascii=False), "image")
     assert inv.seller_name is None
+
+
+@pytest.mark.parametrize("raw,shop", [({"buyer_tax_id": "9916613186"}, ""), ({}, "9916613186")])
+def test_seller_tax_id_copied_from_buyer_or_shop_is_cleared(raw, shop):
+    inv = parse_vlm_output(json.dumps({**BASE, **raw}), "image", shop)
+    assert inv.seller_tax_id is None and inv.field_conf["seller_tax_id"] == 0.0
+    assert inv.buyer_tax_id == raw.get("buyer_tax_id")  # buyer MST is kept
+
+
+def test_buyer_name_copied_from_seller_is_cleared():
+    inv = parse_vlm_output(json.dumps({**BASE, "buyer_name": "Cty mẫu "}, ensure_ascii=False), "image")
+    assert inv.buyer_name is None and inv.seller_name == "Cty Mẫu"
+
+
+def test_line_amount_equal_to_unit_price_is_cleared():
+    lines = [{"description": "Sửa máy in", "quantity": 20, "unit_price": "1.129.000", "amount": "1.129.000"},
+             {"description": "Điện", "quantity": 1, "unit_price": "2.289.000", "amount": "2.289.000"}]
+    inv = parse_vlm_output(json.dumps(dict(BASE, lines=lines), ensure_ascii=False), "image")
+    assert [l.amount for l in inv.lines] == [None, 2289000]
+
+
+@pytest.mark.parametrize("name", ["Người mua hàng", "người mua", "NGƯỜI BÁN HÀNG"])
+def test_signature_label_is_not_a_name(name):
+    inv = parse_vlm_output(json.dumps({**BASE, "buyer_name": name}, ensure_ascii=False), "image")
+    assert inv.buyer_name is None

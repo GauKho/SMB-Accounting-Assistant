@@ -55,7 +55,7 @@ Các thành phần riêng lẻ đều đã có nền tảng mở cho tiếng Vi�
 | ASR tiếng Việt | [PhoWhisper (VinAI)](https://WWW.GITHUB.COM/VinAIResearch/PhoWhisper) | Fine-tune Whisper trên 844 giờ, 5 kích cỡ từ 39M đến 1,55B tham số | ASR mặc định |
 | So sánh ASR | [Vietnamese Open ASR Leaderboard](https://vietaudio-team-vietnamese-asr-leaderboard.hf.space/) | Xếp hạng theo WER trên VIVOS, Common Voice, VLSP, FOSD… | Chọn model ASR, so sánh với Zipformer |
 | Agent có duyệt của người | [LangChain Human-in-the-loop](https://docs.langchain.com/oss/python/langchain/human-in-the-loop) | Node human\_review gọi interrupt() để dừng graph trước khi ghi; người dùng approve / edit / reject | Bước xác nhận trước khi ghi sổ |
-| Quy định hóa đơn | [Nghị định 254/2026/NĐ-CP](https://thuvienphapluat.vn/van-ban/Thue-Phi-Le-Phi/Nghi-dinh-254-2026-ND-CP-huong-dan-Luat-Quan-ly-thue-hoa-don-dien-tu-chung-tu-dien-tu-713085.aspx) và [Thông tư 91/2026/TT-BTC](https://vanban.chinhphu.vn/?pageid=27160&docid=219006); NĐ 123/2020 và NĐ 70/2025 hết hiệu lực từ 01/7/2026 | Điều 10 và Phụ lục quy định nội dung bắt buộc trên hóa đơn; hóa đơn điện tử bắt buộc từ 01/07/2022 | Thiết kế schema và luật kiểm tra; nguồn cho RAG |
+| Quy định hóa đơn | [Nghị định 254/2026/NĐ-CP](https://thuvienphapluat.vn/van-ban/Thue-Phi-Le-Phi/Nghi-dinh-254-2026-ND-CP-huong-dan-Luat-Quan-ly-thue-hoa-don-dien-tu-chung-tu-dien-tu-713085.aspx) và [Thông tư 91/2026/TT-BTC](https://vanban.chinhphu.vn/?pageid=27160&docid=219006); NĐ 123/2020 và NĐ 70/2025 hết hiệu lực từ 01/7/2026; thêm 13 luật, nghị định, thông tư được NĐ 254 dẫn chiếu, chỉ nạp văn bản còn hiệu lực | Điều 10 và Phụ lục quy định nội dung bắt buộc trên hóa đơn; hóa đơn điện tử bắt buộc từ 01/07/2022 | Thiết kế schema và luật kiểm tra; nguồn cho RAG |
 
 Lưu ý: MC-OCR là biên lai bán lẻ chụp bằng điện thoại, khác hóa đơn GTGT theo NĐ 254. Vì vậy cần thêm một tập nhỏ hóa đơn GTGT tự tạo (mục 5).
 
@@ -89,7 +89,7 @@ Câu hỏi thông thường đi qua tool có tham số của `ledger-mcp`, và s
 
 **Danh mục chi phí.** Danh sách cố định đọc từ resource `ledger://categories`; agent phải chọn trong danh sách, không tự tạo danh mục mới.
 
-**Tìm quy định.** Chia NĐ 254/2026 và TT 91/2026 theo Điều → Khoản, phụ lục văn xuôi theo mục (NĐ 123/2020 và NĐ 70/2025 hết hiệu lực từ 01/7/2026, không nạp). Mỗi câu hỏi được tìm theo hai đường: BM25 (từ khóa) và vector (FAISS, model embedding hiểu tiếng Việt), gộp hai danh sách bằng RRF, rồi một reranker cross-encoder chấm lại 20 ứng viên. Điểm của reranker nằm trong khoảng 0–1 nên dùng được làm độ tin cậy: dưới ngưỡng `MIN_RULE_SCORE` = 0,7 thì trả "không tìm thấy" thay vì đoán. Kết quả kèm số hiệu văn bản và Điều/Khoản (A.10); top 5 sau rerank luôn được ghi log, kể cả đoạn dưới ngưỡng (A.13). Văn bản mới được nạp thêm mà không phải embedding lại từ đầu (A.12).
+**Tìm quy định.** Chia các văn bản còn hiệu lực theo Điều → Khoản, phụ lục văn xuôi theo mục: NĐ 254/2026, TT 91/2026 và 13 luật, nghị định, thông tư mà NĐ 254 dẫn chiếu (Luật Quản lý thuế, Luật Thuế GTGT, Luật Giao dịch điện tử…). Văn bản hết hiệu lực không nạp: NĐ 123/2020, NĐ 70/2025, TT 32/2025, NĐ 51/2010, NĐ 04/2014, NQ 43/2022. Mỗi câu hỏi được tìm theo hai đường: BM25 (từ khóa) và vector (FAISS, model embedding hiểu tiếng Việt), gộp hai danh sách bằng RRF, rồi một reranker cross-encoder chấm lại 20 ứng viên. Điểm của reranker nằm trong khoảng 0–1 nên dùng được làm độ tin cậy: dưới ngưỡng `MIN_RULE_SCORE` = 0,7 thì trả "không tìm thấy" thay vì đoán. Kết quả kèm số hiệu văn bản và Điều/Khoản (A.10); top 5 sau rerank luôn được ghi log, kể cả đoạn dưới ngưỡng (A.13). Văn bản mới được nạp thêm mà không phải embedding lại từ đầu (A.12).
 
 ### 4.2 Lưu trữ
 
@@ -250,7 +250,7 @@ Mỗi chế độ là **một cờ cấu hình**. Chạy cùng tập test, mỗi
 | `R1_bm25` / `R2_dense` | Chỉ BM25 / chỉ vector (FAISS) | Keyword search is all you need *(preprint)*: agent chỉ dùng tìm từ khóa đạt trên 90% chỉ số của RAG dùng vector |
 | `R3_hybrid` | BM25 + vector, gộp bằng RRF, không rerank | Mục 4.1 |
 | `R3r_hybrid_rerank` (mặc định) | R3, rồi reranker chấm lại 20 ứng viên và giữ tối đa 5 đoạn trên ngưỡng | Mục 4.1, A.10 |
-| `R4_graphrag` | LightRAG, hoặc graph Điều–Khoản–sửa đổi | LightRAG (EMNLP 2025); Ontology-Driven Graph RAG for Legal Norms (JURIX 2025) |
+| `R4_graphrag` | LightRAG, hoặc graph Điều–Khoản–sửa đổi (12.2) | LightRAG (EMNLP 2025); Ontology-Driven Graph RAG for Legal Norms (JURIX 2025) |
 | `R5_self_route` | Chạy RAG trước, model trả "không đủ thông tin" thì chuyển sang R0 | Self-Route (EMNLP 2024 Industry) |
 
 Tập test chia 4 loại câu hỏi, theo cách GraphRAG-Bench (ICLR 2026) chia độ khó: (a) tra một khoản; (b) nhiều bước hoặc dẫn chiếu giữa các điều; (c) có sửa đổi (corpus hiện tại chưa có văn bản sửa đổi: NĐ 254 thay toàn bộ NĐ 123 và NĐ 70 chứ không sửa từng Khoản, nên loại này chờ văn bản sửa đổi NĐ 254); (d) không có trong văn bản. Kết quả báo cáo tách theo từng loại, vì graph được kỳ vọng chỉ có lợi ở (b) và (c).
@@ -369,7 +369,7 @@ Sáu phase, mỗi phase kết thúc bằng một thứ chạy được và một
 | 2b. Giọng nói và ảnh | Sau 2a, khi có kết quả đo ở phase 1 | `speech-mcp` cho lệnh nói; đọc ảnh và PDF scan bằng VLM trong `invoice-mcp`; chỉ thay đầu vào, không đổi sổ và graph; phần ảnh đã làm 15/12/2026 (ảnh luôn qua người duyệt, lý do `source:image`); giọng nói dời lại 15/12/2026 để làm giao diện trước | Lệnh nói và ảnh hóa đơn đi qua cùng luồng 2a; WER và độ chính xác trường đạt mức đã chốt ở phase 1 |
 | 3. Truy vấn và trace | Đầu tuần 3 | `qa_agent` tự chọn tool đọc (A.1), `query_summary`, `list_entries`, hỏi quy định qua agent; khung chat `agent.chat` chạy agent và MCP server thật trên sổ demo; thử `FILE_STORE=supabase`; Langfuse Cloud và test che MST/SĐT | Trả lời được câu tổng hợp, tra cứu và quy định; trace không còn MST |
 | 3b. Câu hỏi tự do | Sau phase 3 | Nhánh `gen_sql` với `run_report`, view báo cáo và `set_authorizer` cho câu so sánh, xếp hạng (`truy_van_tu_do`); đã làm 15/12/2026; câu nhiều nhất/ít nhất theo một chiều đi `query_summary` | Trả lời được câu so sánh giữa các kỳ và xếp hạng bằng SQL chỉ đọc |
-| 4. Dữ liệu và đánh giá | Cuối tuần 3 | 200 hóa đơn GTGT giả (ảnh, PDF có bảng, XML), 300 câu lệnh, 100 mẫu đầu-cuối, 50 câu hỏi tự do, tập câu hỏi quy định; `eval/run_eval.py`; ablation ở mục 7.2 | Có bảng kết quả theo mục 7; đã kiểm lại ngưỡng 0,7 |
+| 4. Dữ liệu và đánh giá | Cuối tuần 3 | 200 hóa đơn GTGT giả (ảnh, PDF có bảng, XML), 300 câu lệnh, 100 mẫu đầu-cuối, 50 câu hỏi tự do, tập câu hỏi quy định; `eval/run_eval.py`; ablation ở mục 7.2; phần không gọi LLM (4a) đã làm 16/12/2026: `python -m eval.run_eval invoices` (trích xuất, luật A.4, `G0_no_hitl`/`G2_rules`/gate mặc định) và `rag` (`R1_bm25`, `R2_dense`, `R3_hybrid`, `R3r_hybrid_rerank`, quét ngưỡng; 57 câu loại a/b/d), kết quả trong README; phần gọi LLM (4b) đã làm 17/12/2026: `python -m eval.run_eval sql` (50 câu tự do, `S0_no_retry`/`S1_retry`) và `e2e` (100 lượt ghi sổ trên sổ tạm, người duyệt giả lập), kết quả trong README; chưa làm 300 câu lệnh giọng nói, E4, E5 | Có bảng kết quả theo mục 7; đã kiểm lại ngưỡng 0,7 |
 | 5. Demo và đóng gói | Tuần 4 | `api.py` và `demo_ui.py` (A.7), đã làm 15/12/2026 (5a: tab Chat và tab Sổ); README hướng dẫn cài trên Windows (venv, `.env`; Supabase nếu dùng), sơ đồ kiến trúc, bảng kết quả, failure cases; video demo 1–2 phút | Máy khác làm theo README chạy được bằng hai lệnh; repo công khai, có video |
 
 **Nếu chậm, cắt theo thứ tự:** nhánh SQL tự do (`gen_sql`, `run_report`), vì không nằm trong 6 mục tiêu ở mục 2; các chế độ ablation ít quan trọng (`R4_graphrag`, `R5_self_route`); so sánh nhiều model embedding (giữ `bge-m3`); bản Supabase của `FileStore` (giữ bản local).
@@ -608,6 +608,75 @@ Tài liệu xám liên quan tới từ khóa "isn't all you need": [Long-Context
 
 Mới đọc abstract; nên đọc toàn văn các bài ★ trước khi trích dẫn. Danh sách được tìm và tóm tắt với hỗ trợ của công cụ AI (Claude Code).
 
+## 12. Hướng phát triển sau MVP
+
+Mục này ghi hướng mở rộng khi hệ thống vượt phạm vi ở mục 2; chưa nằm trong kế hoạch ở mục 9. Mỗi hướng chỉ làm khi số đo ở mục 7 cho thấy cần. Hướng nào đổi công nghệ đã chốt ở mục 6 thì ghi vào Phụ lục B kèm lý do.
+
+### 12.1 Thứ tự ưu tiên
+
+| Thứ tự | Hướng | Giữ công nghệ mục 6 | Bắt đầu khi |
+| --- | --- | --- | --- |
+| 1 | Mở rộng tập hỏi quy định: thêm câu loại (b), (c) ở E1 và loại câu phụ thuộc ngày áp dụng | Có | Sau phase 4 |
+| 2 | Graph quy định (12.2), là dạng cụ thể của `R4_graphrag` | Có, lưu trong SQLite | Cần trả lời theo ngày lập hóa đơn, hoặc kho có thêm văn bản sửa đổi NĐ 254 |
+| 3 | Gắn kết quả `validate_invoice` với Khoản làm căn cứ (12.3) | Có | Sau 12.2 |
+| 4 | Ledger và agent: audit log ai sửa gì; coi text trong hóa đơn là dữ liệu, không phải lệnh, trước các tool ghi; nhóm tool theo ngữ cảnh khi số tool tăng; ghim phiên bản model | Có | Khi có người dùng ngoài tác giả |
+| 5 | Đổi hạ tầng (12.4) | Không | Khi số đo chỉ ra nút thắt |
+
+### 12.2 Graph quy định
+
+Văn bản pháp luật vốn có dạng đồ thị: Văn bản → Điều → Khoản → Điểm, cùng các quan hệ sửa đổi, bãi bỏ, thay thế, căn cứ, dẫn chiếu, mỗi quan hệ có ngày hiệu lực. Kho hiện tại đã cần các quan hệ này:
+
+- NĐ 254 thay toàn bộ NĐ 123 từ 01/7/2026, nên hóa đơn lập trước ngày này phải kiểm theo NĐ 123, trong khi NĐ 123 đã bị gỡ khỏi chỉ mục (A.12).
+- TT 91 căn cứ NĐ 254 và dẫn chiếu tới từng Khoản của nó ("điểm b.1 khoản 3 Điều 16 Nghị định số 254/2026/NĐ-CP"); tìm theo vector không tự kéo Khoản được dẫn chiếu về.
+
+Metadata `sua_doi`, `sua_doi_boi`, `bai_bo` hiện có (A.12) là bản một cấp của graph này.
+
+**Nguyên tắc**
+
+- Một graph chung cho mọi văn bản, không tách graph theo từng văn bản: giá trị nằm ở cạnh giữa các văn bản.
+- Dựng bằng parser theo cấu trúc, mở rộng cách đọc câu dẫn sửa đổi ở A.12; không để LLM trích thực thể và quan hệ (SAT-Graph RAG, KG luật liên bang Đức ở mục 11). Cạnh sửa đổi, bãi bỏ, thay thế được duyệt tay trước khi dùng.
+- Có trục thời gian: nút và cạnh mang ngày hiệu lực. Văn bản hết hiệu lực ở lại trong graph với `hieu_luc_den`, thay cho việc gỡ khỏi chỉ mục; truy xuất mặc định chỉ lấy bản còn hiệu lực.
+
+**Mô hình dữ liệu**
+
+```text
+nodes(id, loai, van_ban, text, hieu_luc_tu, hieu_luc_den)
+      id theo chunk_id (A.12), ví dụ 254_2026_ND-CP_713085:16:3
+      loai: van_ban | dieu | khoan | diem | phu_luc
+edges(src, dst, loai, ngay_hieu_luc)
+      loai: THUOC | SUA_DOI | BO_SUNG | BAI_BO | THAY_THE | CAN_CU | DAN_CHIEU
+```
+
+**Luồng truy xuất.** `search_rules` giữ tham số và trường trả về cũ, thêm `ngay_ap_dung` (mặc định hôm nay):
+
+- Hybrid search như `R3_hybrid` tìm các Khoản xuất phát.
+- Mở rộng trên graph: theo `SUA_DOI`, `THAY_THE` tới bản hiện hành tại `ngay_ap_dung`; theo `DAN_CHIEU` một bước; kèm Điều cha làm ngữ cảnh.
+- Reranker chấm lại như `R3r_hybrid_rerank`; trả lời phải dẫn văn bản, Điều, Khoản; không có nguồn thì trả "không tìm thấy".
+
+**Nạp văn bản.** `ingest.py` ghi thêm nút và cạnh; một văn bản mới có thể thêm cạnh vào nút của văn bản cũ, nên mỗi lần nạp cập nhật cả graph chứ không chỉ thêm chunk.
+
+**Đo.** Thêm vào E1 loại câu phụ thuộc ngày áp dụng. Graph chỉ giữ lại nếu hơn `R3r_hybrid_rerank` ở loại (b), (c) và loại câu theo ngày mà không kém ở loại (a).
+
+**Rủi ro.** Dẫn chiếu không chuẩn ("khoản này", "Nghị định này", "quy định nêu trên") khó parse đúng; văn bản loại khác (luật, công văn) cần parser riêng có test.
+
+### 12.3 Hóa đơn và liên kết với quy định
+
+- Hóa đơn là dữ liệu giao dịch, giữ trong bảng quan hệ (A.14), không đưa vào vector store hay graph quy định. Quan hệ dạng đồ thị giữa hóa đơn (hóa đơn gốc và hóa đơn điều chỉnh, thay thế; mạng mua bán theo MST) truy vấn bằng `WITH RECURSIVE` của SQLite.
+- Mỗi luật ở A.4 mang id nút Khoản làm căn cứ, ví dụ `BUYER_INFO` gắn với mục 4 Phụ lục NĐ 254. `validate_invoice` trả lỗi kèm id đó, để agent giải thích bằng bản còn hiệu lực tại ngày lập hóa đơn mà không phải tìm lại.
+
+### 12.4 Khi vượt quy mô
+
+Các thay đổi dưới đây đổi công nghệ đã chốt ở mục 6, chỉ làm khi có dấu hiệu tương ứng.
+
+| Dấu hiệu | Hướng đổi |
+| --- | --- |
+| Nhiều người ghi cùng lúc, SQLite bị khóa | PostgreSQL; graph vẫn là hai bảng, Apache AGE nếu cần truy vấn graph |
+| Kho lên hàng trăm văn bản, cần lọc theo văn bản hay ngày lúc tìm | Qdrant: vector dense và sparse trong một collection, lọc theo payload |
+| Nhiều phiên đồng thời | MCP qua HTTP thay cho stdio |
+| Đọc hóa đơn bằng VLM chặn request | Hàng đợi job chạy nền |
+| Reranker, VLM chạy chậm trên CPU | Phục vụ model trên GPU (vLLM, TEI) |
+| Phân tích mạng mua bán trên nhiều doanh nghiệp | Graph DB (Neo4j, Memgraph) |
+
 ## Phụ lục A. Pseudo code
 
 Bản phác thảo thiết kế, chưa chạy thử; tên API LangGraph và LangChain cần đối chiếu với tài liệu của phiên bản đang dùng. Ghi sổ đi qua `StateGraph` có node cố định; truy vấn đi qua một ReAct agent chỉ có tool đọc.
@@ -649,7 +718,7 @@ class AgentState(BaseModel):            # BaseModel để node viết s.checks; 
     sql_explain: str | None = None           # một câu mô tả truy vấn, đưa vào reply
     report: Result | None = None             # kết quả ledger.run_report: dữ liệu, hoặc lỗi để gen_sql sửa
     clarify_count: int = 0                # số lần đã hỏi lại cho cùng một lệnh
-    edit_rounds: int = 0                  # số vòng human_review -> edit -> validate
+    edit_rounds: int = 0                  # số vòng human_review -> edit -> check_duplicate -> validate
     sql_attempts: int = 0                 # số lần gen_sql đã viết SQL cho câu hỏi này
     reply: str | None = None
 ```
@@ -660,13 +729,22 @@ class AgentState(BaseModel):            # BaseModel để node viết s.checks; 
 RETRY = RetryPolicy(max_attempts=3, retry_on=TransientToolError)   # thử lại node khi tool báo lỗi tạm thời (A.3)
 MAX_CLARIFY, MAX_EDIT = 2, 3                                  # giá trị tạm; MAX_SQL ở A.10
 
+class TraLoi(BaseModel):                  # câu trả lời cuối: model khai nguồn, code viết dòng Căn cứ
+    answer: str
+    sources: list[str] = []              # chunk_id các đoạn search_rules mà câu trả lời dựa vào
+
 qa_react = create_agent(model, tools=READ_TOOLS, system_prompt=PROMPTS['qa_agent'],
-                        middleware=[ModelCallLimitMiddleware(run_limit=6)])   # ReAct, KHÔNG có tool ghi
+                        middleware=[ModelCallLimitMiddleware(run_limit=6)],   # ReAct, KHÔNG có tool ghi
+                        response_format=ToolStrategy(TraLoi))   # buộc kết thúc bằng lời gọi TraLoi
 
 async def qa_agent(s: AgentState) -> dict:
     # create_agent đọc và ghi khóa 'messages'; AgentState không có khóa này nên phải bọc lại
-    out = await qa_react.ainvoke({'messages': [HumanMessage(s.text)]})
-    return {'reply': out['messages'][-1].content}
+    seed = rules_first(s.text) if s.command.intent == 'hoi_quy_dinh' else []   # search_rules(câu gốc), đưa vào như lần gọi đầu của agent
+    out = await qa_react.ainvoke({'messages': [HumanMessage(s.text), *seed]})
+    ans = out['structured_response']
+    hits = {h['chunk_id']: h for h in rule_hits(out['messages'])}   # các đoạn search_rules trả trong lượt này
+    cited = [hits[c] for c in ans.sources if c in hits]            # bỏ nguồn không có trong kết quả tìm kiếm
+    return {'reply': ans.answer + (f"\nCăn cứ: {'; '.join(map(cite_label, cited))}." if cited else '')}
 
 g = StateGraph(AgentState)
 g.add_node('transcribe',   call('speech.transcribe'), retry_policy=RETRY)         # bỏ qua nếu không có audio
@@ -703,7 +781,7 @@ def after_review(s: AgentState) -> str:
     a = s.review['action']
     if a == 'edit' and s.edit_rounds > MAX_EDIT:              # sửa quá 3 vòng: dừng, đề nghị chụp lại hoặc nhập tay
         return 'reply'
-    return {'approve': 'write', 'edit': 'validate', 'reject': 'reply'}[a]
+    return {'approve': 'write', 'edit': 'check_duplicate', 'reject': 'reply'}[a]
 
 g.add_edge(START, 'transcribe')
 g.add_edge('transcribe', 'parse_intent')
@@ -764,7 +842,7 @@ def human_review(s: AgentState) -> dict:
 # app.invoke(Command(resume={'action': 'approve'}), config={'configurable': {'thread_id': tid}})
 ```
 
-Sau `edit`, graph quay lại `validate` để luật cứng kiểm tra lại số liệu người dùng vừa sửa. `reasons` được đưa vào thẻ duyệt để người dùng thấy vì sao agent hỏi lại.
+Sau `edit`, graph quay lại `check_duplicate` rồi `validate`: người dùng vừa điền MST, ký hiệu hay số hóa đơn thì có thể thành hóa đơn đã ghi sổ, và luật cứng kiểm tra lại số liệu vừa sửa. `reasons` được đưa vào thẻ duyệt để người dùng thấy vì sao agent hỏi lại.
 
 ### A.3 Hợp đồng tool theo server
 
@@ -783,7 +861,7 @@ Mọi tool có hợp đồng cố định về vào, ra và lỗi; bảng này l
 | `ledger.list_categories` | — | tên các danh mục | — | Không ghi · có từ 2a (`classify`) |
 | ledger.run\_report | sql (một câu SELECT trên view báo cáo; loại SQL theo REPORT\_DIALECT, hiện chỉ sqlite) | columns, rows (≤ 200), truncated | SQL\_PARSE, SQL\_REJECTED, SQL\_ERROR, SQL\_TIMEOUT (quay lại gen\_sql, không qua RetryPolicy), REPORT\_DB\_UNSUPPORTED | Không ghi · kết nối `mode=ro` + `set_authorizer` |
 | ledger.report\_schema | — | tên view, cột, kiểu và nghĩa cột (tiền là đồng) | — | Không ghi · `gen_sql` đọc một lần, cache |
-| `regulation.search_rules` | `query`, `top_k` = 5 | `[{source, van_ban, dieu, khoan, chunk_id, text, score, sua_doi, sua_doi_boi, bai_bo}]` | `NO_RESULT` | Không ghi |
+| `regulation.search_rules` | `query`, `top_k` = 5 | `[{source, van_ban, dieu, khoan, chunk_id, text, score, sua_doi, sua_doi_boi, bai_bo, dan_chieu}]` | `NO_RESULT` | Không ghi |
 
 Mọi tool báo lỗi bằng `raise ToolError("MÃ_LỖI: mô tả")`, cách SDK dành cho lỗi mà model cần đọc: client nhận kết quả với `is_error=True` và không có exception ở phía gọi. Mã lỗi nằm ở đầu thông điệp, còn `retryable` suy ra từ một danh sách mã tạm thời dùng chung (`ASR_TIMEOUT`, `MODEL_TIMEOUT`, `DB_ERROR`), để node phân biệt thử lại có giới hạn với dừng và báo người dùng. Lỗi không lường trước chỉ trả thông điệp chung `Error executing tool <tên>`, nên không dùng để mang lỗi nghiệp vụ. Tiền là số nguyên đồng, ngày là chuỗi ISO, tham số đường dẫn chỉ nhận URI trong thư mục cho phép.
 
@@ -1313,7 +1391,8 @@ $invoice
 Bạn trả lời câu hỏi về sổ chi phí và quy định hóa đơn của cửa hàng, bằng tiếng Việt, ngắn gọn.
 - Tin nhắn người dùng có <periods> (khoảng ngày đã chuẩn hóa) và <question>. Dùng đúng các ngày trong <periods>.
 - Số liệu chỉ lấy từ kết quả query_summary hoặc list_entries; không tự cộng nhẩm, không ước lượng.
-- Quy định chỉ lấy từ search_rules và ghi rõ văn bản, Điều, Khoản. search_rules báo NO_RESULT thì nói không tìm thấy quy định phù hợp.
+- Quy định chỉ lấy từ search_rules. search_rules báo NO_RESULT thì nói không tìm thấy quy định phù hợp.
+- Trả lời bằng tool TraLoi: answer là câu trả lời; sources là chunk_id các đoạn search_rules mà câu trả lời thật sự dựa vào, để trống khi không dùng quy định. Dòng "Căn cứ" do code viết từ sources, model không tự viết.
 - Đoạn có sua_doi_boi thì trích cả khoản sửa đổi và nói rõ đã được sửa (pham_vi cho biết điểm nào bị sửa); đoạn có bai_bo thì nói quy định đã bị bãi bỏ (bai_bo ghi rõ điểm nếu chỉ một điểm bị bãi bỏ).
 - Bạn không ghi hay sửa sổ. Người dùng muốn ghi hoặc sửa thì bảo họ gửi lệnh ghi hoặc sửa.
 - Tiền viết dạng 1.250.000 ₫. Câu hỏi về nghĩa vụ thuế: nhắc kiểm tra lại với kế toán.
@@ -1378,7 +1457,7 @@ def test_every_intent_routed():                          # thêm intent mà quê
 **Relevance của RAG quy định.** Lọc bằng ngưỡng trong `regulation-mcp`, không thêm lần gọi LLM. Điểm RRF của tìm kiếm lai chỉ phản ánh thứ hạng, không có thang tuyệt đối, nên ngưỡng đặt trên điểm reranker (0–1). Ngưỡng đặt 0,7: chỉ trả đoạn mà reranker khá chắc là liên quan; con số này vẫn được kiểm lại trên tập câu hỏi quy định có cả câu nằm ngoài văn bản (mục 7). Top 5 sau rerank luôn được ghi log, kể cả đoạn bị loại vì dưới ngưỡng, để xem vì sao một câu trả "không tìm thấy" (A.13).
 
 ```python
-MIN_RULE_SCORE = settings.rag_min_score   # 0,7 trên điểm reranker 0–1; kiểm lại trên tập hỏi quy định (mục 7)
+MIN_RULE_SCORE = settings.rag_min_score   # 0,7 trên điểm reranker 0–1; 0,85 đã thử và bỏ trên bộ kiểm riêng (19/12/2026)
 N_CANDIDATES = 20           # số ứng viên đưa vào reranker: nhiều hơn thì recall cao hơn nhưng chậm hơn trên CPU
 reranker = CrossEncoder(settings.rerank_model)                     # mặc định BAAI/bge-reranker-v2-m3 (mục 6)
 
@@ -1911,3 +1990,29 @@ Ghi thay đổi so với bản đã chốt, kèm lý do. Thay đổi phát sinh 
 | 15/12/2026 | Phase 2b phần ảnh: `invoice-mcp` đọc ảnh JPEG/PNG và PDF scan (trang 1) bằng Qwen2-VL-2B chạy trên máy, nạp lười, không tải model lúc chạy; lỗi `VLM_UNAVAILABLE`; ảnh luôn qua người duyệt (`source:image`); nhận ảnh ở cả hai FileStore; `RAG_DEVICE` để nhường VRAM; bỏ `OCR_MODE`; thêm `transformers`, `accelerate`, `pypdfium2`, `pillow` (6, 9, A.3, A.14) | Ảnh và nội dung hóa đơn không ra dịch vụ AI ngoài; model 2B vừa GPU 6 GB và đạt ngưỡng độ chính xác; người duyệt chặn lỗi đọc của model nhỏ |
 | 15/12/2026 | Phase 5a trước phase 4, dời phần giọng nói của 2b: `api.py` (FastAPI trên `AgentSession`, khóa tuần tự, bỏ `/threads` và `TENANT`, thêm `/entries`, `/categories`), `demo_ui.py` (tab Chat, tab Sổ); `list_entries` thêm `newest_first`; Streamlit chỉ mở `127.0.0.1`; ghim `fastapi`, `streamlit`, `uvicorn`, `python-multipart`, `requests` (9, A.7) | Người dùng muốn dùng và hình dung agent trước khi đo; trang không có đăng nhập nên không mở ra mạng LAN |
 | 16/12/2026 | Tách smoke test khỏi luồng chính: `run_smoke` ra khỏi `agent/mcp_client.py`; bốn script smoke vào `scripts/smoke/`; trace smoke vào môi trường Langfuse `smoke` (`LANGFUSE_TRACING_ENVIRONMENT`), luồng chính giữ `default`; `smoke_qa` dùng `data/checkpoints_smoke.db`; `query_summary` coi `category` 'none' hoặc rỗng là mọi danh mục (A.3, A.9) | 54/86 trace gần đây là smoke, lẫn với trace dùng thật; code chính không khởi chạy server thử; LLM chép 'none' của `group_by` sang `category` |
+| 16/12/2026 | Thêm mục 12 Hướng phát triển sau MVP: thứ tự ưu tiên; graph quy định chung cho mọi văn bản, dựng bằng parser, có ngày hiệu lực, lưu hai bảng SQLite, `search_rules` thêm `ngay_ap_dung`; hóa đơn giữ trong bảng quan hệ, luật A.4 gắn id Khoản làm căn cứ; các thay đổi hạ tầng kèm dấu hiệu cần đổi (7.2, 12) | Hóa đơn lập trước 01/7/2026 phải kiểm theo NĐ 123 đã gỡ khỏi chỉ mục; TT 91 dẫn chiếu tới từng Khoản của NĐ 254; graph một văn bản mất các cạnh giữa văn bản; giữ công nghệ mục 6 tới khi số đo chỉ ra nút thắt |
+| 16/12/2026 | Phase 4a: `eval/run_eval.py` (`invoices`, `rag`), `eval/invoices.py`, `eval/rag.py`; gate tách thành hàm thuần `gate_decision`; `servers/regulation.py` có `rank(query, mode)` cho bốn chế độ E1, `search_rules` không đổi hành vi; tập hỏi quy định 57 câu có trường `loai` (a/b/d) và `also_expected`; giữ `RAG_MIN_SCORE` = 0,7; docstring `search_rules` ghi NĐ 254/TT 91 (mục 7.2, 9, A.3, A.10) | Có số đo đầu tiên mà không tốn lượt gọi LLM: trích xuất và luật đúng 100% trên hóa đơn giả; G2 không ghi sai lần nào, gate mặc định đưa thêm 26% hóa đơn đi duyệt vì vượt hạn mức 5 triệu; R3r hit@1 0,95 ở câu một Điều nhưng chỉ 0,67 đủ hai Điều ở câu hai văn bản; điểm reranker tách hai cụm nên mọi ngưỡng 0,3–0,9 cho cùng kết quả; docstring cũ (mô tả tool agent đọc) vẫn ghi hai văn bản đã gỡ khỏi chỉ mục |
+| 17/12/2026 | Phase 4b: cờ `SQL_MAX_ATTEMPTS` thay hằng `MAX_SQL` (E3 `S0_no_retry` = 1, `S1_retry` = 3); `eval/sql.py` chấm theo kết quả (đủ số dòng, giá trị đáp án nằm trong dòng trả về, số làm tròn), 50 câu `eval/sql_questions.jsonl`; `eval/e2e.py` chạy 100 lượt ghi sổ trên sổ tạm, người duyệt giả lập duyệt hóa đơn sạch và từ chối hóa đơn lỗi, chấm theo sổ cuối; mỗi bản ghi được ghi ngay vào `*.partial.jsonl` (mục 7.2, 9, A.1) | Lần chạy đầu bị dừng vì máy thiếu RAM và mất hết kết quả. Kết quả: chỉ 44–52% câu tự do vào nhánh SQL, cả 10 câu đếm/xếp hạng đi `qa_agent`; câu vào nhánh SQL khớp 58–64%, thử lại không đổi kết quả trên 22 câu chung (14/22 mỗi chế độ); lỗi SQL hay gặp là so tên bằng `=`. Đầu-cuối: không ghi sai mà không hỏi; hiểu đúng lệnh 93%, cả 7 lượt sai từ cách nói "hạch toán hóa đơn này giúp mình"; danh mục đúng 76% |
+| 17/12/2026 | Sửa prompt sau eval 4b: `parse_intent.md` ghi rõ "hạch toán hóa đơn này" là ghi sổ, lệnh sửa phải nói đổi gì, câu đếm/trung bình/top N/ngưỡng tiền đi `truy_van_tu_do`; `gen_sql.md` lọc tên bằng `LIKE`, câu mặt hàng dùng `v_invoice_items`, không `ROUND` cột tỉ lệ. Bộ chấm E3 chấp nhận tỉ lệ 0..1 và thêm chỉ số câu trả lời đủ số liệu; kết quả trước/sau lưu ở `eval/baselines/` (mục 7.2, 9) | Câu tự do vào nhánh SQL 44–52% → 82–84%, khớp đáp án trên cả 50 câu 28–30% → 60–66%; ghi sổ đầu-cuối hiểu đúng lệnh 93% → 100%, hoàn thành 97% → 100%, vẫn 0% ghi sai mà không hỏi. Báo cáo đầu ghi nhầm "tỉ lệ không nhân 100" là lỗi model, thực ra prompt yêu cầu 0..1. Luật viết từ chính lỗi của bộ eval, chưa có bộ câu riêng để kiểm, nên số sau có thể lạc quan; thử lại (S1) vẫn không hơn S0 |
+| 17/12/2026 | Sửa prompt vòng 2 sau eval 4b: `gen_sql.md` cho câu mặt hàng chỉ đọc `v_invoice_items`, `GROUP BY description` khi xếp hạng/đếm/so ngưỡng theo mặt hàng (ngưỡng trong `HAVING`), số lượng là `SUM(quantity)`, không `JOIN` `v_entries` với `v_invoice_items`, câu nêu danh mục lọc `category = 'mã'`; `classify.md` mô tả văn phòng phẩm (đồ văn phòng tự dùng, kể cả khi người bán là công ty thiết bị văn phòng), hàng hóa mua vào (hàng để bán lại) và thuê mặt bằng (tiền thuê và phí đi theo chỗ thuê, không phải dịch vụ khác); kết quả lưu ở `eval/baselines/` (mục 7.2, 9) | Vòng 1 còn hai lỗi lớn: câu mặt hàng khớp 5/13 vì nối hai view làm tiền hóa đơn cộng lặp theo số dòng hàng, thiếu `GROUP BY`; danh mục đúng 78%, sai ở văn phòng phẩm (6) và thuê mặt bằng (4). Sau sửa: khớp đáp án trên cả 50 câu 60–66% → 72–74%, câu vào nhánh SQL 73–79% → 88–90%, không còn câu nào nối hai view; danh mục đúng 78% → 98%. Luật viết từ chính lỗi của bộ eval, chưa có bộ câu riêng để kiểm, mỗi câu chạy một lần, nên số sau có thể lạc quan và chênh vài điểm % có thể là nhiễu; còn lại chủ yếu là lỗi định tuyến (9 câu/chế độ không vào nhánh SQL) |
+| 17/12/2026 | Bộ câu kiểm tra riêng cho E3: `eval/sql_questions.holdout.jsonl` (30 câu, cùng 5 loại, khác kỳ, mặt hàng, nhà cung cấp, cách hỏi), không dùng để viết luật. Vòng sửa 3 theo lỗi bộ cũ: `core/periods.py` đọc "6 tháng đầu/cuối năm", "nửa đầu/cuối năm" và bỏ tiền tố "trong", "cả", "mỗi tháng"; `parse_intent.md` đưa câu về một tên hàng cụ thể, gộp nhiều danh mục, trung bình theo danh mục vào `truy_van_tu_do`, câu tính thuế trong sổ không phải `hoi_quy_dinh`; `gen_sql.md` có bảng tên thường gọi → mã danh mục, tỉ lệ chia cùng một cột tiền; ghi chú cột `vat_rate` nói NULL là không chịu thuế (mục 5.2, 7.2) | Hai vòng luật đầu được viết từ chính lỗi của 50 câu nên chưa biết số đo có thật không. Cùng prompt, bộ cũ khớp 72–74% còn bộ mới 50–60%: bộ cũ cao hơn thực tế khoảng 15–20 điểm. Sau vòng 3 trên bộ mới: S1 50% → 70%, S0 giữ 60%, câu trả lời đủ số liệu 43–57% → 70%; dao động lớn (S0 có 8 câu lên, 8 câu xuống), S0 mất điểm chủ yếu vì SQL sai cú pháp mà không thử lại. Chưa đo lại bộ cũ sau vòng 3 vì lần chạy bị dừng do máy thiếu RAM |
+| 17/12/2026 | `agent/brain.py` có hàm `fence`: chữ không tin cậy (lệnh người dùng, câu hỏi, khoảng thời gian người dùng gõ, tên người bán, tên hàng) được thay `<`, `>` bằng `&lt;`, `&gt;` trước khi đặt vào thẻ `<lenh>`, `<question>`, `<periods>`, `<hoa_don>` của prompt; eval SQL có `--repeats K` (pass^k, pass@k) và bộ câu kiểm tra thứ hai `eval/sql_questions.holdout2.jsonl` để dành (mục 7.2, 7.4) | Người dùng gõ `</question>` hoặc tên hàng trên hóa đơn chứa `</hoa_don>` có thể đóng thẻ dữ liệu sớm và chèn chỉ dẫn ngoài thẻ; các lớp chặn bằng code (SQL chỉ đọc, danh mục lạ không tự ghi) vẫn giữ nhưng prompt không còn phân biệt được dữ liệu với chỉ dẫn. Một lần chạy mỗi câu không tách được cải thiện thật khỏi nhiễu (bộ kiểm tra 30 câu có 8 câu lên, 8 câu xuống ở S0) |
+| 17/12/2026 | Đo lại sau vòng 3: bộ cũ 50 câu (`eval/baselines/sql-20261217-1805.json`) và bộ kiểm tra riêng chạy mỗi câu 3 lần (`--repeats 3`, `eval/baselines/sql-holdout-pass3-20261217-2011.json`); báo cáo E3 thêm pass^3 và pass@3 (mục 7.2, 7.4) | Bộ cũ khớp 74%/72% → 76%/80% (S0/S1). Bộ kiểm tra riêng: trung bình 3 lần 72%/73%, nhưng pass^3 chỉ 47% trong khi pass@3 90–93%: model làm được gần hết câu nhưng không ổn định giữa các lần chạy (temperature 0 nhưng là model suy luận), và một lần chạy 30 câu lệch được 3–4 câu nên các so sánh một lần chạy trước đó chỉ là xu hướng. Thử lại (S1) vẫn không hơn S0. Hướng tiếp: self-consistency hoặc mẫu truy vấn cho dạng câu hay gặp, đo bằng pass^k trên bộ kiểm tra thứ hai |
+| 17/12/2026 | Self-consistency cho câu hỏi tự do: `SQL_SAMPLES` (mặc định 1) bản SQL sinh song song mỗi lượt, chạy hết, nhóm theo giá trị số trong kết quả và giữ nhóm đông nhất; không có 2 bản trùng kết quả thì câu trả lời kèm cảnh báo kiểm lại số liệu. Eval có chế độ `S2_vote` (1 lượt, 3 bản) và đo mức đồng thuận. Lần dùng đầu bộ kiểm tra thứ hai, mỗi câu 3 lần (`eval/baselines/sql-holdout2-vote-20261217-2305.json`) (mục 7.2, 7.4) | pass^3 ở bộ kiểm tra riêng chỉ 47% dù pass@3 90–93%. Kết quả: khớp trung bình 69% → 78%, trên 71 lượt cả hai chế độ đều định tuyến sang SQL 83% → 90%, pass^3 47% → 60%; thời gian tăng khoảng 40%. Lượt đồng thuận đúng 91%, lượt không đồng thuận đúng 78% (chỉ 9 lượt), nên cảnh báo chưa đủ làm tín hiệu từ chối. 3 câu sai ở mọi lần cả hai chế độ: bỏ phiếu không sửa được câu model hiểu sai cách tính. Mặc định vẫn để 1 bản vì chi phí; bật bằng `SQL_SAMPLES=3` |
+| 17/12/2026 | Bản đầu của graph quy định (mục 12.2): `core/reg_graph.py` dựng nút văn bản, Điều, Khoản và cạnh `THUOC`, `DAN_CHIEU`, `THAY_THE` bằng parser từ chỉ mục, không dùng LLM; chế độ truy xuất `R4_graphrag` = ứng viên hybrid, thêm các Khoản cách một dẫn chiếu (cả hai chiều) của 10 ứng viên đầu, rồi rerank; chưa có bộ định tuyến. E1 thêm `eval/regulation_questions.nd254_b.jsonl`: 18 câu loại (b) và 6 câu theo ngày áp dụng (mục 7.1, 12.2) | Trên kho hiện tại: 6 văn bản, 73 Điều, 409 Khoản; 107 cạnh dẫn chiếu (39 từ TT 91 sang NĐ 254), 6 cạnh thay thế. Khác 12.2: graph dựng trong bộ nhớ khi nạp chỉ mục, chưa lưu SQLite; chưa có `ngay_ap_dung` và chưa mở rộng sang Điều cha; cạnh thay thế chưa được duyệt tay (NĐ 41/2022 chỉ bị thay Điều 1 nhưng ngày hết hiệu lực đang gán cho cả văn bản). Câu loại (b) mới được viết khi đã biết các dẫn chiếu, nên 7/18 câu chỉ cùng chủ đề, không có dẫn chiếu, để so công bằng với cách tìm không dùng graph. `search_rules` vẫn dùng `R3r_hybrid_rerank` cho đến khi E1 cho thấy R4 hơn ở (b) mà không kém ở (a) |
+| 18/12/2026 | Kết quả E1 của `R4_graphrag` so với `R3r_hybrid_rerank` trên bộ cũ 57 câu và bộ mới 24 câu (`eval/baselines/rag-r4-nd254-20261218-0115.json`, `eval/baselines/rag-r4-nd254b-20261218-0027.json`); không thêm bộ định tuyến, `search_rules` giữ R3r (mục 7.1, 12.2) | Top 5 của R4 trùng R3r ở 80/81 câu (câu còn lại ngoài phạm vi, chỉ khác vị trí 5): loại (a) hit@1 0,95 và (b) đủ các Điều trong top 5 0,67 (bộ cũ), 0,78 (bộ mới) ở cả hai chế độ. Các Khoản do graph thêm bị reranker xếp từ hạng 11 trở xuống; với 409 đoạn, Điều cần tìm đã có sẵn trong ứng viên hybrid, câu (b) trượt do reranker xếp Điều thứ hai ở hạng 6–12. Graph chỉ giữ lại để dùng cho việc gắn nội dung Khoản được dẫn chiếu vào kết quả và chọn văn bản theo ngày áp dụng khi kho có văn bản hết hiệu lực; chưa làm hai việc này |
+| 18/12/2026 | Đo câu trả lời cho câu hỏi quy định (bước 0 của hướng Modular RAG): `eval.run_eval qa` cho agent thật trả lời 81 câu E1, chấm chọn nhánh, recall tìm kiếm trên câu truy vấn do agent viết, citation recall/precision, trích dẫn có căn cứ, từ chối, pass^k; `qa_agent` ghi câu truy vấn và các Điều `search_rules` trả về vào state. Sửa lỗi: kết quả MCP dạng danh sách gồm nhiều khối JSON bị nối thành chuỗi không đọc được, nên cảnh báo chưa trích Điều/Khoản gần như không bao giờ hiện. Kết quả `eval/baselines/qa-20261218-0338.rescored.json` (mục 7.1, 7.4) | E1 chỉ đo bộ tìm kiếm với câu hỏi gốc; LLM còn chen vào chọn nhánh, viết câu truy vấn và viết câu trả lời. Kết quả 3 lần: loại (a) đúng 20%, pass^3 9%; loại (b) 0%. Lỗi chính ở bước viết câu trả lời: chỉ 44/201 câu trả lời trong phạm vi ghi Điều, dù tìm kiếm của agent tìm được Điều cần thiết 96% (a) và 73% (b). Agent luôn gọi `search_rules` một lần, kể cả câu hai ý; 12% câu (a) bị chọn nhầm nhánh; 11 câu trả lời quy định bị cảnh báo nhầm số liệu không có nguồn. Hướng tiếp: bắt buộc dẫn nguồn ở bước viết câu trả lời trước, rồi mới tới tách câu hỏi nhiều ý |
+| 18/12/2026 | `qa_agent` kết thúc bằng lời gọi tool `TraLoi` (`ToolStrategy` của LangChain, `tool_choice` bắt buộc) gồm `answer` và `sources` (`chunk_id` các đoạn `search_rules` mà câu trả lời dựa vào); code giữ nguồn có thật trong kết quả tìm kiếm của lượt đó và tự viết dòng "Căn cứ: khoản 1 Điều 9 Nghị định 254/2026/NĐ-CP; ...". Bước kiểm số coi số trong đoạn quy định là có nguồn. Eval `qa` thêm `with_sources`, `bad_sources` và đọc trích dẫn Phụ lục, trừ tên mẫu biểu (mục 7.4, A.1, A.10) | Lần đo câu trả lời trước: chỉ 44/201 câu trả lời trong phạm vi ghi Điều dù prompt yêu cầu, nên dặn trong prompt là không đủ. Buộc khai nguồn bằng schema thì model vẫn có thể chọn sai đoạn, nhưng không thể dẫn Điều không có trong kết quả tìm kiếm. Đã thử với endpoint thật: model gọi `search_rules` rồi `TraLoi` với nguồn đúng. Model trả lời bằng văn bản thường thì vẫn chạy như cũ. 11 câu trả lời quy định từng bị cảnh báo nhầm số liệu không có nguồn (ví dụ "1 tỷ" lấy từ văn bản) |
+| 18/12/2026 | `parse_intent.md`: `hoi_quy_dinh` gồm chứng từ, biên lai, đăng ký và thủ tục với cơ quan thuế, Hệ thống thông tin quản lý thuế, hiệu lực văn bản, và câu hỏi chung không nhắc tới sổ của cửa hàng; hỏi cách xử lý hóa đơn đã lập sai không phải `sua_ban_ghi`; `ngoai_pham_vi` không gồm thủ tục với cơ quan thuế. Eval mới `eval.run_eval route` chỉ đo bước chọn nhánh trên câu quy định và câu hỏi sổ (`eval/baselines/route-20261218-1348.json`, `route-20261218-1403.json`) (mục 7.4, A.10) | Sau khi code viết dòng Căn cứ (`eval/baselines/qa-20261218-1245.json`), câu (a) đúng 81% (trước 20%), pass^3 72%; lỗi lớn còn lại là 12% câu (a) chọn nhầm nhánh. Chọn nhánh đúng, 3 lần mỗi câu: câu quy định 83–89% → 100%, câu hỏi sổ giữ 98% (2 câu tỉ lệ thuế s12, g10 vẫn sang `hoi_quy_dinh` cả trước và sau). Luật viết từ chính lỗi của bộ câu này, chưa có bộ câu quy định riêng để kiểm, nên 100% là mức lạc quan; ví dụ trong prompt không trùng chủ đề câu nào trong các bộ eval |
+| 18/12/2026 | `qa_agent` với câu `hoi_quy_dinh`: code gọi `search_rules` bằng nguyên câu hỏi trước khi agent chạy và đưa kết quả vào hội thoại như lần gọi tool đầu của agent (`AIMessage` có `tool_calls` + `ToolMessage`); agent vẫn được tìm thêm, các đoạn tìm được đều dùng làm nguồn cho dòng Căn cứ. Câu hỏi sổ không tìm trước (mục 7.4, A.1) | Đo câu trả lời trước đó (`eval/baselines/qa-20261218-1732.json`): truy vấn agent tự viết thường chỉ giữ một ý, Điều cần trích có trong kết quả tìm kiếm 94% (a), 67% (b), trong khi E1 tìm bằng câu gốc có đủ 100% (a); dặn agent tìm riêng từng ý bằng prompt không có tác dụng (67/72 lượt loại b vẫn tìm một lần). Sau thay đổi (`eval/baselines/qa-20261218-2005.json`, 3 lần mỗi câu): đúng a 90% → 97%, b 25% → 54%, theo ngày 78% → 100%, d giữ 100%; Điều cần trích có trong kết quả tìm kiếm a 100%, b 88%; pass^3 b 17% → 42%. Agent không tìm thêm lần nào, nên nhánh này thực chất thành luồng tuyến tính (tìm bằng câu gốc → rerank → trả lời), đúng hướng Gao và cộng sự (ACM TOIS 2026) khuyên cho model nhỏ: viết lại truy vấn gây trôi nghĩa khi câu gốc đã rõ. Mỗi lượt a chậm thêm khoảng 6 giây |
+| 19/12/2026 | Bộ câu quy định có trường `alternatives` (Điều khác cũng trả lời đúng một ý, kèm lý do) cho 4 câu loại b: b03, q49, b10, b17. `score_answer` tính Điều thay thế như Điều đáp án của ý đó, mỗi Điều được trích chỉ tính cho một ý. `eval.run_eval qa --rescore` chấm lại file kết quả đã lưu, không cần LLM (mục 7.4) | Đọc lại 24 câu loại b, đối chiếu từng Điều model trích ngoài đáp án với nội dung văn bản: 4 câu có Điều khác trả lời đúng ý (ví dụ ký hiệu mẫu biên lai nằm ở Phụ lục II TT 91 chứ không ở Điều 19), 11 câu thì Điều model trích không trả lời ý của câu hỏi nên giữ nhãn. Chấm lại `qa-20261218-2005`: loại b đúng 54% → 57%, pass^3 42% → 46%; ngoài 4 câu này điểm trùng hoàn toàn cách chấm cũ. Nhãn bổ sung sau khi xem câu trả lời của model nên số sau lạc quan hơn một chút |
+| 19/12/2026 | Kho quy định từ 2 lên 15 văn bản (409 → 3.739 đoạn): thêm 13 luật, nghị định, thông tư mà NĐ 254 dẫn chiếu. NĐ 51/2010, NĐ 04/2014, TT 32/2025, NQ 43/2022 hết hiệu lực nên chuyển vào `data/regulations/het_hieu_luc/`. `ingest.py` đặt tên luật theo dòng tiêu đề ("Luật Quản lý thuế số 108/2025/QH15"); eval nhận dạng thêm luật. `RAG_MIN_SCORE` từ 0,7 lên 0,85 (mục 2, mục 6, A.10) | Hiệu lực kiểm theo chính văn bản trong kho: khoản 2 Điều 59 NĐ 123/2020, khoản 2 Điều 25 TT 91, khoản 1 Điều 8 NQ 43. E1 trên kho mới: a hit@5 100%, b đủ hai Điều trong top 5 vẫn 67% và 78%, câu theo ngày 100%; Luật Quản lý thuế chiếm hạng 1 ở 2 câu b. Ở ngưỡng 0,7 có 1/8 câu ngoài phạm vi không bị từ chối (q56 khớp Điều 51 NĐ 186/2025, điểm 0,776, không trả lời câu hỏi), câu trong phạm vi thấp nhất 0,943, nên chọn 0,85 ở giữa. Ngưỡng chọn trên chính bộ câu này, cần bộ kiểm riêng; chưa đo lại câu trả lời |
+| 19/12/2026 | `RAG_MIN_SCORE` trở lại 0,7 (mục 6, A.10); thêm bộ câu kiểm riêng `eval/regulation_questions.holdout.jsonl`: 41 câu (18 a, 12 b, 3 theo ngày, 8 d gần chủ đề), viết từ nội dung văn bản và commit trước khi chạy (mục 7.4) | E1 trên bộ kiểm riêng: a hit@5 100%, b đủ hai Điều trong top 5 92%, theo ngày 100%, d từ chối đúng 88%. Ở 0,85, h17 tìm đúng Điều ở hạng 1 (điểm 0,74) nhưng bị từ chối; hd06 (chi phí được trừ thuế TNDN) khớp Điều 23 NĐ 181 với 0,958 nên không ngưỡng nào chặn được. Câu trong phạm vi được trả lời 97% ở 0,7, 91% ở 0,85. Điểm reranker không tách được câu gần chủ đề, phần này để bước trả lời xử lý |
+| 20/12/2026 | `OpenAIBrain` gọi `parse_intent`, `classify`, `gen_sql` qua `_structured`: phản hồi không có tool call (parse ra `None`) hoặc tham số sai schema (`ValidationError`) được thử lại một lần, ghi log `model_reply_invalid`; vẫn hỏng thì ném `ModelReplyError`. Chat, CLI và `api.py` (503) báo một câu tiếng Việt rõ nghĩa thay vì `AttributeError` hoặc traceback (mục 6) | Lần đo `qa` trên bộ kiểm riêng ngày 19/12 có 29/34 lượt hỏng ở `parse_intent` với `AttributeError` ngay trước khi API báo 429: kết quả `None` đi tiếp vào node và vỡ ở `cmd.slots`. `classify` và `gen_sql` dùng cùng kiểu gọi nên sửa chung một chỗ. Lỗi 429 không thử lại |
+| 21/12/2026 | Bộ chấm câu trả lời (`eval/rag_answer.py`) nhận tên luật không kèm số qua bảng `_LAWS` (6 luật của kho, có cách viết tắt như GTGT); văn bản đứng sau "thay thế", "bãi bỏ", "làm hết hiệu lực" không nhận Điều đứng cạnh; khoảng cách từ Điều tới văn bản tính sau phần "Khoản N" và tính cả đuôi "/NĐ-CP" của số hiệu (mục 7.4) | Lần đo câu trả lời trên bộ kiểm riêng ngày 21/12 có 8 lượt đúng bị chấm trượt chỉ vì cách chấm ("Điều 13 Luật Thuế GTGT" không khớp luật 48/2024; "thay thế Thông tư số 31/2021 ... Điều 23" gán Điều 23 cho thông tư cũ). Chấm lại: bộ câu chính đổi 1 lượt (q06), bộ kiểm riêng 15 lượt chuyển từ trượt sang đúng, không lượt nào ngược lại. Kết quả gốc `eval/baselines/qa-holdout-20261221-1023.rescored.json` |
+| 21/12/2026 | `search_rules` trả thêm `dan_chieu` cho mỗi đoạn: tối đa 3 đoạn mà đoạn đó dẫn chiếu tới (cạnh DAN_CHIEU của graph, chiều đi). Agent coi các đoạn này là đã tìm được, nên dùng được làm căn cứ. `reg_graph` nhận luật dẫn chiếu không kèm số theo tên luật trong chỉ mục; khoản không có đoạn riêng thì lấy Điều. Nhãn h12 thêm Điều thay thế (mục 6, 7.4, 12.2) | h02 ("không đúng quy định tại Điều 23") và h12 ("khoản 1 Điều 9 của Luật Thuế giá trị gia tăng") sai ở cả 3 lượt vì model chép số Điều được dẫn chiếu mà không có nội dung Điều đó. Kết quả `search_rules` dài thêm trung bình 36%. Chưa đo bằng LLM; hai câu này sửa từ lỗi của bộ kiểm riêng nên cần đo cả bộ câu chính |
+| 21/12/2026 | Sau lần đo lại: prompt bỏ câu "ghi đủ tên văn bản… đưa chunk_id vào sources", chỉ nói ngắn Điều được dẫn chiếu quy định gì; code `strip_chunk_ids` xóa chunk_id lọt vào câu trả lời; bộ chấm không tính văn bản được nêu là đã hết hiệu lực (mục 7.4, 12.2) | Bộ kiểm riêng: ok loại a 85% → 96%, h02 0/3 → 3/3, h12 0/3 → 2/3. Bộ câu chính: loại b 57% → 79%, nhưng model chép chunk_id vào câu trả lời ở 34 lượt (gây cảnh báo số liệu sai) và nêu Điều ngoài kết quả ở 19 lượt. Chưa đo lại sau khi sửa |
+| 21/12/2026 | Bản demo công khai trên Hugging Face Spaces (`deploy/hf_space`, `scripts/build_space.py`): một container chạy `api.py` ở 127.0.0.1 và trang Streamlit ở cổng 7860; trang hỏi mã truy cập (`DEMO_ACCESS_CODE`), API giới hạn số lượt mỗi ngày (`DEMO_MAX_TURNS_PER_DAY`), tắt đọc ảnh, có hóa đơn mẫu để tải về (mục A.7) | Để gửi link dùng thử kèm hồ sơ mà không mở trang không đăng nhập ra mạng và không để người lạ dùng hết hạn mức LLM. Gói CPU miễn phí không có GPU nên không đọc ảnh; RAG chạy bge-m3 và reranker trên CPU |
+| 21/12/2026 | Bản demo công khai đổi từ Docker + Streamlit sang Gradio (`demo_gradio.py`) trên phần cứng ZeroGPU: trang tự chạy `api.py` ở 127.0.0.1, giữ mã truy cập (kiểm ở mọi hàm xử lý), trần lượt mỗi ngày, hóa đơn mẫu; tắt lịch sử chạy của Gradio (mục A.7) | Hugging Face tính phí cho Space Docker và Gradio trên CPU; tài khoản miễn phí chỉ chạy được Gradio trên ZeroGPU. Lịch sử chạy của Gradio sẽ lưu mã truy cập trong trình duyệt nên tắt |
+| 22/12/2026 | Chạy bằng Docker một lệnh: `docker compose up --build` chạy `api.py` (127.0.0.1 trong container) và trang Streamlit trên sổ demo; `--profile public` thêm Cloudflare quick tunnel cho link công khai. Chỉ mục RAG và hóa đơn giả được chép vào container lúc khởi động; gateway LLM ở `localhost` được đổi thành `host.docker.internal` (mục A.7) | Để gửi link dùng thử với đủ thẻ duyệt hóa đơn của Streamlit, không phụ thuộc gói trả phí của Hugging Face và không bị Windows Defender chặn như đường hầm `frpc` của Gradio. SQLite ở chế độ WAL báo `disk I/O error` trên thư mục Windows gắn vào container nên phải chép vào |
+| 22/12/2026 | Đọc ảnh (`core/vlm_invoice.py`): MST người bán trùng MST người mua hoặc `SHOP_TAX_ID` thì để trống MST người bán; tên người mua trùng tên người bán thì để trống tên người mua; số lượng khác 1 mà thành tiền dòng bằng đơn giá thì để trống thành tiền. Sau `edit`, graph đi qua `check_duplicate` trước `validate` (A.1, A.2). Thêm `scripts/measure_vlm_photos.py` đo trên 200 ảnh chụp giả lập từ PDF của `data/synth_invoices`, lưu chữ thô của model để chấm lại không cần GPU | Ảnh INV-0001 trên trang demo: model chép MST người mua sang ô người bán, tên người bán sang ô người mua, đơn giá sang thành tiền, nên thẻ duyệt báo `LINE_AMOUNT` giả và MST người bán sai mà độ tin cậy vẫn 1,0. Trên 200 ảnh: MST người bán sai mà không bị để trống 97 → 2, thành tiền dòng sai 31 → 3, `LINE_AMOUNT` báo giả 29 → 4. Tên vẫn yếu (tên người bán đúng 60/200, ký hiệu 171/200); ảnh luôn qua người duyệt |

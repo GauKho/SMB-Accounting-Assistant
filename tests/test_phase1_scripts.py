@@ -656,12 +656,16 @@ def _nd254_rows():
 
 def test_nd254_question_set_shape():
     rows = _nd254_rows()
-    assert len(rows) == 23 and len({r["id"] for r in rows}) == 23
-    assert sum(r["out_of_scope"] for r in rows) == 3
+    docs = ("Nghị định 254/2026/NĐ-CP", "Thông tư 91/2026/TT-BTC")
+    assert len(rows) == 57 and len({r["id"] for r in rows}) == 57
+    assert sum(r["out_of_scope"] for r in rows) == 8
     for r in rows:
         assert not re.search(r"\d+/20\d\d/(NĐ-CP|TT-BTC)|Nghị định \d|Thông tư \d", r["question"]), r["id"]
+        assert r["loai"] == ("d" if r["out_of_scope"] else r["loai"]) and r["loai"] in ("a", "b", "d"), r["id"]
         if not r["out_of_scope"]:
-            assert r["expected_doc"] in ("Nghị định 254/2026/NĐ-CP", "Thông tư 91/2026/TT-BTC") and r["expected_dieu"]
+            assert r["expected_doc"] in docs and r["expected_dieu"]
+        if r["loai"] == "b":
+            assert r["also_expected"] and all(e["doc"] in docs and e["dieu"] for e in r["also_expected"]), r["id"]
 
 
 def test_nd254_questions_point_at_real_chunks():
@@ -679,6 +683,33 @@ def test_nd254_questions_point_at_real_chunks():
 
     have = {(vb, c["dieu"]) for vb, p in docs.items()
             for c in split_dieu_khoan(read_source_text(p), source=p.stem, van_ban=vb, max_chars=1500)}
-    missing = [(r["id"], r["expected_doc"], r["expected_dieu"]) for r in _nd254_rows()
-               if not r["out_of_scope"] and (r["expected_doc"], r["expected_dieu"]) not in have]
+    wanted = [(r["id"], d, i) for r in _nd254_rows() if not r["out_of_scope"]
+              for d, i in [(r["expected_doc"], r["expected_dieu"])] + [(e["doc"], e["dieu"]) for e in r.get("also_expected", [])]]
+    missing = [w for w in wanted if (w[1], w[2]) not in have]
     assert missing == []
+
+
+def test_holdout_questions_point_at_real_chunks():
+    import pytest
+
+    repo = Path(__file__).resolve().parents[1]
+    rows = [json.loads(line) for line in (repo / "eval/regulation_questions.holdout.jsonl").read_text(encoding="utf-8").splitlines()
+            if line.strip()]
+    assert len({r["id"] for r in rows}) == len(rows)
+    assert {r["loai"] for r in rows} == {"a", "b", "ngay", "d"}
+    assert all(r["out_of_scope"] == (r["loai"] == "d") for r in rows)
+    assert all(len(r.get("also_expected", [])) == 1 for r in rows if r["loai"] == "b")
+    sources = sorted((repo / "data/regulations").glob("*.docx"))
+    if not sources:
+        pytest.skip("regulation sources not present (data/ is not in git)")
+    from core.rag import split_dieu_khoan
+    from ingest import derive_source_and_van_ban, read_source_text
+
+    have = set()
+    for p in sources:
+        text = read_source_text(p)
+        vb = derive_source_and_van_ban(p, text)[1]
+        have |= {(vb, c["dieu"]) for c in split_dieu_khoan(text, source=p.stem, van_ban=vb, max_chars=1500)}
+    wanted = [(r["id"], d, i) for r in rows if not r["out_of_scope"]
+              for d, i in [(r["expected_doc"], r["expected_dieu"])] + [(e["doc"], e["dieu"]) for e in r.get("also_expected", [])]]
+    assert [w for w in wanted if (w[1], w[2]) not in have] == []

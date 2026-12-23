@@ -67,3 +67,13 @@ def test_question_number_exempts_only_same_unit():
 
 def test_digits_in_text_cells_do_not_count():
     assert not numbers_match_table("Tổng chi 2.026 đồng", ["vendor", "tong_dong"], [["Cty 2026", 10]], "x")
+
+
+def test_result_key_ignores_labels_order_and_ratio_noise():
+    from agent.report_answer import result_key
+
+    assert result_key([["a", 100], ["b", 300]]) == result_key([["B", 300.0], ["A", 100]])
+    assert result_key([[0.3712]]) == result_key([[0.371]]) and result_key([[0.37]]) != result_key([[0.38]])
+    assert result_key([[1500000.4]]) == result_key([[1500000]])
+    assert result_key([["Bút bi"], ["Giấy"]]) == result_key([["Giấy"], ["Bút bi"]])
+    assert result_key([["a", 100]]) != result_key([["a", 100], ["b", 0]])

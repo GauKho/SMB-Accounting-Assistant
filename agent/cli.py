@@ -15,7 +15,9 @@ import sys
 os.environ.setdefault("LOG_STDERR_LEVEL", "WARNING")  # the console shows replies; logs go to LOG_DIR
 from pathlib import Path
 
-from agent.session import AgentSession, UsageError, check_upload, describe_pending, parse_edits
+from agent.brain import ModelReplyError
+from agent.session import (MODEL_REPLY_MESSAGE, AgentSession, UsageError, check_upload, describe_pending,
+                           parse_edits)
 from agent.state import Brain
 from config import Settings
 
@@ -85,6 +87,8 @@ async def run(argv: list[str], *, brain: Brain | None = None, settings: Settings
                 r = await session.start(args.text, args.file, user=args.user)
         except UsageError as e:
             return 2, str(e)
+        except ModelReplyError:
+            return 1, MODEL_REPLY_MESSAGE
     trace = f"\ntrace: {r.trace_url}" if r.trace_url else ""
     if r.pending is not None:
         return 0, _render_pending(r.thread_id, r.pending) + trace

@@ -1,0 +1,1565 @@
+{
+ "summary": {
+  "R3r_hybrid_rerank": {
+   "b": {
+    "n": 18,
+    "hit@1": 0.7222222222222222,
+    "hit@3": 0.8888888888888888,
+    "hit@5": 0.9444444444444444,
+    "mrr": 0.8287037037037037,
+    "all@5": 0.7777777777777778
+   },
+   "ngay": {
+    "n": 6,
+    "hit@1": 1.0,
+    "hit@3": 1.0,
+    "hit@5": 1.0,
+    "mrr": 1.0
+   },
+   "sweep": [
+    {
+     "threshold": 0.3,
+     "in_scope_ok": 0.9583333333333334,
+     "out_scope_refused": null
+    },
+    {
+     "threshold": 0.4,
+     "in_scope_ok": 0.9583333333333334,
+     "out_scope_refused": null
+    },
+    {
+     "threshold": 0.5,
+     "in_scope_ok": 0.9583333333333334,
+     "out_scope_refused": null
+    },
+    {
+     "threshold": 0.6,
+     "in_scope_ok": 0.9583333333333334,
+     "out_scope_refused": null
+    },
+    {
+     "threshold": 0.7,
+     "in_scope_ok": 0.9583333333333334,
+     "out_scope_refused": null
+    },
+    {
+     "threshold": 0.8,
+     "in_scope_ok": 0.9583333333333334,
+     "out_scope_refused": null
+    },
+    {
+     "threshold": 0.9,
+     "in_scope_ok": 0.9583333333333334,
+     "out_scope_refused": null
+    }
+   ]
+  },
+  "R4_graphrag": {
+   "b": {
+    "n": 18,
+    "hit@1": 0.7222222222222222,
+    "hit@3": 0.8888888888888888,
+    "hit@5": 0.9444444444444444,
+    "mrr": 0.8287037037037037,
+    "all@5": 0.7777777777777778
+   },
+   "ngay": {
+    "n": 6,
+    "hit@1": 1.0,
+    "hit@3": 1.0,
+    "hit@5": 1.0,
+    "mrr": 1.0
+   }
+  }
+ },
+ "records": [
+  {
+   "id": "b01",
+   "loai": "b",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 2,
+   "all_found_at": 2,
+   "hit_rerank": 0.9885438084602356,
+   "top_rerank": 0.9963955283164978,
+   "top": [
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "11"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "6"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "6"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "6"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "11"
+    ]
+   ]
+  },
+  {
+   "id": "b02",
+   "loai": "b",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 6,
+   "all_found_at": 6,
+   "hit_rerank": 0.9498558044433594,
+   "top_rerank": 0.9972447156906128,
+   "top": [
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "8"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "8"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "8"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "3"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "8"
+    ]
+   ]
+  },
+  {
+   "id": "b03",
+   "loai": "b",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 2,
+   "all_found_at": 4,
+   "hit_rerank": 0.9970422387123108,
+   "top_rerank": 0.9987747073173523,
+   "top": [
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "19"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "22"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "4"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "18"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "4"
+    ]
+   ]
+  },
+  {
+   "id": "b04",
+   "loai": "b",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 2,
+   "hit_rerank": 0.9987442493438721,
+   "top_rerank": 0.9987442493438721,
+   "top": [
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "10"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "21"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "34"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "21"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "10"
+    ]
+   ]
+  },
+  {
+   "id": "b05",
+   "loai": "b",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 5,
+   "hit_rerank": 0.9966303706169128,
+   "top_rerank": 0.9966303706169128,
+   "top": [
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "16"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "16"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "10"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "1"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "4"
+    ]
+   ]
+  },
+  {
+   "id": "b06",
+   "loai": "b",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 16,
+   "hit_rerank": 0.9998810291290283,
+   "top_rerank": 0.9998810291290283,
+   "top": [
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "9"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "36"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "9"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "9"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "19"
+    ]
+   ]
+  },
+  {
+   "id": "b07",
+   "loai": "b",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 3,
+   "hit_rerank": 0.998845100402832,
+   "top_rerank": 0.998845100402832,
+   "top": [
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "29"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "25"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "4"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "25"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "29"
+    ]
+   ]
+  },
+  {
+   "id": "b08",
+   "loai": "b",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 2,
+   "hit_rerank": 0.9998557567596436,
+   "top_rerank": 0.9998557567596436,
+   "top": [
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "17"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "28"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "28"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "29"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "4"
+    ]
+   ]
+  },
+  {
+   "id": "b09",
+   "loai": "b",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 4,
+   "hit_rerank": 0.9938926696777344,
+   "top_rerank": 0.9938926696777344,
+   "top": [
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "9"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "15"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "Phụ lục"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "16"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "9"
+    ]
+   ]
+  },
+  {
+   "id": "b10",
+   "loai": "b",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 2,
+   "all_found_at": 3,
+   "hit_rerank": 0.9965119957923889,
+   "top_rerank": 0.999016523361206,
+   "top": [
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "4"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "25"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "29"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "29"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "29"
+    ]
+   ]
+  },
+  {
+   "id": "b11",
+   "loai": "b",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 10,
+   "hit_rerank": 0.9973199963569641,
+   "top_rerank": 0.9973199963569641,
+   "top": [
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "4"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "1"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "4"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "4"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "4"
+    ]
+   ]
+  },
+  {
+   "id": "b12",
+   "loai": "b",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 7,
+   "hit_rerank": 0.9978678226470947,
+   "top_rerank": 0.9978678226470947,
+   "top": [
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "41"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "41"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "41"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "14"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "1"
+    ]
+   ]
+  },
+  {
+   "id": "b13",
+   "loai": "b",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 3,
+   "hit_rerank": 0.9887120723724365,
+   "top_rerank": 0.9887120723724365,
+   "top": [
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "24"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "24"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "20"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "24"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "24"
+    ]
+   ]
+  },
+  {
+   "id": "b14",
+   "loai": "b",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 2,
+   "hit_rerank": 0.9976811408996582,
+   "top_rerank": 0.9976811408996582,
+   "top": [
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "20"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "12"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "12"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "12"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "3"
+    ]
+   ]
+  },
+  {
+   "id": "b15",
+   "loai": "b",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 4,
+   "hit_rerank": 0.9940018057823181,
+   "top_rerank": 0.9940018057823181,
+   "top": [
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "37"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "37"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "37"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "22"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "22"
+    ]
+   ]
+  },
+  {
+   "id": "b16",
+   "loai": "b",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 4,
+   "hit_rerank": 0.9999291896820068,
+   "top_rerank": 0.9999291896820068,
+   "top": [
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "44"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "44"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "3"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "16"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "44"
+    ]
+   ]
+  },
+  {
+   "id": "b17",
+   "loai": "b",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 4,
+   "all_found_at": 4,
+   "hit_rerank": 0.9847347736358643,
+   "top_rerank": 0.9961380362510681,
+   "top": [
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "Phụ lục II"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "19"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "Phụ lục I"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "22"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "4"
+    ]
+   ]
+  },
+  {
+   "id": "b18",
+   "loai": "b",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 2,
+   "hit_rerank": 0.9968333840370178,
+   "top_rerank": 0.9968333840370178,
+   "top": [
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "12"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "6"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "6"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "6"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "15"
+    ]
+   ]
+  },
+  {
+   "id": "n01",
+   "loai": "ngay",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 1,
+   "hit_rerank": 0.9983823299407959,
+   "top_rerank": 0.9983823299407959,
+   "top": [
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "43"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "43"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "44"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "44"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "1"
+    ]
+   ]
+  },
+  {
+   "id": "n02",
+   "loai": "ngay",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 1,
+   "hit_rerank": 0.9946783781051636,
+   "top_rerank": 0.9946783781051636,
+   "top": [
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "43"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "24"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "44"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "1"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "15"
+    ]
+   ]
+  },
+  {
+   "id": "n03",
+   "loai": "ngay",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 1,
+   "hit_rerank": 0.9998223185539246,
+   "top_rerank": 0.9998223185539246,
+   "top": [
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "44"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "16"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "23"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "44"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "43"
+    ]
+   ]
+  },
+  {
+   "id": "n04",
+   "loai": "ngay",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 1,
+   "hit_rerank": 0.9958860278129578,
+   "top_rerank": 0.9958860278129578,
+   "top": [
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "25"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "25"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "24"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "24"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "1"
+    ]
+   ]
+  },
+  {
+   "id": "n05",
+   "loai": "ngay",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 1,
+   "hit_rerank": 0.9994484782218933,
+   "top_rerank": 0.9994484782218933,
+   "top": [
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "24"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "12"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "10"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "6"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "23"
+    ]
+   ]
+  },
+  {
+   "id": "n06",
+   "loai": "ngay",
+   "mode": "R3r_hybrid_rerank",
+   "rank": 1,
+   "all_found_at": 1,
+   "hit_rerank": 0.9995198249816895,
+   "top_rerank": 0.9995198249816895,
+   "top": [
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "24"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "10"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "10"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "10"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "10"
+    ]
+   ]
+  },
+  {
+   "id": "b01",
+   "loai": "b",
+   "mode": "R4_graphrag",
+   "rank": 2,
+   "all_found_at": 2,
+   "hit_rerank": null,
+   "top_rerank": null,
+   "top": [
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "11"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "6"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "6"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "6"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "11"
+    ]
+   ]
+  },
+  {
+   "id": "b02",
+   "loai": "b",
+   "mode": "R4_graphrag",
+   "rank": 6,
+   "all_found_at": 6,
+   "hit_rerank": null,
+   "top_rerank": null,
+   "top": [
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "8"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "8"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "8"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "3"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "8"
+    ]
+   ]
+  },
+  {
+   "id": "b03",
+   "loai": "b",
+   "mode": "R4_graphrag",
+   "rank": 2,
+   "all_found_at": 4,
+   "hit_rerank": null,
+   "top_rerank": null,
+   "top": [
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "19"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "22"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "4"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "18"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "4"
+    ]
+   ]
+  },
+  {
+   "id": "b04",
+   "loai": "b",
+   "mode": "R4_graphrag",
+   "rank": 1,
+   "all_found_at": 2,
+   "hit_rerank": null,
+   "top_rerank": null,
+   "top": [
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "10"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "21"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "34"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "21"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "10"
+    ]
+   ]
+  },
+  {
+   "id": "b05",
+   "loai": "b",
+   "mode": "R4_graphrag",
+   "rank": 1,
+   "all_found_at": 5,
+   "hit_rerank": null,
+   "top_rerank": null,
+   "top": [
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "16"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "16"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "10"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "1"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "4"
+    ]
+   ]
+  },
+  {
+   "id": "b06",
+   "loai": "b",
+   "mode": "R4_graphrag",
+   "rank": 1,
+   "all_found_at": 12,
+   "hit_rerank": null,
+   "top_rerank": null,
+   "top": [
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "9"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "36"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "9"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "9"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "19"
+    ]
+   ]
+  },
+  {
+   "id": "b07",
+   "loai": "b",
+   "mode": "R4_graphrag",
+   "rank": 1,
+   "all_found_at": 3,
+   "hit_rerank": null,
+   "top_rerank": null,
+   "top": [
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "29"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "25"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "4"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "25"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "29"
+    ]
+   ]
+  },
+  {
+   "id": "b08",
+   "loai": "b",
+   "mode": "R4_graphrag",
+   "rank": 1,
+   "all_found_at": 2,
+   "hit_rerank": null,
+   "top_rerank": null,
+   "top": [
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "17"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "28"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "28"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "29"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "4"
+    ]
+   ]
+  },
+  {
+   "id": "b09",
+   "loai": "b",
+   "mode": "R4_graphrag",
+   "rank": 1,
+   "all_found_at": 4,
+   "hit_rerank": null,
+   "top_rerank": null,
+   "top": [
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "9"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "15"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "Phụ lục"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "16"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "9"
+    ]
+   ]
+  },
+  {
+   "id": "b10",
+   "loai": "b",
+   "mode": "R4_graphrag",
+   "rank": 2,
+   "all_found_at": 3,
+   "hit_rerank": null,
+   "top_rerank": null,
+   "top": [
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "4"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "25"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "29"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "29"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "29"
+    ]
+   ]
+  },
+  {
+   "id": "b11",
+   "loai": "b",
+   "mode": "R4_graphrag",
+   "rank": 1,
+   "all_found_at": 10,
+   "hit_rerank": null,
+   "top_rerank": null,
+   "top": [
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "4"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "1"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "4"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "4"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "4"
+    ]
+   ]
+  },
+  {
+   "id": "b12",
+   "loai": "b",
+   "mode": "R4_graphrag",
+   "rank": 1,
+   "all_found_at": 7,
+   "hit_rerank": null,
+   "top_rerank": null,
+   "top": [
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "41"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "41"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "41"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "14"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "1"
+    ]
+   ]
+  },
+  {
+   "id": "b13",
+   "loai": "b",
+   "mode": "R4_graphrag",
+   "rank": 1,
+   "all_found_at": 3,
+   "hit_rerank": null,
+   "top_rerank": null,
+   "top": [
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "24"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "24"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "20"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "24"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "24"
+    ]
+   ]
+  },
+  {
+   "id": "b14",
+   "loai": "b",
+   "mode": "R4_graphrag",
+   "rank": 1,
+   "all_found_at": 2,
+   "hit_rerank": null,
+   "top_rerank": null,
+   "top": [
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "20"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "12"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "12"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "12"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "3"
+    ]
+   ]
+  },
+  {
+   "id": "b15",
+   "loai": "b",
+   "mode": "R4_graphrag",
+   "rank": 1,
+   "all_found_at": 4,
+   "hit_rerank": null,
+   "top_rerank": null,
+   "top": [
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "37"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "37"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "37"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "22"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "22"
+    ]
+   ]
+  },
+  {
+   "id": "b16",
+   "loai": "b",
+   "mode": "R4_graphrag",
+   "rank": 1,
+   "all_found_at": 4,
+   "hit_rerank": null,
+   "top_rerank": null,
+   "top": [
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "44"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "44"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "3"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "16"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "44"
+    ]
+   ]
+  },
+  {
+   "id": "b17",
+   "loai": "b",
+   "mode": "R4_graphrag",
+   "rank": 4,
+   "all_found_at": 4,
+   "hit_rerank": null,
+   "top_rerank": null,
+   "top": [
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "Phụ lục II"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "19"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "Phụ lục I"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "22"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "4"
+    ]
+   ]
+  },
+  {
+   "id": "b18",
+   "loai": "b",
+   "mode": "R4_graphrag",
+   "rank": 1,
+   "all_found_at": 2,
+   "hit_rerank": null,
+   "top_rerank": null,
+   "top": [
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "12"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "6"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "6"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "6"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "15"
+    ]
+   ]
+  },
+  {
+   "id": "n01",
+   "loai": "ngay",
+   "mode": "R4_graphrag",
+   "rank": 1,
+   "all_found_at": 1,
+   "hit_rerank": null,
+   "top_rerank": null,
+   "top": [
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "43"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "43"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "44"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "44"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "1"
+    ]
+   ]
+  },
+  {
+   "id": "n02",
+   "loai": "ngay",
+   "mode": "R4_graphrag",
+   "rank": 1,
+   "all_found_at": 1,
+   "hit_rerank": null,
+   "top_rerank": null,
+   "top": [
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "43"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "24"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "44"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "1"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "15"
+    ]
+   ]
+  },
+  {
+   "id": "n03",
+   "loai": "ngay",
+   "mode": "R4_graphrag",
+   "rank": 1,
+   "all_found_at": 1,
+   "hit_rerank": null,
+   "top_rerank": null,
+   "top": [
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "44"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "16"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "23"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "44"
+    ],
+    [
+     "Nghị định 254/2026/NĐ-CP",
+     "43"
+    ]
+   ]
+  },
+  {
+   "id": "n04",
+   "loai": "ngay",
+   "mode": "R4_graphrag",
+   "rank": 1,
+   "all_found_at": 1,
+   "hit_rerank": null,
+   "top_rerank": null,
+   "top": [
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "25"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "25"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "24"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "24"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "1"
+    ]
+   ]
+  },
+  {
+   "id": "n05",
+   "loai": "ngay",
+   "mode": "R4_graphrag",
+   "rank": 1,
+   "all_found_at": 1,
+   "hit_rerank": null,
+   "top_rerank": null,
+   "top": [
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "24"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "12"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "10"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "6"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "23"
+    ]
+   ]
+  },
+  {
+   "id": "n06",
+   "loai": "ngay",
+   "mode": "R4_graphrag",
+   "rank": 1,
+   "all_found_at": 1,
+   "hit_rerank": null,
+   "top_rerank": null,
+   "top": [
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "24"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "10"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "10"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "10"
+    ],
+    [
+     "Thông tư 91/2026/TT-BTC",
+     "10"
+    ]
+   ]
+  }
+ ]
+}

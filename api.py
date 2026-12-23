@@ -23,7 +23,8 @@ from fastapi.responses import JSONResponse  # noqa: E402
 from fastapi import Body, FastAPI, File, Form, HTTPException, Query, Request, UploadFile  # noqa: E402
 
 from agent.chat import DEMO_MISSING  # noqa: E402
-from agent.session import (QUOTA_MESSAGE, AgentSession, UsageError, check_answer,  # noqa: E402
+from agent.brain import ModelReplyError  # noqa: E402
+from agent.session import (MODEL_REPLY_MESSAGE, QUOTA_MESSAGE, AgentSession, UsageError, check_answer,  # noqa: E402
                            ignore_close_errors, is_quota_error, server_dead)
 from config import Settings  # noqa: E402
 from core.ledger import Ledger  # noqa: E402
@@ -52,6 +53,7 @@ def create_app(settings: Settings, *, servers: list[str] = SERVERS, brain=None, 
         ignore_close_errors()
         async with AgentSession(settings, servers=servers, brain=brain, qa=qa, tag="api") as session:
             app.state.session, app.state.lock = session, asyncio.Lock()
+            app.state.turns = (date.today(), 0)
             yield
 
     app = FastAPI(title="Trợ lý kế toán", lifespan=lifespan)
@@ -76,6 +78,8 @@ def create_app(settings: Settings, *, servers: list[str] = SERVERS, brain=None, 
             except Exception as e:  # one bad turn must not break the next ones
                 if is_quota_error(e):
                     raise HTTPException(503, QUOTA_MESSAGE) from None
+                if isinstance(e, ModelReplyError):
+                    raise HTTPException(503, MODEL_REPLY_MESSAGE) from None
                 if server_dead(e):
                     raise HTTPException(503, "Server MCP đã dừng, khởi động lại api.py.") from None
                 log_event("api_error", error_type=type(e).__name__, error=str(e)[:500])
@@ -87,6 +91,13 @@ def create_app(settings: Settings, *, servers: list[str] = SERVERS, brain=None, 
 
     @app.post("/turn")
     async def turn(request: Request, text: str = Form(...), file: UploadFile | None = File(None)):
+        cap = settings.demo_max_turns_per_day
+        if cap:
+            day, n = request.app.state.turns
+            n = n if day == date.today() else 0
+            if n >= cap:
+                raise HTTPException(429, f"Bản demo đã dùng hết {cap} lượt hỏi hôm nay, mời quay lại ngày mai.")
+            request.app.state.turns = (date.today(), n + 1)
         upload = (await file.read(), Path(file.filename or "").suffix) if file is not None else None
 
         async def run(session):

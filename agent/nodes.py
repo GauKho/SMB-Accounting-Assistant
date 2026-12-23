@@ -6,6 +6,7 @@ reply are plain code; numbers never go through the LLM.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 from datetime import date, datetime, timedelta, timezone
@@ -13,7 +14,7 @@ from datetime import date, datetime, timedelta, timezone
 from langchain_core.runnables import RunnableConfig
 from langgraph.types import interrupt
 
-from agent.report_answer import (ANSWER_MAX_ROWS, comment_has_numbers, is_empty, numbers_match_table,
+from agent.report_answer import (ANSWER_MAX_ROWS, comment_has_numbers, is_empty, numbers_match_table, result_key,
                                  render_table)
 from agent.state import AgentState, Brain, ToolCaller, ToolFailure, TransientToolError, RETRYABLE
 from config import Settings
@@ -41,7 +42,6 @@ QA_INTENTS = frozenset({"truy_van_tong_hop", "hoi_quy_dinh"})
 REPORT_INTENT = "truy_van_tu_do"  # free questions: gen_sql -> run_report (Phase 3b)
 ANSWER_INTENTS = QA_INTENTS | {REPORT_INTENT}  # an LLM node writes the reply
 SQL_CODES = frozenset({"SQL_PARSE", "SQL_REJECTED", "SQL_ERROR", "SQL_TIMEOUT"})  # fed back to gen_sql
-MAX_SQL = 3
 
 
 VN_TZ = timezone(timedelta(hours=7))  # Vietnam has no DST; ZoneInfo needs tzdata, absent on Windows
@@ -63,6 +63,23 @@ def _flat(value) -> list[str]:
 
 def _vnd(amount: int | None) -> str:
     return "?" if amount is None else f"{amount:,}".replace(",", ".") + " ₫"
+
+
+def gate_decision(invoice: Invoice, checks: list[CheckResult], category_conf: float,
+                  settings: Settings) -> tuple[str, list[str]]:
+    """'reject' with the fatal rule codes, else 'review' with every reason, else ('auto', [])."""
+    fatal = [c.code for c in checks if c.failed and c.severity == "reject"]
+    if fatal:
+        return "reject", fatal
+    reasons = [c.code for c in checks if c.failed]
+    reasons += [f"low_conf:{f}" for f in HEADER_FIELDS if invoice.field_conf.get(f, 0.0) < settings.conf_min]
+    if category_conf < settings.conf_min:
+        reasons.append("low_conf:category")
+    if (invoice.total_amount or 0) > settings.auto_limit_vnd:
+        reasons.append("over_limit")
+    if invoice.source in IMAGE_SOURCES:  # a small local VLM can misread; a person always checks
+        reasons.append("source:image")
+    return ("review" if reasons else "auto"), reasons
 
 
 class Nodes:
@@ -124,8 +141,10 @@ class Nodes:
         log_event("stage", node="qa_agent")
         if self.qa is None:
             return {"outcome": "error:QA_UNAVAILABLE"}
-        res = await self.qa.answer(s.text or "", s.periods, config)
-        return {"reply": res.reply, "tools_used": res.tools_used, "outcome": res.outcome or "answered"}
+        rules_first = s.command is not None and s.command.intent == "hoi_quy_dinh"
+        res = await self.qa.answer(s.text or "", s.periods, config, rules_first=rules_first)
+        return {"reply": res.reply, "tools_used": res.tools_used, "outcome": res.outcome or "answered",
+                "rule_queries": res.rule_queries, "rule_hits": res.rule_hits, "rule_sources": res.rule_sources}
 
     # ------------------------------------------------------------ free question (SQL branch)
 
@@ -135,26 +154,54 @@ class Nodes:
             self._report_schema = str(await self._tool("report_schema", {}))
         failed = s.report if s.report and "error_code" in s.report else None
         previous = (s.sql, failed["error"]) if failed and s.sql else None
-        draft = await self.brain.gen_sql(s.text or "", s.periods, self._report_schema, self.s.report_dialect, previous)
-        log_event("gen_sql", sql=draft.sql, explain=draft.explain)
-        return {"sql": draft.sql, "sql_explain": draft.explain, "sql_attempts": s.sql_attempts + 1, "report": None}
+        n = max(1, self.s.sql_samples)
+        drafts = await asyncio.gather(*(
+            self.brain.gen_sql(s.text or "", s.periods, self._report_schema, self.s.report_dialect, previous)
+            for _ in range(n)))
+        for d in drafts:
+            log_event("gen_sql", sql=d.sql, explain=d.explain)
+        return {"sql": drafts[0].sql, "sql_explain": drafts[0].explain, "sql_attempts": s.sql_attempts + 1,
+                "report": None, "sql_drafts": [d.model_dump() for d in drafts] if n > 1 else [], "sql_votes": None}
+
+    async def _run_one(self, sql: str, attempt: int) -> dict:
+        """run_report output, {"error_code", "error"} for a bad query, or {"outcome"} for a tool failure."""
+        try:
+            return await self._tool("run_report", {"sql": sql})
+        except ToolFailure as e:
+            if e.code not in SQL_CODES:
+                return {"outcome": f"error:{e.code}"}
+            log_event("sql_failed", code=e.code, attempt=attempt)
+            return {"error_code": e.code, "error": str(e)}
 
     async def run_sql(self, s: AgentState) -> dict:
         log_event("stage", node="run_sql", attempt=s.sql_attempts)
-        try:
-            report = await self._tool("run_report", {"sql": s.sql})
-        except ToolFailure as e:
-            if e.code not in SQL_CODES:
-                return {"outcome": f"error:{e.code}", "tools_used": ["run_report"]}
-            log_event("sql_failed", code=e.code, attempt=s.sql_attempts)
-            return {"report": {"error_code": e.code, "error": str(e)}, "tools_used": ["run_report"]}
-        return {"report": report, "tools_used": ["run_report"]}
+        if not s.sql_drafts:
+            report = await self._run_one(s.sql, s.sql_attempts)
+            if "outcome" in report:
+                return {**report, "tools_used": ["run_report"]}
+            return {"report": report, "tools_used": ["run_report"]}
+        # self-consistency: run every draft, keep the result most drafts agree on
+        runs = [(d, await self._run_one(d["sql"], s.sql_attempts)) for d in s.sql_drafts]
+        if all("outcome" in r for _, r in runs):
+            return {**runs[0][1], "tools_used": ["run_report"]}
+        ok = [(d, r) for d, r in runs if "rows" in r]
+        if not ok:  # every draft failed: feed the first error back like a single draft
+            d, r = next((d, r) for d, r in runs if "error_code" in r)
+            return {"sql": d["sql"], "report": r, "tools_used": ["run_report"]}
+        groups: dict = {}
+        for d, r in ok:
+            groups.setdefault(result_key(r["rows"]), []).append((d, r))
+        best = max(groups.values(), key=len)  # ties: first group seen, i.e. the earliest draft
+        d, r = best[0]
+        log_event("sql_vote", votes=len(best), samples=len(runs), groups=len(groups))
+        return {"sql": d["sql"], "sql_explain": d["explain"], "report": r, "sql_votes": len(best),
+                "tools_used": ["run_report"]}
 
     def after_sql(self, s: AgentState) -> str:
         if s.outcome:
             return "reply"
         if s.report and "error_code" in s.report:
-            return "gen_sql" if s.sql_attempts < MAX_SQL else "reply"
+            return "gen_sql" if s.sql_attempts < self.s.sql_max_attempts else "reply"
         return "answer_report"
 
     async def answer_report(self, s: AgentState) -> dict:
@@ -162,6 +209,8 @@ class Nodes:
         log_event("stage", node="answer_report")
         cols, rows, question = s.report["columns"], s.report["rows"], s.text or ""
         footer = f"Truy vấn: {s.sql_explain}"
+        if s.sql_votes is not None and s.sql_votes < 2:
+            footer += "\n⚠ Các cách tính cho kết quả khác nhau; hãy kiểm lại số liệu này."
         if is_empty(rows):
             return {"reply": f"Không có dữ liệu khớp câu hỏi.\n{footer}", "outcome": "no_data"}
         table = render_table(cols, rows, s.report.get("truncated", False))
@@ -230,18 +279,10 @@ class Nodes:
 
     async def gate(self, s: AgentState) -> dict:
         log_event("stage", node="gate")
-        fatal = [c.code for c in s.checks if c.failed and c.severity == "reject"]
-        if fatal:
-            return {"decision": "reject", "reasons": fatal, "outcome": "rejected_rule"}
-        reasons = [c.code for c in s.checks if c.failed]
-        reasons += [f"low_conf:{f}" for f in HEADER_FIELDS if s.invoice.field_conf.get(f, 0.0) < self.s.conf_min]
-        if s.category.confidence < self.s.conf_min:
-            reasons.append("low_conf:category")
-        if (s.invoice.total_amount or 0) > self.s.auto_limit_vnd:
-            reasons.append("over_limit")
-        if s.invoice.source in IMAGE_SOURCES:  # a small local VLM can misread; a person always checks
-            reasons.append("source:image")
-        return {"decision": "review" if reasons else "auto", "reasons": reasons}
+        decision, reasons = gate_decision(s.invoice, s.checks, s.category.confidence, self.s)
+        if decision == "reject":
+            return {"decision": "reject", "reasons": reasons, "outcome": "rejected_rule"}
+        return {"decision": decision, "reasons": reasons}
 
     def after_gate(self, s: AgentState) -> str:
         return {"auto": "write", "review": "human_review", "reject": "reply"}[s.decision]
@@ -303,7 +344,7 @@ class Nodes:
             return "write"
         if action == "reject":
             return "reply"
-        return "reply" if s.edit_rounds > self.s.max_edit else "validate"
+        return "reply" if s.edit_rounds > self.s.max_edit else "check_duplicate"  # sua MST/so co the thanh hoa don da ghi
 
     # ------------------------------------------------------------ update existing entry
 
@@ -406,7 +447,7 @@ class Nodes:
             return (f"Tôi chưa hiểu khoảng thời gian '{s.unknown_period}'. Bạn nói rõ, ví dụ 'tháng 11/2026' "
                     "hoặc 'từ 01/11 đến 15/11'.")
         if o == "error:SQL_FAILED":
-            return f"Chưa trả lời được câu này bằng truy vấn tự do (đã thử {MAX_SQL} lần). Thử hỏi gọn hơn."
+            return f"Chưa trả lời được câu này bằng truy vấn tự do (đã thử {self.s.sql_max_attempts} lần). Thử hỏi gọn hơn."
         if o == "out_of_scope":
             return "Tôi hỗ trợ ghi hóa đơn, sửa danh mục bút toán, hỏi số liệu trong sổ và hỏi quy định hóa đơn."
         if o.startswith("error:"):

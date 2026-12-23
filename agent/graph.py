@@ -72,7 +72,7 @@ def build_graph(tools: dict[str, BaseTool] | ToolCaller, brain: Brain, settings:
     g.add_conditional_edges("validate", n.after_validate, ["classify", "gate"])
     g.add_edge("classify", "gate")
     g.add_conditional_edges("gate", n.after_gate, ["write", "human_review", "reply"])
-    g.add_conditional_edges("human_review", n.after_review, ["write", "validate", "reply"])
+    g.add_conditional_edges("human_review", n.after_review, ["write", "check_duplicate", "reply"])
     g.add_conditional_edges("find_entry", n.after_find, ["human_review", "clarify", "cancel", "reply"])
     g.add_edge("write", "reply")
     g.add_edge("qa_agent", "reply")

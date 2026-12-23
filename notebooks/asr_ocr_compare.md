@@ -164,3 +164,15 @@ Manual review: inspect top-5 results for relevance on the 20-question set (inclu
 
 Chạy lại: `$env:RUN_VLM_IT=1; .\.venv\Scripts\python -m pytest tests/test_vlm_it.py -s`.
 Ký hiệu sai mẫu (ví dụ chép nhầm tiêu đề "VAT INVOICE") được để trống cho người duyệt điền; ảnh luôn qua người duyệt.
+
+## 4) Đo lại trên 200 ảnh, thử prompt và độ phân giải (22/12/2026)
+
+200 ảnh chụp giả lập từ PDF của `data/synth_invoices` (`python -m scripts.measure_vlm_photos --read`; chữ thô của model lưu ở `eval/results/`, chấm lại không cần GPU). Tên so không phân biệt hoa thường, dấu phải đúng. Số đếm là trường đúng.
+
+| Cấu hình | Tên bán | MST bán | MST mua | Ký hiệu | Trước thuế | Thuế | Tổng | s/ảnh |
+|---|---|---|---|---|---|---|---|---|
+| **Prompt hiện tại, `MAX_PIXELS` 1280·28² (đang dùng)** | 73 | 96 (102 để trống) | 169 | 171 | **189** | **199** | **199** | ~20 |
+| `MAX_PIXELS` 2048·28² | 95 | 136 (60 để trống) | 184 | 174 | 154 | 187 | 190 | ~20–25 |
+| Hai lần đọc (đầu hóa đơn ở 2048, tiền ở 1280; mô phỏng từ hai lần trên) | 95 | 137 | 185 | 175 | 189 | 199 | 199 | ~40–45 |
+
+Thử trên 40 ảnh đầu rồi bỏ: prompt mô tả từng ô tên (tên bán 13 → 11), prompt mô tả hai khối người bán/mua (tên mua vẫn 0, ký hiệu 31 → 28), prompt chỉ dòng chứa từng số tiền ở độ phân giải 2048 (trước thuế 32 → 27). Sửa prompt không giúp đọc tên: lỗi chủ yếu là sai dấu ("Mẫu" → "Mậu", "Tâm" → "Tần"). Độ phân giải cao đọc tên và MST tốt hơn nhưng hay lấy số của một dòng hàng làm tiền trước thuế; 43/46 lỗi tiền bị `TOTAL_MATCH` bắt, 3 lọt. Giữ cấu hình đang dùng; tên người mua gần như luôn sai (4/200 ở mọi cấu hình), ảnh nào cũng qua người duyệt.

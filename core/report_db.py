@@ -19,7 +19,7 @@ COLUMN_NOTES = {
     "category": "mã danh mục chi", "vendor": "tên người bán",
     "subtotal": "tiền trước thuế, đồng", "vat_amount": "tiền thuế GTGT, đồng", "total_amount": "tổng tiền, đồng",
     "description": "tên hàng hóa/dịch vụ", "quantity": "số lượng", "unit_price": "đơn giá, đồng",
-    "amount": "thành tiền dòng hàng, đồng", "vat_rate": "thuế suất, 0.1 = 10%",
+    "amount": "thành tiền dòng hàng, đồng", "vat_rate": "thuế suất, 0.1 = 10%; NULL = không chịu thuế (KCT)",
 }
 MAX_VALUE_BYTES = 10_000_000
 _ALLOWED_ACTIONS = {sqlite3.SQLITE_SELECT, sqlite3.SQLITE_FUNCTION, sqlite3.SQLITE_RECURSIVE}

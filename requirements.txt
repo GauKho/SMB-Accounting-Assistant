@@ -32,6 +32,7 @@ numpy==2.4.6
 # CUDA build used by bge-m3 / bge-reranker (RTX 4050); PyPI alone would install the CPU build
 --extra-index-url https://download.pytorch.org/whl/cu124
 torch==2.6.0+cu124
+torchvision==0.21.0+cu124  # Qwen2-VL's processor needs it to read invoice photos
 langfuse==5.3.0
 # web UI (Phase 5a)
 fastapi==0.168.1
@@ -39,3 +40,4 @@ uvicorn==0.56.0
 python-multipart==0.0.34
 requests==2.34.2
 streamlit==1.68.0
+gradio==6.34.0  # public demo page (demo_gradio.py), the Space runs the same version
