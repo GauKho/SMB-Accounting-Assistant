@@ -37,11 +37,13 @@ _THRESHOLD_KEYS = (
 def get_default_environment() -> dict[str, str]:
     """Safe subset only (PATH, SYSTEMROOT, ...): servers must not inherit API keys (spec 4.3).
 
-    LOG_DIR is passed through so server logs land next to the agent's.
+    LOG_DIR is passed through so server logs land next to the agent's; HF_HUB_OFFLINE so a container
+    with the models baked in never calls the Hugging Face hub when a server loads them.
     """
     env = _mcp_safe_env()
-    if os.environ.get("LOG_DIR"):
-        env["LOG_DIR"] = os.environ["LOG_DIR"]
+    for key in ("LOG_DIR", "HF_HUB_OFFLINE"):
+        if os.environ.get(key):
+            env[key] = os.environ[key]
     return env
 
 

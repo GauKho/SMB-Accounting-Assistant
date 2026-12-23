@@ -192,7 +192,7 @@ Both servers listen on `127.0.0.1` only (`.streamlit/config.toml`, `api.py`), an
 
 ### Run with Docker (one command)
 
-Runs `api.py` and the Streamlit page in one container, on the demo ledger. Needs Docker Desktop running, an LLM in `.env`, and steps 1–3 of [Quick start](#quick-start) done (RAG index in `data/rag`, fake invoices in `data/synth_invoices`, models in `%USERPROFILE%\.cache\huggingface`). The image holds code only; `.env` is not in the image. On first start the container copies the RAG index and fake invoices from `data/` into itself (SQLite does not work on a mounted Windows folder), so the demo ledger lives in the container: `docker compose down` then `up` gives a fresh demo ledger, and the real `data/ledger.db` is never touched.
+Runs `api.py` and the Streamlit page in one container, on the demo ledger. Needs Docker Desktop running, an LLM in `.env`, and steps 1–3 of [Quick start](#quick-start) done (RAG index in `data/rag`, fake invoices in `data/synth_invoices`, models in `%USERPROFILE%\.cache\huggingface`). The image holds the code, the RAG index and the fake invoices (the only two folders of `data/` that `.dockerignore` lets in); `.env` and the models are not in it. The demo ledger is made inside the container at start, so `docker compose down` then `up` gives a fresh demo ledger, and the real `data/ledger.db` is never touched. After rebuilding `data/rag`, run with `--build` so the image gets the new index.
 
 ```powershell
 docker compose up --build                      # http://localhost:8501, this machine only
@@ -205,6 +205,29 @@ docker compose --profile public up --build     # plus a public link https://....
 - An `OPENAI_BASE_URL` on `localhost` (a gateway on this machine) becomes `host.docker.internal` inside the container; that gateway must be running.
 - `gpus: all` lets the VLM read photos; on a machine without an NVIDIA GPU delete that line (photos then give `VLM_UNAVAILABLE`). Retrieval models run on CPU (`RAG_DEVICE=cpu`) so a 6 GB GPU fits the VLM (4.7 GB). The first photo after each start waits about 80 s more while the VLM loads from the mounted model folder; later photos take 12–18 s.
 - Stop: Ctrl+C, or `docker compose down`.
+
+### Deploy on Azure (Container Apps + Azure OpenAI)
+
+A fixed HTTPS link that does not depend on this machine. The agent already talks to any OpenAI-compatible endpoint, so Azure OpenAI needs no code change, only `.env`:
+
+```
+OPENAI_BASE_URL=https://<resource>.openai.azure.com/openai/v1/
+OPENAI_API_KEY=<key from the Azure portal>
+OPENAI_MODEL=<deployment name>
+```
+
+`Dockerfile.azure` builds a self-contained image for Container Apps, which has no GPU and no host folders: CPU torch, `bge-m3` and `bge-reranker-v2-m3` baked in (`HF_HUB_OFFLINE=1`), photo upload off (`ACCEPT_IMAGES=0`). XML and PDF invoices, ledger questions and regulation questions work as in the Docker run. With Azure CLI (`az login`) and Docker Desktop:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File deploy\azure\deploy.ps1                 # build here, push to ACR, create or update the app
+powershell -ExecutionPolicy Bypass -File deploy\azure\deploy.ps1 -CloudBuild     # build in Azure instead (az acr build)
+```
+
+- The script creates a resource group, an Azure Container Registry (Basic), a Container Apps environment and the app (4 vCPU, 8 GiB, port 8501, external HTTPS), then prints the link. Run it again after a code change.
+- The API key goes in as a Container Apps secret (`secretref:openai-key`), not as a plain environment variable. A `localhost` base URL is refused: Azure cannot reach a gateway on this machine.
+- Replicas: at most 1, because the ledger and chat state are SQLite files inside the container (they reset when it restarts). At least 0, so the app scales to zero when idle and costs nothing then; the first visit after that waits 2–3 minutes while the models load.
+- The page has no login; questions are capped at 150 a day (`DEMO_MAX_TURNS_PER_DAY`), as in the Docker run.
+- Checked locally with the same image, no GPU and no mounted folders: page up in about 60 s, no call to the Hugging Face hub, a regulation question answered with its citation (65 s for the first, models loading), an XML invoice sent to review. Memory stayed under 2 GiB; with 2 CPUs a regulation question took 150 s, hence 4 vCPU. Not yet run on Azure itself.
 
 ### Public demo (Hugging Face Spaces)
 

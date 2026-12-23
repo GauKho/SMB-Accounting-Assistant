@@ -1,0 +1,18 @@
+# Self-contained image for Azure Container Apps (deploy/azure/deploy.ps1): no GPU and no host mounts there,
+# so torch is the CPU build, the two retrieval models are baked in, and photo upload is off.
+FROM python:3.11-slim
+
+WORKDIR /app
+ENV PYTHONUNBUFFERED=1
+COPY requirements.txt .
+# CPU wheels: the CUDA build adds about 4 GB the container cannot use
+RUN sed -e 's#whl/cu124#whl/cpu#' -e 's#+cu124#+cpu#g' requirements.txt > requirements-cpu.txt \
+ && pip install --no-cache-dir -r requirements-cpu.txt
+RUN python -c "from huggingface_hub import snapshot_download as get; \
+get('BAAI/bge-m3', ignore_patterns=['onnx/*', 'imgs/*']); get('BAAI/bge-reranker-v2-m3')"
+# data/rag and data/synth_invoices come in with the code (.dockerignore keeps only those two from data/)
+COPY . .
+
+ENV HF_HUB_OFFLINE=1 RAG_DEVICE=cpu ACCEPT_IMAGES=0
+EXPOSE 8501
+CMD ["sh", "docker/start.sh"]

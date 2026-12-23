@@ -1,10 +1,15 @@
 .env
 .venv/
 .git/
-data/
+.claude/
+data/*
+!data/rag/
+!data/synth_invoices/
+data/rag/*.bak*
 logs/
 backups/
 dist/
+eval/results/
 ref_paper/
 notebooks/
 **/__pycache__/

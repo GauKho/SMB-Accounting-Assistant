@@ -192,7 +192,7 @@ Cả hai chỉ mở ở `127.0.0.1` (`.streamlit/config.toml`, `api.py`), và AP
 
 ### Chạy bằng Docker (một lệnh)
 
-Chạy `api.py` và trang Streamlit trong một container, trên sổ demo. Cần Docker Desktop đang chạy, `.env` có LLM, và đã làm các bước 1–3 ở [Bắt đầu nhanh](#bắt-đầu-nhanh) (chỉ mục RAG trong `data/rag`, hóa đơn giả trong `data/synth_invoices`, model trong `%USERPROFILE%\.cache\huggingface`). Image chỉ chứa code; `.env` không nằm trong image. Lần đầu chạy, container chép chỉ mục RAG và hóa đơn giả từ `data/` vào trong nó (SQLite không chạy được trên thư mục Windows gắn vào), nên sổ demo nằm trong container: `docker compose down` rồi `up` lại là có sổ demo mới, sổ thật `data/ledger.db` không bị đụng tới.
+Chạy `api.py` và trang Streamlit trong một container, trên sổ demo. Cần Docker Desktop đang chạy, `.env` có LLM, và đã làm các bước 1–3 ở [Bắt đầu nhanh](#bắt-đầu-nhanh) (chỉ mục RAG trong `data/rag`, hóa đơn giả trong `data/synth_invoices`, model trong `%USERPROFILE%\.cache\huggingface`). Image chứa code, chỉ mục RAG và hóa đơn giả (hai thư mục duy nhất của `data/` mà `.dockerignore` cho vào); `.env` và model không nằm trong image. Sổ demo được tạo trong container lúc khởi động, nên `docker compose down` rồi `up` lại là có sổ demo mới, sổ thật `data/ledger.db` không bị đụng tới. Sau khi dựng lại `data/rag`, chạy kèm `--build` để image có chỉ mục mới.
 
 ```powershell
 docker compose up --build                      # http://localhost:8501, chỉ máy này mở được
@@ -205,6 +205,29 @@ docker compose --profile public up --build     # thêm link công khai https://.
 - `OPENAI_BASE_URL` trỏ tới `localhost` (gateway chạy trên máy) được tự đổi thành `host.docker.internal` trong container; gateway đó phải đang chạy.
 - `gpus: all` cho đọc ảnh bằng VLM; máy không có GPU NVIDIA thì xóa dòng đó (đọc ảnh sẽ báo `VLM_UNAVAILABLE`). Model tìm quy định chạy CPU (`RAG_DEVICE=cpu`) để GPU 6 GB đủ cho VLM (4,7 GB). Ảnh đầu tiên sau mỗi lần khởi động chờ thêm khoảng 80 giây để nạp VLM từ thư mục model gắn vào; các ảnh sau 12–18 giây.
 - Dừng: Ctrl+C, hoặc `docker compose down`.
+
+### Triển khai lên Azure (Container Apps + Azure OpenAI)
+
+Link HTTPS cố định, không phụ thuộc máy này. Agent vốn gọi được mọi endpoint tương thích OpenAI, nên dùng Azure OpenAI không cần sửa code, chỉ đổi `.env`:
+
+```
+OPENAI_BASE_URL=https://<resource>.openai.azure.com/openai/v1/
+OPENAI_API_KEY=<key lấy trên Azure portal>
+OPENAI_MODEL=<tên deployment>
+```
+
+`Dockerfile.azure` dựng image tự chứa cho Container Apps, nơi không có GPU và không gắn được thư mục của máy: torch bản CPU, `bge-m3` và `bge-reranker-v2-m3` nằm sẵn trong image (`HF_HUB_OFFLINE=1`), tắt tải ảnh lên (`ACCEPT_IMAGES=0`). Hóa đơn XML, PDF, câu hỏi sổ và câu hỏi quy định chạy như bản Docker. Cần Azure CLI (`az login`) và Docker Desktop:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File deploy\azure\deploy.ps1                 # build trên máy, đẩy lên ACR, tạo hoặc cập nhật app
+powershell -ExecutionPolicy Bypass -File deploy\azure\deploy.ps1 -CloudBuild     # build trên Azure (az acr build)
+```
+
+- Script tạo resource group, Azure Container Registry (Basic), môi trường Container Apps và app (4 vCPU, 8 GiB, cổng 8501, HTTPS công khai), rồi in link. Sửa code xong chạy lại script là cập nhật.
+- API key được lưu dạng secret của Container Apps (`secretref:openai-key`), không phải biến môi trường thường. Base URL trỏ về `localhost` bị từ chối: Azure không gọi được gateway trên máy này.
+- Số bản chạy: tối đa 1, vì sổ và trạng thái hội thoại là file SQLite trong container (mất khi container khởi động lại). Tối thiểu 0, nên app tắt khi không ai dùng và lúc đó không tốn tiền; lượt mở đầu sau đó chờ 2–3 phút để nạp model.
+- Trang không có đăng nhập; giới hạn 150 câu hỏi mỗi ngày (`DEMO_MAX_TURNS_PER_DAY`), như bản Docker.
+- Đã chạy thử chính image này trên máy, không GPU, không gắn thư mục: trang lên sau khoảng 60 giây, không gọi Hugging Face hub, câu hỏi quy định trả lời đúng kèm căn cứ (câu đầu 65 giây vì nạp model), hóa đơn XML được đưa sang bước duyệt. RAM dưới 2 GiB; với 2 CPU một câu hỏi quy định mất 150 giây, nên chọn 4 vCPU. Chưa chạy trên chính Azure.
 
 ### Bản demo công khai (Hugging Face Spaces)
 
