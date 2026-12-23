@@ -62,7 +62,14 @@ class OpenAIBrain:
         self._category = llm("classify-category").with_structured_output(CategoryPick, method="function_calling")
         self._sql = llm("gen-sql").with_structured_output(SqlDraft, method="function_calling")
         self._answer = llm("answer-report")
+        self._condense = llm("condense-question")
         self._categories = ", ".join(categories)
+
+    async def condense(self, history: list[dict], text: str) -> str:
+        """A follow-up ("còn tháng 6 thì sao?") rewritten as a question that stands alone, from the chat's last turns."""
+        turns = "\n".join(f"Người dùng: {fence(t['q'])}\nTrợ lý: {fence(t['a'])}" for t in history)
+        msg = await self._condense.ainvoke(_prompt("condense").format(history=turns, text=fence(text)))
+        return str(msg.content).strip()
 
     async def parse_intent(self, text: str) -> ParsedCommand:
         prompt = _prompt("parse_intent").format(text=fence(text), categories=self._categories)

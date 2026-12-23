@@ -91,7 +91,9 @@ async def test_session_trace_names(tmp_path, monkeypatch):
         w = await session.start("ghi hóa đơn này", FIX / "total_mismatch.xml")
         r = await session.resume(w.thread_id, {"action": "reject"})
     assert [x["trace_name"] for x in seen] == ["qa-turn", "ledger-turn", "ledger-resume"]
-    assert [x["session_id"] for x in seen] == [q.thread_id, w.thread_id, w.thread_id]
+    # one Langfuse session per chat: the resume stays in the session of the turn it continues
+    assert [x["session_id"] for x in seen] == [q.conversation_id, w.conversation_id, w.conversation_id]
+    assert q.conversation_id != w.conversation_id
     assert q.trace_url == "https://trace/t1" and r.outcome
 
 

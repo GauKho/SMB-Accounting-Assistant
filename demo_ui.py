@@ -49,7 +49,8 @@ def code_ok(entered: str, expected: str) -> bool:
 
 
 def meta_line(r: dict) -> str:
-    parts = list(r.get("tools_used") or [])
+    parts = [f"hiểu là: {r['understood']}"] if r.get("understood") else []
+    parts += list(r.get("tools_used") or [])
     parts.append(f"{r['ms'] / 1000:.1f}".replace(".", ",") + " s")
     if r.get("trace_url"):
         parts.append(f"[trace]({r['trace_url']})")
@@ -64,6 +65,7 @@ def main() -> None:
     ss.setdefault("history", [])  # (role, text, meta)
     ss.setdefault("pending", None)
     ss.setdefault("thread_id", None)
+    ss.setdefault("conversation_id", None)  # chat memory on the API side: the last 3 turns of this chat
     ss.setdefault("error", None)
     if not ss.get("authed"):
         if not ACCESS_CODE:
@@ -98,6 +100,7 @@ def main() -> None:
         if r is None:
             return
         ss.pending, ss.thread_id = r["pending"], r["thread_id"] if r["pending"] else None
+        ss.conversation_id = r.get("conversation_id") or ss.conversation_id
         if r["pending"] and r["pending"]["type"] == "clarify":
             ss.history.append(("assistant", r["pending"]["question"], meta_line(r)))
         elif r["reply"]:
@@ -134,6 +137,9 @@ def main() -> None:
                 take(call("POST", "/resume", json={"thread_id": ss.thread_id, "answer": {"text": answer}}))
                 st.rerun()
         else:
+            if ss.history and st.button("Cuộc trò chuyện mới"):
+                ss.history, ss.conversation_id = [], None
+                st.rerun()
             if SAMPLES_DIR:
                 _samples(st, Path(SAMPLES_DIR))
             upload = st.file_uploader(f"Hóa đơn ({', '.join(UPLOAD_TYPES)})", type=UPLOAD_TYPES)
@@ -144,7 +150,8 @@ def main() -> None:
                 files = {"file": (upload.name, upload.getvalue())} if upload is not None else None
                 ss.history.append(("user", text + (f"  \n📎 {upload.name}" if upload else ""), ""))
                 with st.spinner("Đang xử lý..."):
-                    take(call("POST", "/turn", data={"text": text}, files=files))
+                    data = {"text": text} | ({"conversation_id": ss.conversation_id} if ss.conversation_id else {})
+                    take(call("POST", "/turn", data=data, files=files))
                 st.rerun()
 
     with ledger_tab:

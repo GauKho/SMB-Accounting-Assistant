@@ -90,7 +90,8 @@ def create_app(settings: Settings, *, servers: list[str] = SERVERS, brain=None, 
         return {"ok": True, "demo": demo}
 
     @app.post("/turn")
-    async def turn(request: Request, text: str = Form(...), file: UploadFile | None = File(None)):
+    async def turn(request: Request, text: str = Form(...), file: UploadFile | None = File(None),
+                   conversation_id: str | None = Form(None)):  # from the previous reply: continue that chat
         cap = settings.demo_max_turns_per_day
         if cap:
             day, n = request.app.state.turns
@@ -101,7 +102,7 @@ def create_app(settings: Settings, *, servers: list[str] = SERVERS, brain=None, 
         upload = (await file.read(), Path(file.filename or "").suffix) if file is not None else None
 
         async def run(session):
-            return (await session.start(text, user="web", upload=upload)).model_dump()
+            return (await session.start(text, user="web", upload=upload, conversation_id=conversation_id)).model_dump()
 
         return await guarded(request, run)
 

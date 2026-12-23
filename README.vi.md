@@ -175,7 +175,7 @@ Mở http://127.0.0.1:8501. Tiêu đề có `· sổ demo` khi backend chạy tr
 | Trả lời câu hỏi lại | Khi agent hỏi lại (ví dụ bút toán nào), gõ câu trả lời vào ô |
 | Xem sổ | Tab **Sổ**: 50 bút toán mới nhất, mới nhất ở trên; **Làm mới** để tải lại |
 
-Dưới mỗi câu trả lời: các tool agent đã gọi, thời gian, và link trace Langfuse khi bật trace. Lịch sử chat chỉ nằm trong tab trình duyệt (mất khi tải lại trang); bút toán vẫn nằm trong sổ.
+Dưới mỗi câu trả lời: các tool agent đã gọi, thời gian, và link trace Langfuse khi bật trace. Cuộc trò chuyện nằm trong tab trình duyệt (tải lại trang là cuộc mới), agent nhớ 3 lượt gần nhất ([Nhớ hội thoại](#nhớ-hội-thoại)); bút toán vẫn nằm trong sổ.
 
 **Dừng:** Ctrl+C ở cả hai terminal.
 
@@ -278,6 +278,7 @@ $env:DEMO_ACCESS_CODE="<mã>"; $env:SAMPLES_DIR="dist/hf_space/samples"; $env:GR
 | `/edit KEY=VALUE ...` | sửa trường trước khi duyệt, ví dụ `/edit invoice_date=2026-11-25 category=van_phong_pham` |
 | `/reject` | bỏ hóa đơn đang chờ |
 | `/huy` | bỏ lượt đang chờ |
+| `/moi` | bắt đầu cuộc trò chuyện mới: quên các câu trước ([Nhớ hội thoại](#nhớ-hội-thoại)) |
 | `/thoat` | thoát |
 
 Câu thường (không có `/`) đi qua `parse_intent`, chia theo ý định:
@@ -292,6 +293,17 @@ Câu thường (không có `/`) đi qua `parse_intent`, chia theo ý định:
 | `huy_thao_tac`, `ngoai_pham_vi` | "thôi", "thời tiết hôm nay" | trả lời ngắn |
 
 Mỗi câu trả lời in kèm thời gian và link trace (khi bật Langfuse).
+
+### Nhớ hội thoại
+
+Agent nhớ 3 lượt đã xong gần nhất của một cuộc trò chuyện, nên câu nối tiếp dựa được vào đó: "Tháng 5 chi bao nhiêu cho văn phòng phẩm?" rồi "còn tháng 6 thì sao?".
+
+- Mỗi lượt vẫn chạy trên một thread riêng của graph (`thread_id`, để tiếp tục bước duyệt). Cuộc trò chuyện có `conversation_id` do server tạo và trả về cùng câu trả lời; phía gọi gửi lại nó ở lượt sau. Không gửi thì lượt đó mở cuộc trò chuyện mới.
+- Các lượt gần nhất (câu hỏi đã hiểu, câu trả lời; mỗi phần tối đa 600 ký tự) lưu trong `AsyncSqliteStore` của LangGraph, ngay trong file checkpoint, theo khóa `("chat", conversation_id)`. Lượt đang chờ duyệt chỉ được lưu khi đã xong.
+- Khi cuộc trò chuyện đã có lượt trước, `parse_intent` nhờ LLM viết lại câu mới thành câu tự đủ ý (`agent/prompts/condense.md`), rồi chọn nhánh như cũ; các bước sau chỉ thấy câu đã viết lại. Lượt có file không được viết lại, và không viết lại lần nữa sau câu hỏi lại. Cuộc trò chuyện chưa có lượt trước thì không thêm lời gọi nào, nên các eval cũ không đổi.
+- Câu đã viết lại hiện dưới câu trả lời ("hiểu là: ..."), để thấy khi agent hiểu sai. Các lượt trước được bọc làm dữ liệu trong prompt.
+- Khung chat trong terminal: một cuộc trò chuyện cho cả phiên, `/moi` để bắt đầu cuộc mới. Trang web: cuộc trò chuyện nằm trong tab trình duyệt; nút **Cuộc trò chuyện mới** hoặc tải lại trang là bắt đầu cuộc mới. Langfuse gom trace của một cuộc trò chuyện vào một session. `demo_gradio.py` và `agent.cli` không gửi `conversation_id`: mỗi lượt riêng, không nhớ.
+- Đo bằng `eval.run_eval followup` (20 câu nối tiếp, xem [Đánh giá](#đánh-giá)).
 
 ## Tool của các MCP server
 
@@ -341,7 +353,7 @@ Mỗi server là một tiến trình FastMCP stdio, agent mở cả ba lúc kh�
 | Loại | Gồm | Kết quả có lặp lại được không | Đọc số thế nào |
 |---|---|---|---|
 | **Không dùng LLM** | `eval.run_eval invoices`, `eval.run_eval rag` (E1), `scripts.check_rag` | Có: cùng đầu vào luôn ra cùng kết quả, chạy một lần là đủ | Chất lượng của một bộ phận (bộ đọc hóa đơn, luật kiểm tra, bộ tìm kiếm), không phải của câu trả lời cuối |
-| **Dùng LLM qua API** (`LLM_MODEL`) | `eval.run_eval sql` (E3), `eval.run_eval e2e`, `eval.run_eval qa`, `eval.run_eval route`, `scripts.smoke.smoke_qa` | Không: model là model suy luận, `temperature=0` vẫn sinh khác nhau mỗi lần | Một lần chạy chỉ là một mẫu (30 câu có thể lệch 3–4 câu); chạy `--repeats 3`, đọc trung bình, pass^k (đúng mọi lần) và pass@k (đúng ít nhất một lần) |
+| **Dùng LLM qua API** (`LLM_MODEL`) | `eval.run_eval sql` (E3), `eval.run_eval e2e`, `eval.run_eval qa`, `eval.run_eval route`, `eval.run_eval followup`, `scripts.smoke.smoke_qa` | Không: model là model suy luận, `temperature=0` vẫn sinh khác nhau mỗi lần | Một lần chạy chỉ là một mẫu (30 câu có thể lệch 3–4 câu); chạy `--repeats 3`, đọc trung bình, pass^k (đúng mọi lần) và pass@k (đúng ít nhất một lần) |
 | **Dùng model chạy trên máy** (VLM đọc ảnh, ASR, OCR) | `tests/test_vlm_it.py`, `eval.run_eval invoices --images`, `scripts/measure_wer.py`, `scripts/compare_ocr.py` | Gần như có, nhưng phụ thuộc GPU và phiên bản model | Chất lượng đọc ảnh hoặc giọng nói, tách riêng khỏi LLM |
 
 Với câu hỏi quy định, LLM chen vào ba chỗ mà E1 không đo: chọn nhánh (`parse_intent` có đưa câu sang `hoi_quy_dinh` không), viết câu tìm kiếm gửi `search_rules` (và gọi mấy lần), viết câu trả lời (dẫn Điều nào). E1 đưa nguyên câu hỏi gốc vào bộ tìm kiếm, nên số E1 là chất lượng bộ tìm kiếm khi câu tìm kiếm tốt; `eval.run_eval qa` đo hành vi thật của agent. So `retr_recall` của `qa` (câu tìm kiếm do agent viết) với số E1 (câu hỏi gốc) để biết LLM giúp hay làm hại bước tìm kiếm; so `retr_recall` với `cite_recall` để biết câu trả lời bỏ sót gì đã tìm được.
@@ -411,6 +423,7 @@ $env:LOG_STDERR_LEVEL="WARNING"
 .\.venv\Scripts\python -m eval.run_eval sql --questions eval/sql_questions.holdout.jsonl --repeats 3   # mỗi câu 3 lần: pass^k, pass@k
 .\.venv\Scripts\python -m eval.run_eval qa --repeats 3   # câu trả lời cho 81 câu hỏi quy định E1: trích dẫn đúng, có căn cứ, từ chối
 .\.venv\Scripts\python -m eval.run_eval route --repeats 3   # chỉ bước chọn nhánh, trên câu quy định và câu hỏi sổ
+.\.venv\Scripts\python -m eval.run_eval followup --repeats 3   # nhớ hội thoại: 20 câu nối tiếp được viết lại rồi chọn nhánh
 ```
 
 Bộ câu kiểm tra thứ hai `eval/sql_questions.holdout2.jsonl` (30 câu) được để dành đến lần đo self-consistency bên dưới, là lần dùng đầu tiên; từ đó nó không còn là bộ chưa xem.

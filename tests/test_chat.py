@@ -67,6 +67,15 @@ async def test_chat_question_then_quit(s):
     assert "(query_summary · " in out
 
 
+
+async def test_chat_remembers_until_moi(s):
+    brain = FakeBrain([HOI, HOI, HOI], rewrites=["Tháng 6 chi bao nhiêu?"])
+    qa = FakeQA(*[QAResult(reply=f"Đáp {i}.", tools_used=["query_summary"]) for i in range(3)])
+    code, out = await _chat(s, ["Tháng 5 chi bao nhiêu?", "còn tháng 6?", "/moi", "còn tháng 7?", "/thoat"], brain, qa)
+    assert len(brain.condense_calls) == 1 and qa.questions[1:] == ["Tháng 6 chi bao nhiêu?", "còn tháng 7?"]
+    assert "hiểu là: Tháng 6 chi bao nhiêu?" in out and "Đã bắt đầu cuộc trò chuyện mới." in out
+
+
 async def test_chat_file_then_approve_writes(s, tmp_path):
     folder = tmp_path / "thu muc co dau cach"
     folder.mkdir()

@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from agent.qa import QAResult
 from agent.session import QUOTA_MESSAGE
 from tests.fake_brain import FakeBrain
 from tests.test_chat import FIX, GHI, HOI, FakeQA, s  # noqa: F401 (fixture s)
@@ -146,3 +147,39 @@ def test_daily_turn_cap(make_client, s):  # FakeBrain([HOI, HOI]), FakeQA with t
     with make_client(FakeBrain([HOI, HOI]), FakeQA(*[QAResult(reply="ok", tools_used=[])] * 2)) as c:
         assert [c.post("/turn", data={"text": "a?"}).status_code for _ in range(3)] == [200, 200, 429]
         assert "hết 2 lượt" in c.post("/turn", data={"text": "a?"}).json()["detail"]
+
+
+def test_follow_up_is_rewritten_from_the_same_chat_only(make_client):
+    """Chat memory: the 2nd turn of a chat sees the 1st; a new chat sees nothing and skips the rewrite."""
+    brain = FakeBrain([HOI, HOI, HOI], rewrites=["Tháng 6 chi bao nhiêu?"])
+    qa = FakeQA(*[QAResult(reply=f"Đáp {i}.", tools_used=["query_summary"]) for i in range(3)])
+    with make_client(brain, qa) as c:
+        first = c.post("/turn", data={"text": "Tháng 5 chi bao nhiêu?"}).json()
+        conv = first["conversation_id"]
+        second = c.post("/turn", data={"text": "còn tháng 6?", "conversation_id": conv}).json()
+        other = c.post("/turn", data={"text": "còn tháng 7?"}).json()
+    assert brain.condense_calls == [{"history": [{"q": "Tháng 5 chi bao nhiêu?", "a": "Đáp 0."}], "text": "còn tháng 6?"}]
+    assert qa.questions == ["Tháng 5 chi bao nhiêu?", "Tháng 6 chi bao nhiêu?", "còn tháng 7?"]
+    assert second["conversation_id"] == conv and second["understood"] == "Tháng 6 chi bao nhiêu?"
+    assert other["conversation_id"] != conv and other["understood"] is None
+
+
+def test_memory_keeps_last_three_finished_turns_not_pending_ones(make_client):
+    brain = FakeBrain([HOI] * 4 + [GHI], rewrites=["q1", "q2", "q3"])
+    qa = FakeQA(*[QAResult(reply=f"a{i}", tools_used=[]) for i in range(4)])
+    with make_client(brain, qa) as c:
+        conv = c.post("/turn", data={"text": "q0"}).json()["conversation_id"]
+        for i in range(1, 4):
+            c.post("/turn", data={"text": f"x{i}", "conversation_id": conv})
+        pending = c.post("/turn", data={"text": "ghi hóa đơn này", "conversation_id": conv},
+                         files={"file": ("a.xml", XML)}).json()
+        session = c.app.state.session
+        turns = c.portal.call(session.recent_turns, conv)
+    assert pending["pending"] is not None and len(brain.condense_calls) == 3  # a file turn is not rewritten
+    assert [t["q"] for t in turns] == ["q1", "q2", "q3"]  # q0 dropped; the waiting invoice not stored
+
+
+def test_bad_conversation_id_is_400(make_client):
+    with make_client(FakeBrain([HOI]), FakeQA()) as c:
+        r = c.post("/turn", data={"text": "tháng này chi bao nhiêu?", "conversation_id": "../x"})
+    assert r.status_code == 400

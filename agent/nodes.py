@@ -103,7 +103,12 @@ class Nodes:
 
     async def parse_intent(self, s: AgentState) -> dict:
         log_event("stage", node="parse_intent")
-        cmd = await self.brain.parse_intent(s.text or "")
+        update = {}
+        # Memory: a follow-up is rewritten once (not again after clarify); a file turn stands on its own.
+        if s.history and s.asked is None and not s.file_uri:
+            text = await self.brain.condense(s.history, s.text or "") or s.text
+            update = {"text": text, "asked": s.text}
+        cmd = await self.brain.parse_intent(update.get("text", s.text) or "")
         periods, unknown = [], None
         for phrase in _flat(cmd.slots.get("period_texts")):
             r = normalize_period(phrase, self.today())
@@ -111,7 +116,7 @@ class Nodes:
                 unknown = unknown or str(phrase)
             else:
                 periods.append(r)
-        return {"command": cmd, "periods": periods, "unknown_period": unknown}
+        return {**update, "command": cmd, "periods": periods, "unknown_period": unknown}
 
     def route_intent(self, s: AgentState) -> str:
         c = s.command
