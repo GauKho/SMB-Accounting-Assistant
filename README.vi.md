@@ -171,7 +171,7 @@ Mở http://127.0.0.1:8501. Tiêu đề có `· sổ demo` khi backend chạy tr
 |---|---|
 | Hỏi về sổ hoặc quy định | Gõ vào ô dưới cùng, Enter: `Tháng này chi bao nhiêu theo danh mục?`, `Hóa đơn điện tử phải lập khi nào?` |
 | Ghi một hóa đơn | Tab **Chat** → **Upload** file `.xml`, `.pdf`, `.jpg` hoặc `.png` (≤ 10 MB, ví dụ `data/synth_invoices/xml/INV-0003.xml`) → nút **Gửi <tên file>** (gửi câu "ghi hóa đơn này"), hoặc gõ câu lệnh riêng rồi Enter |
-| Duyệt hóa đơn đang chờ | Khung vàng ghi lý do cần duyệt (`TOTAL_MATCH`, `over_limit`, `source:image`...). Sửa trường trong form (tiền viết `33.000.000`), chọn danh mục, rồi **Lưu bản sửa** (kiểm lại), **Duyệt** (ghi sổ) hoặc **Từ chối**. **Bỏ lượt** để bỏ lượt đang chờ |
+| Duyệt hóa đơn đang chờ | Khung vàng ghi lý do cần duyệt bằng một câu (vd "Cần bạn kiểm tra vì thiếu số hóa đơn; chưa chắc đã đọc đúng ngày hóa đơn."; mã `TOTAL_MATCH`, `low_conf:<trường>`... vẫn ghi trong log). Sửa trường trong form (tiền viết `33.000.000`), chọn danh mục, rồi **Lưu bản sửa** (kiểm lại), **Duyệt** (ghi sổ) hoặc **Từ chối**. **Bỏ lượt** để bỏ lượt đang chờ |
 | Trả lời câu hỏi lại | Khi agent hỏi lại (ví dụ bút toán nào), gõ câu trả lời vào ô |
 | Xem sổ | Tab **Sổ**: 50 bút toán mới nhất, mới nhất ở trên; **Làm mới** để tải lại |
 

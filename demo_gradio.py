@@ -102,7 +102,7 @@ class Demo:
         if not state.get("authed") or not p or p["type"] != "review":
             return {"visible": False}
         proposal = p["proposal"]
-        reasons = "**Cần duyệt trước khi ghi sổ:** " + (", ".join(p["reasons"]) or "-")
+        reasons = p.get("reasons_text") or "**Cần duyệt trước khi ghi sổ:** " + (", ".join(p["reasons"]) or "-")
         if "patch" in proposal:  # edit of an existing entry: before/after only
             return {"visible": True, "reasons": f"{reasons}\n\nTrước: `{proposal['before']}`\n\nSửa thành: "
                     f"`{proposal['patch']}`", "rows": [], "categories": [], "category": None, "allowed": p["allowed"]}

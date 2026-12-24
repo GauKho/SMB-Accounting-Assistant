@@ -18,7 +18,7 @@ from agent.report_answer import (ANSWER_MAX_ROWS, comment_has_numbers, is_empty,
                                  render_table)
 from agent.state import AgentState, Brain, ToolCaller, ToolFailure, TransientToolError, RETRYABLE
 from config import Settings
-from core.accounting_rules import patch_allowed
+from core.accounting_rules import BAN_LE_REQUIRED, patch_allowed
 from core.einvoice import parse_vnd
 from core.periods import normalize_period
 from core.schemas import HEADER_FIELDS, KEY_FIELDS, CategoryPick, CheckResult, Invoice
@@ -80,6 +80,45 @@ def gate_decision(invoice: Invoice, checks: list[CheckResult], category_conf: fl
     if invoice.source in IMAGE_SOURCES:  # a small local VLM can misread; a person always checks
         reasons.append("source:image")
     return ("review" if reasons else "auto"), reasons
+
+
+FIELD_NAMES = {"seller_name": "tên người bán", "seller_tax_id": "mã số thuế người bán",
+               "invoice_symbol": "ký hiệu hóa đơn", "invoice_number": "số hóa đơn", "invoice_date": "ngày hóa đơn",
+               "subtotal": "tiền trước thuế", "vat_amount": "tiền thuế", "total_amount": "tổng tiền",
+               "category": "danh mục"}
+RULE_TEXT = {
+    "TOTAL_UNREADABLE": "không đọc được tổng tiền",
+    "LINE_AMOUNT": "tiền một số dòng hàng không khớp số lượng × đơn giá",
+    "TOTAL_MATCH": "tổng tiền không khớp tiền trước thuế cộng tiền thuế",
+    "VAT_MATCH": "tiền thuế không khớp thuế suất",
+    "VAT_RATE_VALID": "thuế suất không hợp lệ",
+    "TAX_ID_FORMAT": "mã số thuế người bán sai định dạng",
+    "DATE_RANGE": "ngày hóa đơn ở tương lai hoặc quá cũ",
+    "BUYER_INFO": "thông tin người mua thiếu hoặc không phải của cửa hàng",
+    "source:image": "hóa đơn đọc từ ảnh nên luôn cần người kiểm tra",
+}
+
+
+def explain_reasons(reasons: list[str], invoice: Invoice | None, limit_vnd: int) -> str:
+    """One Vietnamese sentence for the review reason codes; the codes stay in state for logs and evals."""
+    parts, unsure = [], []
+    for r in reasons:
+        if r.startswith("low_conf:"):
+            unsure.append(FIELD_NAMES.get(r[9:], r[9:]))
+        elif r == "REQUIRED_FIELDS":
+            retail = invoice is not None and invoice.doc_type == "ban_le"  # same required set as the rule
+            required = BAN_LE_REQUIRED if retail else HEADER_FIELDS
+            missing = [FIELD_NAMES[f] for f in required if invoice and getattr(invoice, f) in (None, "")]
+            if invoice and not retail and not invoice.lines:
+                missing.append("dòng hàng")
+            parts.append("thiếu " + (", ".join(missing) if missing else "thông tin bắt buộc"))
+        elif r == "over_limit":
+            parts.append(f"tổng tiền vượt hạn mức tự ghi sổ {_vnd(limit_vnd)}")
+        else:
+            parts.append(RULE_TEXT.get(r, r))
+    if unsure:
+        parts.append("chưa chắc đã đọc đúng " + ", ".join(unsure))
+    return ("Cần bạn kiểm tra vì " + "; ".join(parts) + ".") if parts else ""
 
 
 class Nodes:
@@ -227,7 +266,7 @@ class Nodes:
             return {"reply": f"{table}\n{footer}", "outcome": "warn:ANSWER_LLM_ERROR"}
         if mode == "answer":
             if text and numbers_match_table(text, cols, rows, question):
-                return {"reply": f"{text}\n{footer}", "outcome": "answered"}
+                return {"reply": f"{text}\n{table}\n{footer}", "outcome": "answered"}
             return {"reply": f"{table}\n{footer}", "outcome": "warn:ANSWER_DROPPED"}
         if text and not comment_has_numbers(text, question):
             return {"reply": f"{text}\n{table}\n{footer}", "outcome": "answered"}
@@ -307,6 +346,7 @@ class Nodes:
             "proposal": proposal,
             "category": s.category.model_dump() if s.category else None,
             "reasons": s.reasons,
+            "reasons_text": explain_reasons(s.reasons, s.invoice if is_new else None, self.s.auto_limit_vnd),
             "allowed": allowed,
         })
         action = answer.get("action")

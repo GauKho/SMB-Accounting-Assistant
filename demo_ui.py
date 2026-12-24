@@ -174,7 +174,7 @@ def _samples(st, folder: Path) -> None:
 
 def _review_card(st, ss, p: dict, call, take) -> None:
     proposal = p["proposal"]
-    st.warning("Cần duyệt trước khi ghi sổ: " + (", ".join(p["reasons"]) or "-"))
+    st.warning(p.get("reasons_text") or "Cần duyệt trước khi ghi sổ: " + (", ".join(p["reasons"]) or "-"))
     if "patch" in proposal:  # edit of an existing entry: before/after only
         st.json({"trước": proposal["before"], "sửa thành": proposal["patch"]})
         form, category_before, category_after = {}, None, ""

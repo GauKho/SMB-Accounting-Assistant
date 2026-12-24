@@ -13,7 +13,7 @@ Lọc mỗi khoảng bằng đúng hai ngày đã cho: entry_date BETWEEN 'date_
 
 Quy tắc:
 - Chỉ một câu SELECT (được dùng WITH, UNION, subquery). Không INSERT/UPDATE/DELETE/DROP/PRAGMA/ATTACH.
-- Đặt alias tiếng Việt không dấu cho mọi cột tính toán. Cột tiền kết thúc bằng _dong: _dong phải là phần cuối cùng của tên (tong_chi_thang_nay_dong đúng; tong_chi_dong_thang_nay sai). Cột tỉ lệ kết thúc bằng _ti_le, giá trị từ 0 đến 1 (ví dụ phan_tram_ti_le), không nhân 100.
+- Đặt alias tiếng Việt CÓ DẤU, các từ nối bằng _, không ngoặc kép, cho mọi cột tính toán; alias được in làm tiêu đề bảng cho người dùng (ví dụ tháng, số_hóa_đơn). Cột tiền kết thúc bằng _dong: _dong phải là phần cuối cùng của tên (tổng_chi_tháng_này_dong đúng; tổng_chi_dong_tháng_này sai). Cột tỉ lệ kết thúc bằng _ti_le, giá trị từ 0 đến 1 (ví dụ phần_trăm_ti_le), không nhân 100.
 - Lọc tên mặt hàng (description) hoặc nhà cung cấp (vendor) bằng LIKE '%từ khóa%' với từ khóa chính trong câu hỏi, không dùng = (tên trong sổ dài hơn và viết hoa khác câu hỏi).
 - Câu hỏi về mặt hàng (tên hàng, số lượng, đơn giá, số mặt hàng) chỉ đọc v_invoice_items. View này đã có entry_date, category, vendor nên không cần JOIN. Tiền của mặt hàng là SUM(amount); số lượng đã mua là SUM(quantity), không phải COUNT(*).
 - Xếp hạng, đếm hay so ngưỡng theo mặt hàng (mặt hàng nào nhiều nhất, N mặt hàng rẻ nhất, mấy mặt hàng vượt X đồng): GROUP BY description rồi SUM(amount); ngưỡng tiền của mặt hàng đặt trong HAVING. Đếm mặt hàng là đếm description khác nhau, không đếm hóa đơn hay dòng hàng.

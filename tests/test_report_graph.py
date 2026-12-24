@@ -110,7 +110,7 @@ async def test_gen_sql_prompt_formats():
                                      previous="(chưa có)", categories="dien_nuoc")
     assert "_dong" in text and "_ti_le" in text and "<question>q</question>" in text
     # smoke 15/12: LLM filtered "quý 3" as one month and named a money column tong_chi_dong_nam_nay
-    assert "entry_date BETWEEN" in text and "tong_chi_thang_nay_dong" in text
+    assert "entry_date BETWEEN" in text and "tổng_chi_tháng_này_dong" in text
 
 
 # ---------------------------------------------------------------- answer_report (Task 6)
@@ -123,7 +123,7 @@ EMPTY = SqlDraft(sql="SELECT SUM(total_amount) AS tong_dong FROM v_entries WHERE
 async def test_one_row_answer_in_words(tmp_path):
     app, _, brain = _app(tmp_path, drafts=[ONE], answers=["Tổng chi là 44.000.000 ₫."])
     out, _ = await _ask(app, "tổng chi bao nhiêu")
-    assert out["reply"] == "Tổng chi là 44.000.000 ₫.\nTruy vấn: tổng chi"
+    assert out["reply"] == "Tổng chi là 44.000.000 ₫.\nTong (₫)\n44.000.000 ₫\nTruy vấn: tổng chi"
     assert brain.answer_calls[0]["mode"] == "answer" and "44.000.000 ₫" in brain.answer_calls[0]["table"]
     assert out["outcome"] == "answered"
 
@@ -131,7 +131,7 @@ async def test_one_row_answer_in_words(tmp_path):
 async def test_wrong_number_falls_back_to_table(tmp_path):
     app, _, _ = _app(tmp_path, drafts=[ONE], answers=["Tổng chi là 45.000.000 ₫."])
     out, _ = await _ask(app, "tổng chi bao nhiêu")
-    assert "45.000.000" not in out["reply"] and "tong_dong" in out["reply"] and "44.000.000 ₫" in out["reply"]
+    assert "45.000.000" not in out["reply"] and "Tong (₫)" in out["reply"] and "44.000.000 ₫" in out["reply"]
     assert out["reply"].endswith("Truy vấn: tổng chi") and out["outcome"] == "warn:ANSWER_DROPPED"
 
 
@@ -143,13 +143,13 @@ async def test_three_rows_words_four_rows_table(tmp_path):
     out, _ = await _ask(app, "chi theo danh mục")
     assert brain.answer_calls[0]["mode"] == "comment"
     lines = out["reply"].splitlines()
-    assert lines[0] == "Các danh mục chi đều nhau." and lines[1].startswith("category") and lines[-1].startswith("Truy vấn:")
+    assert lines[0] == "Các danh mục chi đều nhau." and lines[1].startswith("Danh mục") and lines[-1].startswith("Truy vấn:")
 
 
 async def test_comment_with_number_dropped(tmp_path):
     app, _, _ = _app(tmp_path, drafts=[GOOD], answers=["Vận chuyển chênh 12 triệu."], n_entries=5)
     out, _ = await _ask(app, "chi theo danh mục")
-    assert "12 triệu" not in out["reply"] and out["reply"].startswith("category")
+    assert "12 triệu" not in out["reply"] and out["reply"].startswith("Danh mục")
     assert out["outcome"] == "warn:COMMENT_DROPPED"
 
 
@@ -163,7 +163,7 @@ async def test_empty_result_no_llm(tmp_path):
 async def test_answer_llm_error_prints_table(tmp_path):
     app, _, _ = _app(tmp_path, drafts=[ONE], answers=[RuntimeError("429")])
     out, _ = await _ask(app, "tổng chi bao nhiêu")
-    assert out["reply"].startswith("tong_dong") and "44.000.000 ₫" in out["reply"]
+    assert out["reply"].startswith("Tong (₫)") and "44.000.000 ₫" in out["reply"]
 
 
 async def test_answer_prompts_format():

@@ -58,7 +58,7 @@ async def test_e2e_pdf_auto_writes(s):
 
 async def test_e2e_mismatch_pause_then_approve_in_new_run(s):
     code, out = await _ghi(s, "total_mismatch.xml")
-    assert code == 0 and "TOTAL_MATCH" in out and _rows(s) == []
+    assert code == 0 and "tổng tiền không khớp" in out and _rows(s) == []
     code, out = await run(["--thread", _thread(out), "--approve"], brain=FakeBrain([]), settings=s)
     assert code == 0 and "lệch tổng" in out
     assert _rows(s) == [(99_999_000, 1, "hang_hoa_mua_vao", 1)]
@@ -70,7 +70,7 @@ async def test_e2e_edit_then_approve(s):
     tid = _thread(out)
     code, out = await run(["--thread", tid, "--edit", "total_amount=33.000.000", "--edit", "category=van_chuyen"],
                           brain=FakeBrain([]), settings=s)
-    assert code == 0 and "TOTAL_MATCH" not in out and "over_limit" in out
+    assert code == 0 and "tổng tiền không khớp" not in out and "vượt hạn mức" in out
     code, out = await run(["--thread", tid, "--approve"], brain=FakeBrain([]), settings=s)
     assert _rows(s) == [(33_000_000, 0, "van_chuyen", 1)]
 

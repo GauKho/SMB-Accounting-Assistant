@@ -173,7 +173,7 @@ def describe_pending(p: dict) -> list[str]:
             lines.append(f"  {key}: {_vnd(value) if isinstance(value, int) else value}")
         if p.get("category"):
             lines.append(f"  danh mục: {p['category']['name']} (độ tin cậy {p['category']['confidence']:.2f})")
-    lines.append(f"  lý do cần duyệt: {', '.join(p['reasons']) or '-'}")
+    lines.append(f"  {p.get('reasons_text') or 'lý do cần duyệt: ' + (', '.join(p['reasons']) or '-')}")
     return lines
 
 

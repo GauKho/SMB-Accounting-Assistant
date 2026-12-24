@@ -171,7 +171,7 @@ Open http://127.0.0.1:8501. The title shows `· sổ demo` when the backend runs
 |---|---|
 | Ask about the ledger or regulations | Type in the box at the bottom, press Enter: `Tháng này chi bao nhiêu theo danh mục?`, `Hóa đơn điện tử phải lập khi nào?` |
 | Record an invoice | Tab **Chat** → **Upload** a `.xml`, `.pdf`, `.jpg` or `.png` (≤ 10 MB, e.g. `data/synth_invoices/xml/INV-0003.xml`) → button **Gửi <file>** (sends "ghi hóa đơn này"), or type your own instruction and press Enter |
-| Review a paused invoice | A yellow box lists why it needs review (`TOTAL_MATCH`, `over_limit`, `source:image`...). Fix fields in the form (amounts as `33.000.000`), pick a category, then **Lưu bản sửa** (save edit, checks again), **Duyệt** (approve and write) or **Từ chối** (reject). **Bỏ lượt** drops the paused turn |
+| Review a paused invoice | A yellow box says in one sentence why it needs review (e.g. "Cần bạn kiểm tra vì thiếu số hóa đơn; chưa chắc đã đọc đúng ngày hóa đơn."; the codes `TOTAL_MATCH`, `low_conf:<field>`... stay in the logs). Fix fields in the form (amounts as `33.000.000`), pick a category, then **Lưu bản sửa** (save edit, checks again), **Duyệt** (approve and write) or **Từ chối** (reject). **Bỏ lượt** drops the paused turn |
 | Answer a follow-up question | When the agent asks back (e.g. which entry), type the answer in the box |
 | See the ledger | Tab **Sổ**: 50 latest entries, newest first; **Làm mới** reloads |
 

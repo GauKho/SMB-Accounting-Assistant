@@ -35,3 +35,19 @@ def test_reasons_order():
     assert reasons[0] == "TOTAL_MATCH"
     assert "low_conf:seller_tax_id" in reasons
     assert reasons[-3:] == ["low_conf:category", "over_limit", "source:image"]
+
+
+FULL = dict(seller_name="A", seller_tax_id="0100000001", invoice_symbol="1C26TAA", invoice_date="2026-12-01",
+            subtotal=1, vat_amount=0)
+
+
+def test_explain_reasons_one_sentence():
+    from agent.nodes import explain_reasons
+    text = explain_reasons(["REQUIRED_FIELDS", "low_conf:invoice_number", "low_conf:category", "over_limit"],
+                           _invoice(invoice_number=None, **FULL), 20_000_000)
+    assert text == ("Cần bạn kiểm tra vì thiếu số hóa đơn, dòng hàng; tổng tiền vượt hạn mức tự ghi sổ "
+                    "20.000.000 ₫; chưa chắc đã đọc đúng số hóa đơn, danh mục.")
+    retail = _invoice(doc_type="ban_le", seller_name=None, invoice_date="2026-12-01")
+    assert explain_reasons(["REQUIRED_FIELDS"], retail, 1) == "Cần bạn kiểm tra vì thiếu tên người bán."
+    assert "REQUIRED_FIELDS" not in text and "low_conf" not in text
+    assert explain_reasons([], None, 1) == "" and "XYZ" in explain_reasons(["XYZ"], None, 1)

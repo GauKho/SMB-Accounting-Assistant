@@ -29,10 +29,31 @@ def format_cell(column: str, value) -> str:
     return str(value)
 
 
+# columns a query can return straight from v_entries / v_invoice_items (db/schema.sql)
+VIEW_HEADERS = {"id": "Mã bút toán", "entry_id": "Mã bút toán", "entry_date": "Ngày", "category": "Danh mục",
+                "vendor": "Nhà cung cấp", "subtotal": "Tiền trước thuế", "vat_amount": "Tiền thuế",
+                "total_amount": "Tổng tiền", "description": "Mặt hàng", "quantity": "Số lượng",
+                "unit_price": "Đơn giá", "amount": "Thành tiền", "vat_rate": "Thuế suất"}
+
+
+def header(column: str) -> str:
+    """Column title for people: tổng_chi_tháng_này_dong -> 'Tổng chi tháng này (₫)'."""
+    if column in VIEW_HEADERS:
+        return VIEW_HEADERS[column]
+    name, unit = column, ""
+    if name.endswith("_dong"):
+        name, unit = name[:-5], " (₫)"
+    elif name.endswith("_ti_le"):
+        name, unit = name[:-6], " (%)"
+    name = name.replace("_", " ").strip()
+    return (name[:1].upper() + name[1:] + unit) if name else column
+
+
 def render_table(columns: list[str], rows: list[list], truncated: bool) -> str:
     shown = [[format_cell(c, v) for c, v in zip(columns, r)] for r in rows[:TABLE_MAX_ROWS]]
-    widths = [max(len(x) for x in col) for col in zip(columns, *shown)]
-    lines = [" | ".join(x.ljust(w) for x, w in zip(r, widths)).rstrip() for r in [columns, *shown]]
+    titles = [header(c) for c in columns]
+    widths = [max(len(x) for x in col) for col in zip(titles, *shown)]
+    lines = [" | ".join(x.ljust(w) for x, w in zip(r, widths)).rstrip() for r in [titles, *shown]]
     rest = len(rows) - len(shown)
     if rest > 0:
         lines.append(f"… còn {'hơn ' if truncated else ''}{rest} dòng")

@@ -77,3 +77,11 @@ def test_result_key_ignores_labels_order_and_ratio_noise():
     assert result_key([[1500000.4]]) == result_key([[1500000]])
     assert result_key([["Bút bi"], ["Giấy"]]) == result_key([["Giấy"], ["Bút bi"]])
     assert result_key([["a", 100]]) != result_key([["a", 100], ["b", 0]])
+
+
+def test_header_readable():
+    from agent.report_answer import header
+    assert header("tổng_chi_tháng_này_dong") == "Tổng chi tháng này (₫)"
+    assert header("phần_trăm_ti_le") == "Phần trăm (%)"
+    assert header("category") == "Danh mục" and header("_dong") == "_dong"
+    assert render_table(["vendor", "tổng_dong"], [["A", 5]], truncated=False).splitlines()[0] == "Nhà cung cấp | Tổng (₫)"
