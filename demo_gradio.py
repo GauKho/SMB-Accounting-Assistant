@@ -17,7 +17,10 @@ from pathlib import Path
 
 import requests
 
+from core.schemas import FIELD_LABELS
 from demo_ui import DEFAULT_FILE_TEXT, LABELS, MONEY_COLUMNS, TIMEOUT_S, _shown, changed_fields, code_ok, fmt_vnd, meta_line
+
+FIELD_KEYS = {label: key for key, label in FIELD_LABELS.items()}  # edited grid rows come back by label
 
 try:  # ZeroGPU refuses to start a Space without one GPU function; the models here run on CPU
     import spaces
@@ -108,7 +111,7 @@ class Demo:
                     f"`{proposal['patch']}`", "rows": [], "categories": [], "category": None, "allowed": p["allowed"]}
         current = (p.get("category") or {}).get("name")
         cats = (self.call("GET", "/categories")[0] or {}).get("categories") or ([current] if current else [])
-        return {"visible": True, "reasons": reasons, "rows": [[k, _shown(v)] for k, v in proposal.items()],
+        return {"visible": True, "reasons": reasons, "rows": [[FIELD_LABELS.get(k, k), _shown(v)] for k, v in proposal.items()],
                 "categories": cats, "category": current if current in cats else (cats[0] if cats else None),
                 "allowed": p["allowed"]}
 
@@ -122,7 +125,7 @@ class Demo:
             return history, state
         answer = {"action": action}
         if action == "edit":
-            form = {str(r[0]): "" if r[1] is None else str(r[1]) for r in rows or [] if r and r[0]}
+            form = {FIELD_KEYS.get(str(r[0]), str(r[0])): "" if r[1] is None else str(r[1]) for r in rows or [] if r and r[0]}
             fields = changed_fields(p["proposal"], form, (p.get("category") or {}).get("name"), category or "")
             if not fields:
                 history.append({"role": "assistant", "content": "⚠ Chưa sửa trường nào."})

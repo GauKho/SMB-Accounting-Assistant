@@ -19,6 +19,7 @@ from agent.nodes import EDITABLE_FIELDS, MONEY_FIELDS, _vnd, parse_money_edit
 from agent.state import Brain
 from config import Settings
 from core.file_store import ALLOWED_SUFFIXES, make_file_store
+from core.schemas import FIELD_LABELS
 from observability import setup_tracing
 
 
@@ -167,10 +168,10 @@ def describe_pending(p: dict) -> list[str]:
         lines.append(f"  bút toán #{before['id']}: {before.get('vendor') or '?'}, "
                      f"{before.get('invoice_symbol')}/{before.get('invoice_number')}, "
                      f"tổng {_vnd(before.get('total_amount'))}, danh mục {before.get('category')}")
-        lines.append(f"  sửa thành: {proposal['patch']}")
+        lines.append("  sửa thành: " + ", ".join(f"{FIELD_LABELS.get(k, k)} = {v}" for k, v in proposal["patch"].items()))
     else:
         for key, value in proposal.items():
-            lines.append(f"  {key}: {_vnd(value) if isinstance(value, int) else value}")
+            lines.append(f"  {FIELD_LABELS.get(key, key)}: {_vnd(value) if isinstance(value, int) else value}")
         if p.get("category"):
             lines.append(f"  danh mục: {p['category']['name']} (độ tin cậy {p['category']['confidence']:.2f})")
     lines.append(f"  {p.get('reasons_text') or 'lý do cần duyệt: ' + (', '.join(p['reasons']) or '-')}")

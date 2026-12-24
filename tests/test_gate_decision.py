@@ -51,3 +51,11 @@ def test_explain_reasons_one_sentence():
     assert explain_reasons(["REQUIRED_FIELDS"], retail, 1) == "Cần bạn kiểm tra vì thiếu tên người bán."
     assert "REQUIRED_FIELDS" not in text and "low_conf" not in text
     assert explain_reasons([], None, 1) == "" and "XYZ" in explain_reasons(["XYZ"], None, 1)
+
+
+def test_review_card_uses_labels():
+    from agent.session import describe_pending
+    p = {"type": "review", "proposal": {"seller_name": "Cty A", "total_amount": 870000}, "reasons": [],
+         "category": None}
+    lines = describe_pending(p)
+    assert "  Tên người bán: Cty A" in lines and "  Tổng tiền: 870.000 ₫" in lines

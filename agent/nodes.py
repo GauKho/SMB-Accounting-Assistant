@@ -21,7 +21,7 @@ from config import Settings
 from core.accounting_rules import BAN_LE_REQUIRED, patch_allowed
 from core.einvoice import parse_vnd
 from core.periods import normalize_period
-from core.schemas import HEADER_FIELDS, KEY_FIELDS, CategoryPick, CheckResult, Invoice
+from core.schemas import FIELD_LABELS, HEADER_FIELDS, KEY_FIELDS, CategoryPick, CheckResult, Invoice
 from logs import log_event
 
 EDITABLE_FIELDS = frozenset(HEADER_FIELDS) | {"category"}
@@ -82,10 +82,6 @@ def gate_decision(invoice: Invoice, checks: list[CheckResult], category_conf: fl
     return ("review" if reasons else "auto"), reasons
 
 
-FIELD_NAMES = {"seller_name": "tên người bán", "seller_tax_id": "mã số thuế người bán",
-               "invoice_symbol": "ký hiệu hóa đơn", "invoice_number": "số hóa đơn", "invoice_date": "ngày hóa đơn",
-               "subtotal": "tiền trước thuế", "vat_amount": "tiền thuế", "total_amount": "tổng tiền",
-               "category": "danh mục"}
 RULE_TEXT = {
     "TOTAL_UNREADABLE": "không đọc được tổng tiền",
     "LINE_AMOUNT": "tiền một số dòng hàng không khớp số lượng × đơn giá",
@@ -104,11 +100,11 @@ def explain_reasons(reasons: list[str], invoice: Invoice | None, limit_vnd: int)
     parts, unsure = [], []
     for r in reasons:
         if r.startswith("low_conf:"):
-            unsure.append(FIELD_NAMES.get(r[9:], r[9:]))
+            unsure.append(FIELD_LABELS.get(r[9:], r[9:]).lower())
         elif r == "REQUIRED_FIELDS":
             retail = invoice is not None and invoice.doc_type == "ban_le"  # same required set as the rule
             required = BAN_LE_REQUIRED if retail else HEADER_FIELDS
-            missing = [FIELD_NAMES[f] for f in required if invoice and getattr(invoice, f) in (None, "")]
+            missing = [FIELD_LABELS[f].lower() for f in required if invoice and getattr(invoice, f) in (None, "")]
             if invoice and not retail and not invoice.lines:
                 missing.append("dòng hàng")
             parts.append("thiếu " + (", ".join(missing) if missing else "thông tin bắt buộc"))

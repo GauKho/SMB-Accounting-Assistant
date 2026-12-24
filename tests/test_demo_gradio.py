@@ -41,13 +41,13 @@ def test_upload_review_then_edit(tmp_path):
     method, path, kw = api.calls[0]
     assert path == "/turn" and kw["data"]["text"] == "ghi hóa đơn này" and kw["files"]["file"][0] == f.name
     v = d.review_view(s)
-    assert v["visible"] and v["rows"] == [["seller_name", "Cty A"], ["total_amount", "870.000"]]
+    assert v["visible"] and v["rows"] == [["Tên người bán", "Cty A"], ["Tổng tiền", "870.000"]]
     assert v["category"] == "van_phong_pham"
     h, s = d.send("thêm câu", None, h, s)  # a review answers only through its buttons
     assert len(api.calls) == 2 and h[-1]["content"] == REVIEW_OPEN
     h, s2 = d.act("edit", v["rows"], "van_phong_pham", h, s)
     assert h[-1]["content"] == "⚠ Chưa sửa trường nào." and s2["pending"]
-    h, s = d.act("edit", [["seller_name", "Cty A"], ["total_amount", "880.000"]], "dien_nuoc", h, s)
+    h, s = d.act("edit", [["Tên người bán", "Cty A"], ["Tổng tiền", "880.000"]], "dien_nuoc", h, s)
     assert api.calls[-1][2]["json"]["answer"] == {"action": "edit",
                                                   "fields": {"total_amount": "880.000", "category": "dien_nuoc"}}
     assert s["pending"] is None and h[-1]["content"].startswith("Đã ghi.")

@@ -55,6 +55,11 @@ HEADER_FIELDS = (
     "vat_amount",
     "total_amount",
 )
+# what a person reads in place of the field name (review card, reason sentence)
+FIELD_LABELS = {"seller_name": "Tên người bán", "seller_tax_id": "Mã số thuế người bán",
+                "invoice_symbol": "Ký hiệu hóa đơn", "invoice_number": "Số hóa đơn", "invoice_date": "Ngày hóa đơn",
+                "subtotal": "Tiền trước thuế", "vat_amount": "Tiền thuế", "total_amount": "Tổng tiền",
+                "category": "Danh mục", "note": "Ghi chú"}
 
 
 class CheckResult(BaseModel):

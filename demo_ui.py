@@ -15,6 +15,8 @@ from pathlib import Path
 
 import requests
 
+from core.schemas import FIELD_LABELS  # plain constants, no agent import
+
 API_URL = os.environ.get("API_URL", "http://127.0.0.1:8000")
 DEFAULT_FILE_TEXT = "ghi hóa đơn này"
 LABELS = {"approve": "Duyệt", "edit": "Lưu bản sửa", "reject": "Từ chối"}
@@ -176,14 +178,14 @@ def _review_card(st, ss, p: dict, call, take) -> None:
     proposal = p["proposal"]
     st.warning(p.get("reasons_text") or "Cần duyệt trước khi ghi sổ: " + (", ".join(p["reasons"]) or "-"))
     if "patch" in proposal:  # edit of an existing entry: before/after only
-        st.json({"trước": proposal["before"], "sửa thành": proposal["patch"]})
+        st.json({"trước": proposal["before"], "sửa thành": {FIELD_LABELS.get(k, k): v for k, v in proposal["patch"].items()}})
         form, category_before, category_after = {}, None, ""
         clicked = [a for a, col in zip(p["allowed"], st.columns(len(p["allowed"]) + 1)) if col.button(LABELS[a])]
     else:
         category_before = (p.get("category") or {}).get("name")
         cats = (call("GET", "/categories") or {}).get("categories") or ([category_before] if category_before else [])
         with st.form("review"):
-            form = {k: st.text_input(k, _shown(v)) for k, v in proposal.items()}
+            form = {k: st.text_input(FIELD_LABELS.get(k, k), _shown(v)) for k, v in proposal.items()}
             category_after = st.selectbox("danh mục", cats, index=cats.index(category_before)
                                           if category_before in cats else 0) if cats else ""
             cols = st.columns(len(p["allowed"]))
